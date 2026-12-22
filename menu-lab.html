@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Groovebox — Mobile Menu Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Doto:wght@600;700&family=Michroma&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #050606;
+  --panel: #0a0d0c;
+  --card: #111513;
+  --line: #232b27;
+  --ink: #c792a6;
+  --ink2: #9da8a2;
+  --ink3: #5d6963;
+  --mint: #89b8a2;
+  --amber: #c9a36b;
+  --red: #d96b6b;
+  --doto: 'Doto', monospace;
+  --wide: 'Michroma', sans-serif;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; padding: 0; background: var(--bg); color: #e5ece8; font-family: var(--wide); overflow-x: hidden; }
+body { padding-bottom: 84px; }
+
+/* Sticky top nav */
+.topbar { position: sticky; top: 0; z-index: 40; background: rgba(5,6,6,.96); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); padding: 10px 12px 8px; }
+.brand { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.brand b { font: 700 18px var(--doto); letter-spacing: .06em; color: var(--mint); }
+.brand span { font-size: 8px; color: var(--ink3); letter-spacing: .12em; }
+.fams { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+.fam { background: var(--card); border: 1px solid var(--line); color: var(--ink2); font: 8px var(--wide); letter-spacing: .05em; padding: 8px 2px; text-align: center; cursor: pointer; position: relative; }
+.fam.on { background: var(--mint); color: #000; border-color: var(--mint); }
+.fam .dot { display: inline-block; width: 5px; height: 5px; border-radius: 50%; background: var(--amber); margin-left: 3px; vertical-align: middle; opacity: 0; }
+.fam.picked .dot { opacity: 1; }
+.fam.on.picked .dot { background: #000; }
+
+/* Alt selector + description */
+.wrap { max-width: 430px; margin: 0 auto; padding: 12px 12px 0; }
+.sec-hd { margin-bottom: 10px; }
+.sec-hd h1 { margin: 0 0 4px; font: 700 15px var(--doto); color: #fff; letter-spacing: .05em; }
+.sec-hd p { margin: 0; font-size: 9px; line-height: 1.55; color: var(--ink2); font-family: system-ui, -apple-system, sans-serif; }
+.alts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 10px; }
+.alts.two { grid-template-columns: repeat(2, 1fr); }
+.altbtn { background: var(--card); border: 1px solid var(--line); color: var(--ink2); padding: 8px 6px; text-align: left; cursor: pointer; display: flex; flex-direction: column; gap: 3px; }
+.altbtn.on { border-color: var(--mint); background: #101b16; color: #fff; }
+.altbtn b { font: 8.5px var(--wide); letter-spacing: .06em; color: var(--mint); }
+.altbtn span { font: 10.5px system-ui, -apple-system, sans-serif; color: var(--ink2); line-height: 1.25; }
+.altbtn.on span { color: #dce7e1; }
+.altmeta { background: #0b0f0d; border: 1px solid var(--line); border-left: 2px solid var(--mint); padding: 8px 10px; margin-bottom: 10px; font-family: system-ui, -apple-system, sans-serif; font-size: 11.5px; line-height: 1.45; color: #c7d4cd; }
+.altmeta b { color: #fff; }
+.altmeta .pros { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+.tag { font: 8px var(--wide); padding: 3px 6px; border: 1px solid var(--line); background: var(--card); color: var(--mint); letter-spacing: .05em; }
+.tag.warn { color: var(--amber); border-color: #3a3020; }
+
+/* Simulated Phone Frame */
+.phone { position: relative; background: #030404; border: 1px solid #2b3630; border-radius: 14px; overflow: hidden; height: 520px; display: flex; flex-direction: column; box-shadow: 0 14px 40px rgba(0,0,0,.75); }
+.ph-top { display: flex; align-items: center; gap: 4px; padding: 6px 8px; border-bottom: 1px solid var(--line); background: #070908; font-size: 8px; color: var(--ink2); }
+.ph-pill { border: 1px solid var(--line); padding: 4px 6px; background: var(--card); }
+.ph-pill.hi { border-color: var(--ink); color: var(--ink); }
+.ph-body { flex: 1; display: flex; min-height: 0; position: relative; }
+.ph-rail { width: 26px; border-right: 1px solid var(--line); display: flex; flex-direction: column; gap: 3px; padding: 6px 3px; background: #060807; }
+.ph-tr { height: 26px; border: 1px solid var(--line); font: 8px var(--doto); display: flex; align-items: center; justify-content: center; color: var(--ink3); }
+.ph-tr.on { background: var(--ink); color: #000; border-color: var(--ink); }
+.ph-main { flex: 1; display: flex; flex-direction: column; min-width: 0; position: relative; }
+.ph-page { flex: 1; padding: 8px; display: flex; flex-direction: column; gap: 6px; position: relative; overflow: hidden; }
+.ph-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.ph-title { font: 700 22px var(--doto); color: var(--ink); letter-spacing: .04em; line-height: 1; }
+.ph-btn { background: var(--card); border: 1px solid var(--line); color: var(--ink2); font: 8.5px var(--wide); padding: 6px 8px; letter-spacing: .05em; cursor: pointer; white-space: nowrap; }
+.ph-btn.acc { border-color: var(--ink); color: var(--ink); }
+.ph-btn.on { background: var(--ink); color: #000; border-color: var(--ink); }
+.ph-wave { height: 64px; border: 1px solid var(--line); background: #060807; position: relative; overflow: hidden; display: flex; align-items: center; justify-content: space-around; padding: 0 6px; }
+.ph-wave i { display: block; width: 3px; background: color-mix(in srgb, var(--ink) 75%, transparent); border-radius: 1px; }
+.ph-bar { display: flex; align-items: center; gap: 5px; }
+.ph-knobs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: auto; }
+.ph-k { border: 1px solid #181f1c; background: #070a09; padding: 5px 3px; text-align: center; }
+.ph-k span { display: block; font-size: 7px; color: var(--ink3); margin-bottom: 4px; }
+.ph-k div { height: 24px; border: 1px solid #1c2420; margin: 0 4px 4px; position: relative; }
+.ph-k div::after { content: ''; position: absolute; left: 20%; right: 20%; top: 50%; height: 2px; background: var(--ink); }
+.ph-dock { height: 158px; border-top: 1px solid var(--line); background: #060807; padding: 6px 8px; display: flex; flex-direction: column; gap: 5px; }
+.ph-dtabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+.ph-dt { border: 1px solid var(--line); font-size: 7.5px; text-align: center; padding: 4px 0; color: var(--ink3); }
+.ph-dt.on { background: var(--ink); color: #000; border-color: var(--ink); }
+.ph-pads { flex: 1; display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+.ph-pad { border: 1px solid #1e2522; background: #0c0f0e; display: flex; align-items: center; justify-content: center; font-size: 8px; color: var(--ink3); cursor: pointer; }
+.ph-pad:active { background: var(--ink); color: #000; }
+
+/* Interactive Triggers Hint */
+.hintbar { display: flex; align-items: center; justify-content: space-between; margin: 8px 0 4px; font-family: system-ui, -apple-system, sans-serif; font-size: 11px; color: var(--mint); }
+.hintbar button { background: #12211a; border: 1px solid var(--mint); color: var(--mint); font: 8px var(--wide); padding: 5px 8px; cursor: pointer; }
+
+/* ---- Menu Overlays inside .phone ---- */
+.ov-bg { position: absolute; inset: 0; z-index: 20; background: rgba(0,0,0,.52); display: flex; flex-direction: column; justify-content: flex-end; }
+.ov-bg.pop { justify-content: flex-start; align-items: flex-start; padding: 86px 10px 10px 36px; background: rgba(0,0,0,.38); }
+.ov-panel { background: #090c0b; border: 1px solid var(--ink); box-shadow: 0 12px 34px rgba(0,0,0,.92); width: 100%; max-height: 82%; display: flex; flex-direction: column; overflow: hidden; }
+.ov-bg.pop .ov-panel { width: 236px; max-height: 310px; }
+.ov-bg.half .ov-panel { border-left: 0; border-right: 0; border-bottom: 0; border-top: 2px solid var(--ink); max-height: 54%; }
+.ov-bg.full .ov-panel { border-left: 0; border-right: 0; border-bottom: 0; border-top: 2px solid var(--ink); height: 84%; }
+
+.ov-hd { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 8px 10px; background: #0e1311; border-bottom: 1px solid var(--line); }
+.ov-hd b { font: 8.5px var(--wide); letter-spacing: .08em; color: var(--ink); }
+.ov-hd span { color: var(--ink3); margin-right: 4px; }
+.ov-x { background: #161d1a; border: 1px solid var(--line); color: #ddd; font: 8px var(--wide); padding: 5px 8px; cursor: pointer; }
+.ov-scroll { flex: 1; overflow-y: auto; padding: 8px; display: flex; flex-direction: column; gap: 6px; }
+
+/* Menu item styles */
+.m-row { display: flex; align-items: center; justify-content: space-between; min-height: 38px; padding: 0 10px; background: #121715; border: 1px solid var(--line); color: #d5ded9; font: 9px var(--wide); letter-spacing: .05em; cursor: pointer; width: 100%; text-align: left; }
+.m-row.on { background: var(--ink); color: #000; border-color: var(--ink); }
+.m-row small { font-size: 7.5px; opacity: .7; }
+.m-row.on small { color: #000; opacity: .82; }
+.m-grid2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+.m-tile { min-height: 44px; padding: 8px; background: #121715; border: 1px solid var(--line); color: #d5ded9; font: 8.5px var(--wide); cursor: pointer; display: flex; flex-direction: column; justify-content: center; gap: 2px; text-align: left; }
+.m-tile.on { background: var(--ink); color: #000; border-color: var(--ink); }
+.m-tile small { font: 9.5px system-ui, sans-serif; opacity: .72; }
+.m-tile.on small { color: #000; opacity: .8; }
+
+/* Inline tray (Alt C for Quick) */
+.inline-tray { background: #0d1210; border: 1px solid var(--ink); padding: 6px; display: grid; grid-template-columns: repeat(2, 1fr); gap: 5px; }
+.inline-tray button { min-height: 34px; background: #141a17; border: 1px solid var(--line); color: #d5ded9; font: 8.5px var(--wide); cursor: pointer; }
+.inline-tray button.on { background: var(--ink); color: #000; border-color: var(--ink); }
+
+/* Browser specific */
+.br-tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 6px 8px 0; }
+.br-tab { background: #101513; border: 1px solid var(--line); color: var(--ink2); font: 7.5px var(--wide); padding: 7px 2px; text-align: center; cursor: pointer; }
+.br-tab.on { background: var(--ink); color: #000; border-color: var(--ink); }
+.br-engs { display: flex; gap: 4px; overflow-x: auto; padding: 6px 8px 0; }
+.br-chip { flex: 0 0 auto; font: 7.5px var(--wide); padding: 5px 8px; border: 1px solid var(--line); background: #0d1110; color: var(--ink2); cursor: pointer; }
+.br-chip.on { border-color: var(--mint); color: var(--mint); background: #101e18; }
+.br-aud { margin: 6px 8px 0; padding: 6px 8px; background: #0c110f; border: 1px solid var(--line); display: flex; align-items: center; gap: 8px; }
+.br-aud .play { width: 32px; height: 32px; background: var(--mint); color: #000; border: 0; font-size: 11px; cursor: pointer; flex: 0 0 auto; }
+.br-aud .meta { flex: 1; min-width: 0; }
+.br-aud .meta b { display: block; font-size: 8.5px; color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.br-aud .meta span { font: 10px system-ui, sans-serif; color: var(--ink2); }
+.s-row { display: flex; align-items: center; gap: 6px; min-height: 40px; padding: 4px 8px; background: #111614; border: 1px solid var(--line); cursor: pointer; }
+.s-row.on { border-color: var(--ink); background: #1d1418; }
+.s-row .pbtn { width: 28px; height: 28px; border: 1px solid var(--line); background: #090c0b; color: var(--mint); font-size: 9px; flex: 0 0 auto; cursor: pointer; }
+.s-row .nm { flex: 1; min-width: 0; }
+.s-row .nm b { display: block; font-size: 8.5px; color: #e8efeb; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.s-row .nm small { font: 10px system-ui, sans-serif; color: var(--ink3); }
+.s-row .star { background: transparent; border: 0; color: var(--amber); font-size: 13px; padding: 4px; cursor: pointer; }
+
+/* Param glyph grid */
+.p-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
+.p-tile { border: 1px solid var(--line); background: #111614; padding: 7px 3px; text-align: center; cursor: pointer; }
+.p-tile.on { border-color: var(--ink); background: #1f1419; }
+.p-tile .ico { height: 24px; margin: 0 auto 4px; width: 28px; border: 1px solid #222c27; display: flex; align-items: center; justify-content: center; font-size: 11px; color: var(--ink); }
+.p-tile span { display: block; font-size: 7px; color: #cfd9d3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Bottom Pick & Copy Bar */
+.foot { position: fixed; left: 0; right: 0; bottom: 0; z-index: 50; background: rgba(7,9,8,.97); border-top: 1px solid var(--line); padding: 8px 12px calc(8px + env(safe-area-inset-bottom, 0px)); }
+.foot-in { max-width: 430px; margin: 0 auto; display: flex; gap: 8px; align-items: center; }
+.pickbtn { flex: 1; height: 40px; background: #12211a; border: 1px solid var(--mint); color: var(--mint); font: 9px var(--wide); letter-spacing: .06em; cursor: pointer; }
+.pickbtn.done { background: var(--mint); color: #000; }
+.copybtn { flex: 1; height: 40px; background: var(--card); border: 1px solid var(--amber); color: var(--amber); font: 9px var(--wide); letter-spacing: .06em; cursor: pointer; }
+.toast { position: fixed; left: 50%; bottom: 68px; transform: translateX(-50%); background: var(--mint); color: #000; font: 8.5px var(--wide); padding: 7px 14px; z-index: 80; opacity: 0; pointer-events: none; transition: opacity .2s; white-space: nowrap; }
+.toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand">
+    <b>MENU LAB</b>
+    <span>MOBILE INTERACTIVE · v208</span>
+  </div>
+  <div class="fams" id="fams"></div>
+</div>
+
+<div class="wrap">
+  <div class="sec-hd" id="sechd"></div>
+  <div class="alts" id="alts"></div>
+  <div class="altmeta" id="altmeta"></div>
+  <div class="hintbar">
+    <span id="hinttxt">Tap the highlighted button inside the phone to test</span>
+    <button id="reopen">OPEN MENU</button>
+  </div>
+  <div class="phone" id="phone"></div>
+</div>
+
+<div class="foot">
+  <div class="foot-in">
+    <button class="pickbtn" id="pickbtn">PICK ALT A</button>
+    <button class="copybtn" id="copybtn">COPY PICKS (0/4)</button>
+  </div>
+</div>
+<div class="toast" id="toast">COPIED PICKS!</div>
+
+<script>
+const FAMS = [
+  {
+    id: 'quick', label: '1. QUICK',
+    title: '1. Quick Picks (Modes, Models, Play Mode, Filter)',
+    desc: '2–8 options you flip mid-jam: Sampler mode (1-SHOT/SLICES/LOOP/MANGLE), Looper bars, Play mode (GRID/KEYS/CHORD), Resonator models, Wub types, Filter & FX types.',
+    alts: [
+      { id: 'A', name: 'Thumb Popover', sub: 'Floating 38px bezel right next to button',
+        body: '<b>Best for speed & keeping PLAY visible.</b> Opens right beside the button you tapped with 38px thumb rows. You can still see the pads/waveform behind it.',
+        pros: ['Zero full-screen jump', 'PLAY stays visible', 'Matches [SLICES ▾]'], warn: ['Can feel small if >8 items'] },
+      { id: 'B', name: 'Thumb Drawer', sub: 'Half-height bottom sheet, 2-col 44px tiles',
+        body: '<b>Best for one-handed phone reach.</b> Always slides up right under your thumb at the bottom of the screen with big 44px 2-column hardware tiles.',
+        pros: ['Easiest thumb reach', 'Big 44px tiles', '100% same shell as SET/PAT'], warn: ['Covers PLAY while open'] },
+      { id: 'C', name: 'Inline Tray', sub: 'Expands right below bar (zero overlay)',
+        body: '<b>Best for tactile hardware feel.</b> Like SEQ\'s NOTE ▾ tray — folds open directly inside the panel with zero backdrop or floating box.',
+        pros: ['Zero floating overlays', 'Feels soldered-in', 'PLAY stays usable'], warn: ['Temporarily covers macros'] }
+    ]
+  },
+  {
+    id: 'browser', label: '2. BROWSER',
+    title: '2. Unified Sound & File Browser (All Engines)',
+    desc: 'Same browsing grammar across Sampler, Looper, Mangle, Drum Sampler, Breaks, FM & Wavetable — so loading a vocal, kit, break, or FM patch works the exact same way.',
+    alts: [
+      { id: 'A', name: 'Unified Tabs', sub: 'LIBRARY | FOLDERS | FAVS | EDIT + ▶ preview',
+        body: '<b>One consistent browser shell everywhere.</b> Same 4 tabs across every engine (EDIT shows trim/normalize for audio, or quick macro preview for FM/WT). Every row has ▶ audition + ★ fav.',
+        pros: ['100% consistent muscle memory', '1-tap ▶ audition', 'Clean single-column list'], warn: ['4 tabs at top of sheet'] },
+      { id: 'B', name: 'Sticky Deck', sub: 'Pinned audition bar + folder chips + 2-col grid',
+        body: '<b>Fastest crate-digging.</b> Top deck stays pinned with live waveform & ▶ play; tap any sound tile to preview, tap LOAD (or double-tap) to commit.',
+        pros: ['Fastest auditioning', 'See twice as many sounds', 'No tab switching'], warn: ['Long names truncate in 2-col'] },
+      { id: 'C', name: 'Crate Cards', sub: 'Big folder crates → full-width waveform rows',
+        body: '<b>Best for big personal libraries (RADIO / Kits / Vocals).</b> Starts with big thumb-friendly folder crates, drills into clean full-width sound rows with breadcrumb back.',
+        pros: ['Great for 100+ files', 'Zero visual clutter', 'Easy folder management'], warn: ['1 extra tap to reach files'] }
+    ]
+  },
+  {
+    id: 'params', label: '3. PARAMS',
+    title: '3. Parameter & Routing Pickers (MOD, LANES, XYZ, DUCK)',
+    desc: 'Choosing from 20–40 synth/FX parameters when adding a Lane, mapping XYZ/PERF, or picking a MOD target or DUCK sidechain source.',
+    alts: [
+      { id: 'A', name: 'Section Tabs', sub: 'SRC | FILT | AMP | FX | MIX + 4-col glyphs',
+        body: '<b>Zero endless scrolling.</b> Pinned section tabs at the top filter straight to 4–8 big telemetry glyph tiles. One tap to pick.',
+        pros: ['No long scrolling', 'Visual glyph recognition', 'Fastest for MOD/LANES'], warn: ['Requires tapping a tab for FX'] },
+      { id: 'B', name: 'Grouped List', sub: 'Scrollable 2-col glyph + full name rows',
+        body: '<b>Best for discoverability.</b> Everything visible in one smooth vertical scroll with sticky section labels and full parameter names beside each glyph.',
+        pros: ['See everything at once', 'Readable full names', 'Zero hidden tabs'], warn: ['More scrolling on big chains'] }
+    ]
+  },
+  {
+    id: 'sheets', label: '4. SHEETS',
+    title: '4. Action & Tool Sheets (PATTERN, ADD TRACK, SET)',
+    desc: 'Where multi-step clip tools, track creation, and settings live — balancing thumb reach, clarity, and destructive safety (DELETE).',
+    alts: [
+      { id: 'A', name: 'Bezel Cards', sub: 'Current v198: header + grouped cards + DELETE',
+        body: '<b>Calm & structured.</b> Sticky breadcrumb header (`PAT // TRANSFORM`), numbered sections, inline toggles, and red DELETE pinned at bottom.',
+        pros: ['Already familiar', 'Very scannable', 'Clear hierarchy'], warn: ['Top buttons require reach'] },
+      { id: 'B', name: 'Thumb Dock', sub: 'Sliders on top, primary action tiles at bottom',
+        body: '<b>Inverted for phone ergonomics.</b> Rare config/sliders sit higher; your most-tapped actions (`QUANTIZE`, `HUMANIZE`, `DOUBLE`, `EUCL`) sit right at thumb level.',
+        pros: ['Best one-hand thumb reach', 'Faster mid-jam edits', 'Natural mobile flow'], warn: ['Unusual vs desktop menus'] }
+    ]
+  }
+];
+
+const ST = { fam: 'quick', alt: { quick: 'A', browser: 'A', params: 'A', sheets: 'A' }, picks: {}, open: true, val: { mode: 'SLICES', sound: 'BANK HOLIDAY 35S', eng: 'SAMPLER', brTab: 'LIBRARY', pSec: 'SRC', param: 'Cutoff' } };
+
+const SOUNDS = {
+  SAMPLER: [['BANK HOLIDAY 35S', 'VOICES · 35s', true], ['APOLLO CANARY', 'VOICES · 12s', false], ['NIGHT WAVES', 'FIELD · 24s', true], ['DHARAMSHALA RAIN', 'FIELD · 18s', false], ['DIALUP MODEM', 'MACHINES · 9s', false], ['SATURN AURORA', 'SPACE · 16s', true]],
+  DRUMS: [['808 CLASSIC KIT', '8 PADS · ANALOG', true], ['CRISP HOUSE 909', '8 PADS · PUNCH', true], ['DUSTY BOOM BAP', '8 PADS · VINYL', false], ['UK GARAGE CHOP', '8 PADS · TIGHT', false]],
+  BREAKS: [['170 ROLLER', '170 BPM · 4 BARS', true], ['BOOM BAP 85', '85 BPM · 2 BARS', false], ['SHARP 174', '174 BPM · 4 BARS', true], ['TECH SHUFFLE', '128 BPM · 4 BARS', false]],
+  FM: [['E.PIANO DX', 'KEYS · 4-OP', true], ['REESE GROWL', 'BASS · 4-OP', true], ['GLASS BELLS', 'MALLET · 4-OP', false], ['WARM BRASS', 'SYNTH · 4-OP', false]]
+};
+
+function render() {
+  const f = FAMS.find(x => x.id === ST.fam), curAlt = ST.alt[ST.fam], a = f.alts.find(x => x.id === curAlt);
+  document.getElementById('fams').innerHTML = FAMS.map(x =>
+    `<button class="fam ${x.id === ST.fam ? 'on' : ''} ${ST.picks[x.id] ? 'picked' : ''}" onclick="setFam('${x.id}')">${x.label}<span class="dot"></span></button>`
+  ).join('');
+  document.getElementById('sechd').innerHTML = `<h1>${f.title}</h1><p>${f.desc}</p>`;
+  const altsEl = document.getElementById('alts');
+  altsEl.className = 'alts' + (f.alts.length === 2 ? ' two' : '');
+  altsEl.innerHTML = f.alts.map(x =>
+    `<button class="altbtn ${x.id === curAlt ? 'on' : ''}" onclick="setAlt('${x.id}')"><b>ALT ${x.id} · ${x.name.toUpperCase()}</b><span>${x.sub}</span></button>`
+  ).join('');
+  document.getElementById('altmeta').innerHTML = `${a.body}<div class="pros">${a.pros.map(p => `<span class="tag">+ ${p}</span>`).join('')}${a.warn.map(w => `<span class="tag warn">! ${w}</span>`).join('')}</div>`;
+  const pb = document.getElementById('pickbtn');
+  const pickedHere = ST.picks[ST.fam] === curAlt;
+  pb.textContent = pickedHere ? `✓ PICKED ALT ${curAlt}` : `PICK ALT ${curAlt}`;
+  pb.className = 'pickbtn' + (pickedHere ? ' done' : '');
+  const nPicks = Object.keys(ST.picks).length;
+  document.getElementById('copybtn').textContent = `COPY PICKS (${nPicks}/4)`;
+  renderPhone();
+}
+
+function renderPhone() {
+  const f = ST.fam, a = ST.alt[f];
+  const waveBars = Array.from({ length: 34 }, (_, i) => `<i style="height:${14 + Math.round(Math.abs(Math.sin(i * .7) * Math.cos(i * .23)) * 42)}px"></i>`).join('');
+  const knobs = ['TUNE', 'LEVEL', 'PAN', 'ATTACK', 'DECAY', 'FILTER', 'STUTTER', 'REVERSE'].map(k => `<div class="ph-k"><span>${k}</span><div></div></div>`).join('');
+  const inlineHtml = (f === 'quick' && a === 'C' && ST.open)
+    ? `<div class="inline-tray">${['1-SHOT', 'SLICES', 'LOOP', 'MANGLE'].map(m => `<button class="${ST.val.mode === m ? 'on' : ''}" onclick="pickMode('${m}')">${m}</button>`).join('')}</div>`
+    : '';
+  let ov = '';
+  if (ST.open && !(f === 'quick' && a === 'C')) {
+    if (f === 'quick') {
+      const modes = [['1-SHOT', 'PITCHED'], ['SLICES', '8 PER-SLICE'], ['LOOP', 'TIME-STRETCH'], ['MANGLE', 'GRANULAR']];
+      if (a === 'A') {
+        ov = `<div class="ov-bg pop" onclick="bgClose(event)"><div class="ov-panel"><div class="ov-hd"><b><span>MODE //</span>SAMPLER</b><button class="ov-x" onclick="closeOv()">✕</button></div><div class="ov-scroll">${modes.map(([m, s]) => `<button class="m-row ${ST.val.mode === m ? 'on' : ''}" onclick="pickMode('${m}')"><span>${m}</span><small>${s}</small></button>`).join('')}</div></div></div>`;
+      } else {
+        ov = `<div class="ov-bg half" onclick="bgClose(event)"><div class="ov-panel"><div class="ov-hd"><b><span>PICK //</span>SAMPLE MODE</b><button class="ov-x" onclick="closeOv()">CLOSE</button></div><div class="ov-scroll"><div class="m-grid2">${modes.map(([m, s]) => `<button class="m-tile ${ST.val.mode === m ? 'on' : ''}" onclick="pickMode('${m}')"><b>${m}</b><small>${s}</small></button>`).join('')}</div></div></div></div>`;
+      }
+    } else if (f === 'browser') {
+      const list = SOUNDS[ST.val.eng] || SOUNDS.SAMPLER;
+      const engBar = `<div class="br-engs">${Object.keys(SOUNDS).map(e => `<button class="br-chip ${ST.val.eng === e ? 'on' : ''}" onclick="setEng('${e}')">${e}</button>`).join('')}</div>`;
+      if (a === 'A') {
+        ov = `<div class="ov-bg full" onclick="bgClose(event)"><div class="ov-panel"><div class="ov-hd"><b><span>SOUND //</span>${ST.val.eng}</b><button class="ov-x" onclick="closeOv()">CLOSE</button></div>${engBar}<div class="br-tabs">${['LIBRARY', 'FOLDERS', 'FAVS', 'EDIT'].map(t => `<button class="br-tab ${ST.val.brTab === t ? 'on' : ''}" onclick="setBrTab('${t}')">${t}</button>`).join('')}</div><div class="ov-scroll">${list.map(([nm, sub, fav]) => `<div class="s-row ${ST.val.sound === nm ? 'on' : ''}" onclick="pickSound('${nm}')"><button class="pbtn" onclick="event.stopPropagation();toast('▶ Preview: ${nm}')">▶</button><div class="nm"><b>${nm}</b><small>${sub}</small></div><button class="star" onclick="event.stopPropagation();toast('Toggled ★')">${fav ? '★' : '☆'}</button></div>`).join('')}</div></div></div>`;
+      } else if (a === 'B') {
+        ov = `<div class="ov-bg full" onclick="bgClose(event)"><div class="ov-panel"><div class="ov-hd"><b><span>BROWSE //</span>${ST.val.eng}</b><button class="ov-x" onclick="closeOv()">LOAD</button></div>${engBar}<div class="br-aud"><button class="play" onclick="toast('▶ Playing ${ST.val.sound}')">▶</button><div class="meta"><b>${ST.val.sound}</b><span>TAP TILE TO PREVIEW · TAP LOAD</span></div></div><div class="ov-scroll"><div class="m-grid2">${list.map(([nm, sub]) => `<button class="m-tile ${ST.val.sound === nm ? 'on' : ''}" onclick="pickSound('${nm}', true)"><b>${nm}</b><small>${sub}</small></button>`).join('')}</div></div></div></div>`;
+      } else {
+        ov = `<div class="ov-bg full" onclick="bgClose(event)"><div class="ov-panel"><div class="ov-hd"><b><span>CRATES //</span>${ST.val.eng}</b><button class="ov-x" onclick="closeOv()">CLOSE</button></div>${engBar}<div class="ov-scroll"><div class="m-grid2">${[['VOICES', '9 files'], ['FIELD REC', '17 files'], ['MACHINES', '8 files'], ['MY RADIO', 'Folder']].map(([c, n]) => `<button class="m-tile" onclick="toast('Opened crate: ${c}')"><b>${c}</b><small>${n}</small></button>`).join('')}</div><div style="font-size:7.5px;color:var(--ink3);margin-top:4px">RECENTLY PLAYED</div>${list.slice(0, 3).map(([nm, sub]) => `<div class="s-row ${ST.val.sound === nm ? 'on' : ''}" onclick="pickSound('${nm}')"><button class="pbtn" onclick="event.stopPropagation();toast('▶ ${nm}')">▶</button><div class="nm"><b>${nm}</b><small>${sub}</small></div></div>`).join('')}</div></div></div>`;
+      }
+    } else if (f === 'params') {
+      const secs = { SRC: ['Tune', 'Level', 'Pan', 'Attack', 'Decay', 'Filter', 'Stutter', 'Reverse'], FILT: ['Cutoff', 'Reso', 'Env Amt', 'Drive'], FX: ['Delay', 'Reverb', 'Chorus', 'Crush'], MIX: ['Track Vol', 'Send A', 'Send B', 'Pan'] };
+      if (a === 'A') {
+        const items = secs[ST.val.pSec] || secs.SRC;
+        ov = `<div class="ov-bg half" onclick="bgClose(event)"><div class="ov-panel"><div class="ov-hd"><b><span>TARGET //</span>ADD LANE</b><button class="ov-x" onclick="closeOv()">CLOSE</button></div><div class="br-tabs">${Object.keys(secs).map(s => `<button class="br-tab ${ST.val.pSec === s ? 'on' : ''}" onclick="setPSec('${s}')">${s}</button>`).join('')}</div><div class="ov-scroll"><div class="p-grid">${items.map(p => `<div class="p-tile ${ST.val.param === p ? 'on' : ''}" onclick="pickParam('${p}')"><div class="ico">◈</div><span>${p}</span></div>`).join('')}</div></div></div></div>`;
+      } else {
+        ov = `<div class="ov-bg full" onclick="bgClose(event)"><div class="ov-panel"><div class="ov-hd"><b><span>TARGET //</span>ADD LANE</b><button class="ov-x" onclick="closeOv()">CLOSE</button></div><div class="ov-scroll">${Object.entries(secs).map(([sc, items]) => `<div style="font-size:7.5px;color:var(--ink3);margin-top:2px">${sc}</div><div class="m-grid2">${items.map(p => `<button class="m-row ${ST.val.param === p ? 'on' : ''}" style="min-height:36px" onclick="pickParam('${p}')"><span>◈ ${p}</span></button>`).join('')}</div>`).join('')}</div></div></div>`;
+      }
+    } else if (f === 'sheets') {
+      if (a === 'A') {
+        ov = `<div class="ov-bg full" onclick="bgClose(event)"><div class="ov-panel"><div class="ov-hd"><b><span>PAT //</span>CLIP 1 TOOLS</b><button class="ov-x" onclick="closeOv()">CLOSE</button></div><div class="ov-scroll"><div style="font-size:7.5px;color:var(--ink3)">01 · LOOP &amp; PLAYHEAD</div><button class="m-row" onclick="toast('Follow toggled')"><span>FOLLOW PLAYHEAD</span><small>ON</small></button><button class="m-row" onclick="toast('Loop length slider')"><span>LOOP LENGTH</span><small>16 STEPS</small></button><div style="font-size:7.5px;color:var(--ink3);margin-top:4px">02 · TRANSFORM</div><div class="m-grid2"><button class="m-tile" onclick="toast('Quantized 1/16')"><b>QUANTIZE</b><small>Snap to 1/16</small></button><button class="m-tile" onclick="toast('Humanized')"><b>HUMANIZE</b><small>Vel + timing</small></button><button class="m-tile" onclick="toast('Doubled clip')"><b>DOUBLE 2×</b><small>16 → 32 steps</small></button><button class="m-tile" onclick="toast('Euclidean fill')"><b>EUCLIDEAN</b><small>Rhythm fill</small></button></div><button class="m-row" style="border-color:var(--red);color:var(--red);margin-top:auto" onclick="toast('Clear clip?')"><span>CLEAR CLIP</span><small>HOLD</small></button></div></div></div>`;
+      } else {
+        ov = `<div class="ov-bg full" onclick="bgClose(event)"><div class="ov-panel"><div class="ov-hd"><b><span>PAT //</span>CLIP 1 TOOLS</b><button class="ov-x" onclick="closeOv()">CLOSE</button></div><div class="ov-scroll"><div style="font-size:7.5px;color:var(--ink3)">SETTINGS (TOP)</div><button class="m-row" onclick="toast('Follow toggled')"><span>FOLLOW PLAYHEAD</span><small>ON</small></button><button class="m-row" onclick="toast('Loop length')"><span>LOOP LENGTH</span><small>16 STEPS</small></button><button class="m-row" style="border-color:var(--red);color:var(--red)" onclick="toast('Clear clip?')"><span>CLEAR CLIP</span><small>SAFE TOP</small></button><div style="margin-top:auto;font-size:7.5px;color:var(--mint)">QUICK ACTIONS (THUMB ZONE)</div><div class="m-grid2"><button class="m-tile on" onclick="toast('Quantized 1/16')"><b>QUANTIZE</b><small>Snap to 1/16</small></button><button class="m-tile" onclick="toast('Humanized')"><b>HUMANIZE</b><small>Vel + timing</small></button><button class="m-tile" onclick="toast('Doubled clip')"><b>DOUBLE 2×</b><small>16 → 32 steps</small></button><button class="m-tile" onclick="toast('Euclidean fill')"><b>EUCLIDEAN</b><small>Rhythm fill</small></button></div></div></div></div>`;
+      }
+    }
+  }
+
+  document.getElementById('phone').innerHTML = `
+    <div class="ph-top">
+      <div class="ph-pill">PLAY</div><div class="ph-pill">REC</div>
+      <div style="flex:1;text-align:center;color:var(--ink)">7 SMPL · 122</div>
+      <div class="ph-pill ${f === 'sheets' ? 'hi' : ''}" onclick="openOv()">PAT</div>
+      <div class="ph-pill">SET</div>
+    </div>
+    <div class="ph-body">
+      <div class="ph-rail">${[1,2,3,4,5,6,7,8].map(n => `<div class="ph-tr ${n===7?'on':''}">${n}</div>`).join('')}</div>
+      <div class="ph-main">
+        <div class="ph-page">
+          <div class="ph-head">
+            <div class="ph-title">Sampler</div>
+            <button class="ph-btn ${f === 'browser' ? 'acc' : ''}" onclick="openOv()">${ST.val.sound.slice(0, 14)} ▾</button>
+          </div>
+          <div class="ph-wave">${waveBars}</div>
+          <div class="ph-bar">
+            <button class="ph-btn ${f === 'quick' ? 'acc' : ''}" onclick="openOv()">${ST.val.mode} ▾</button>
+            <button class="ph-btn" onclick="openOv()">AUTO ▾</button>
+            <button class="ph-btn">MARK</button>
+            <button class="ph-btn ${f === 'params' ? 'acc' : ''}" style="margin-left:auto" onclick="openOv()">${f === 'params' ? '+ LANE' : 'S2'}</button>
+          </div>
+          ${inlineHtml}
+          <div class="ph-knobs">${knobs}</div>
+        </div>
+        <div class="ph-dock">
+          <div class="ph-dtabs"><div class="ph-dt on">PLAY</div><div class="ph-dt">XYZ</div><div class="ph-dt">SEQ</div><div class="ph-dt">LANES</div></div>
+          <div class="ph-pads">${[1,2,3,4,5,6,7,8].map(n => `<div class="ph-pad" onclick="toast('Pad ${n} triggered')">${n}</div>`).join('')}</div>
+        </div>
+      </div>
+      ${ov}
+    </div>`;
+}
+
+function setFam(id) { ST.fam = id; ST.open = true; render(); }
+function setAlt(id) { ST.alt[ST.fam] = id; ST.open = true; render(); }
+function openOv() { ST.open = true; render(); }
+function closeOv() { ST.open = false; render(); }
+function bgClose(e) { if (e.target.classList.contains('ov-bg')) closeOv(); }
+function pickMode(m) { ST.val.mode = m; ST.open = false; toast('Mode → ' + m); render(); }
+function setEng(e) { ST.val.eng = e; render(); }
+function setBrTab(t) { ST.val.brTab = t; render(); }
+function pickSound(nm, keep) { ST.val.sound = nm; if (!keep) ST.open = false; toast('Loaded: ' + nm); render(); }
+function setPSec(s) { ST.val.pSec = s; render(); }
+function pickParam(p) { ST.val.param = p; ST.open = false; toast('Mapped → ' + p); render(); }
+let tt = null;
+function toast(msg) { const el = document.getElementById('toast'); el.textContent = msg; el.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => el.classList.remove('show'), 1400); }
+
+document.getElementById('reopen').onclick = () => { ST.open = !ST.open; render(); };
+document.getElementById('pickbtn').onclick = () => { ST.picks[ST.fam] = ST.alt[ST.fam]; toast(`Picked ${ST.fam.toUpperCase()}: ALT ${ST.alt[ST.fam]}`); render(); };
+document.getElementById('copybtn').onclick = () => {
+  const txt = 'Menu Lab — ' + FAMS.map(f => `${f.id[0].toUpperCase() + f.id.slice(1)}: ${ST.picks[f.id] || ST.alt[f.id]}`).join(', ');
+  if (navigator.clipboard) navigator.clipboard.writeText(txt).catch(() => {});
+  toast('COPIED: ' + txt);
+};
+render();
+</script>
+</body>
+</html>
