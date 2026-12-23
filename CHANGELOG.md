@@ -2,6 +2,16 @@
 
 All notable changes to **Groovebox** are documented here.
 
+## [v220] - 2026-12-23
+### Live World Radio Sampler
+- **New `RADIO` tab in the Sample sheet (`BROWSE | RADIO | EDIT | PRESETS`)** for `Sampler`, `Looper`, and `Mangle` tracks:
+  - **12 Curated CORS-Safe Streams (`RAD_CURATED`):** Instant one-tap SomaFM channels (`Groove Salad`, `Drone Zone`, `Secret Agent`, `Space Station`, `Sonic Universe`, `Lush`, `DEF CON Radio`, `Suburbs of Goa`, `Beat Blender`, `Deep Space One`, `CliqHop IDM`, `Seven Inch Soul`) guaranteed to support browser audio capture.
+  - **Global Radio Browser Directory (`radSearch`):** Browse worldwide HTTPS stations by genre tag (`JAZZ`, `SOUL`, `DUB`, `TALK`, `WORLD`, `AMBIENT`, `ELECTRO`), search by station name, paste any custom `https://` stream URL, or hit `🎲 RANDOM` to channel-surf.
+  - **Direct-to-Sampler Recording (`radRecToggle` / `radRecFinish`):** Captures up to 20 seconds of live mono PCM via Web Audio, detects CORS-blocked silent streams with a clear message, resamples to 48 kHz (`SMP_RATE`), levels via `smpLevel`, persists to `REELS` + IndexedDB (`smpIdbPut`), loads straight into the active track, and jumps directly to the `EDIT` waveform tab for chopping or mangling.
+  - Auto-stops radio playback cleanly when switching tabs or closing the Sample sheet.
+- Documented the tabled Perform Punch-In FX design in `docs/PERFORM_FX_PROPOSAL.md`.
+- Bumped `GB_VERSION` to `"v220"` and `sw.js` cache key to `'gb-v220'`.
+
 ## [v219] - 2026-12-23
 ### Breakbeat Generator + 4-Bar Overlapping FX Sequencer
 - **New `GEN | CHOP` view toggle on Breaks tracks** (defaulting to `GEN`, while preserving the classic `CHOP` waveform editor one tap away).

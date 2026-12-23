@@ -1301,6 +1301,18 @@ body { --ink3: var(--ink2); }
 /* ---- v210: Sample Browser Clear 3-Level Hierarchy ---- */
 #sheet .bwtabs { margin-bottom: 8px; }
 #sheet .bwtabs.t3 { grid-template-columns: repeat(3, 1fr); }
+#sheet .bwtabs.t4 { grid-template-columns: repeat(4, 1fr); }
+.rad-deck { border: 1px solid color-mix(in srgb, var(--ink) 45%, var(--line)); border-left: 3px solid var(--ink); background: color-mix(in srgb, var(--ink) 6%, #090d0b); padding: 9px 10px; margin-bottom: 8px; }
+.rad-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+.rad-name { font: 10.5px var(--wide, var(--px)); letter-spacing: .05em; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rad-sub { font: 7.5px var(--wide, var(--px)); letter-spacing: .06em; color: var(--ink2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+.rad-stat { font: 7.5px var(--wide, var(--px)); letter-spacing: .08em; padding: 2px 6px; border: 1px solid var(--line); color: var(--ink2); flex: 0 0 auto; }
+.rad-stat.live { border-color: var(--ink); color: var(--ink); }
+.rad-stat.rec { border-color: #e06b50; background: #e06b50; color: #000; }
+.rad-tags { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; margin: 0 0 8px; }
+.rad-tags::-webkit-scrollbar { display: none; }
+.rad-tags .btn { flex: 0 0 auto; height: 24px !important; min-height: 24px !important; padding: 0 8px !important; font-size: 7.5px !important; letter-spacing: .06em; background: #0e1311 !important; border: 1px solid var(--line) !important; color: var(--ink2) !important; clip-path: none !important; background-image: none !important; box-shadow: none !important; }
+.rad-tags .btn.on { background: var(--ink) !important; border-color: var(--ink) !important; color: #000 !important; }
 #sheet .bwact { display: grid !important; grid-template-columns: 1fr 1fr; gap: 6px; margin: 0 0 8px !important; padding: 0 !important; border: 0 !important; }
 #sheet .bwact .btn { height: 34px !important; min-height: 34px !important; font-size: 8.5px !important; letter-spacing: .06em; background: #121715 !important; border: 1px solid color-mix(in srgb, var(--ink) 42%, var(--line)) !important; color: #e2eae5 !important; border-bottom-style: solid !important; clip-path: none !important; background-image: none !important; box-shadow: none !important; }
 #sheet .bwact .btn.on { background: var(--rec, #d96b6b) !important; color: #000 !important; border-color: var(--rec, #d96b6b) !important; }
@@ -4379,7 +4391,7 @@ function drawSheet() {
   const sh = $('#sheet'), sd = S.sheet, topKind = !!sd && (sd.kind === 'settings' || sd.kind === 'proj');
   if (drawSheet.top !== topKind) { drawSheet.top = topKind; applyTheme(); renderTransport(); }
   sh.hidden = !sd; sh.classList.toggle('top', topKind); sh.style.top = topKind ? Math.round(document.querySelector('.top').getBoundingClientRect().bottom + 1) + 'px' : '';
-  if (!sd) { if (typeof PRE_UI !== 'undefined' && PRE_UI.orig && typeof preRevert === 'function') preRevert(false); return; }
+  if (!sd) { if (typeof PRE_UI !== 'undefined' && PRE_UI.orig && typeof preRevert === 'function') preRevert(false); if (typeof radStop === 'function') radStop(); return; }
   if (sd.kind === 'proj' && typeof pjTyping === 'function' && pjTyping()) return;
   const h = SHEETS[sd.kind] ? SHEETS[sd.kind](sd) || '' : '';
   const bl = sh.querySelector('#bwlist'), bsc = bl ? bl.scrollTop : 0;   // a list the sheet draws again keeps its place
@@ -5361,7 +5373,7 @@ requestAnimationFrame(frame);
 </script>
 <script src="gb-wasm.js"></script>
 <script>
-const GB_VERSION = "v219";
+const GB_VERSION = "v220";
 /* ============================ real sound: Plaits + drum kit compiled to WebAssembly ============================
    The same C++ as the Android app's engine (Mutable Instruments Plaits, MIT) runs here in an AudioWorklet.
    Keys, the sequencer, and every knob on the screen drive it. The old oscillator blip stays as a fallback. */
@@ -8173,11 +8185,13 @@ function bwBrowserHtml(cfg, ui) {
   const fav = ui.src === 'fav';
   return `<div class="bwfind"><input class="bwq" id="bwq" type="search" placeholder="${fav ? 'SEARCH FAVOURITES' : 'SEARCH SOUNDS'}" value="${smpEsc(ui.q)}" autocomplete="off" autocapitalize="off" aria-label="Search sounds"><button class="btn sm bwfav ${fav ? 'on' : ''}" data-act="smpbwsrc:${fav ? 'lib' : 'fav'}" aria-label="Favourites and recent">&#9733;</button></div><div id="bwbody">${bwBody(cfg, ui)}</div>`;
 }
-const bwTabs = (kind, ui) => `<div class="bwtabs t3"><button class="btn sm ${ui.tab === 'browse' ? 'on' : ''}" data-act="smpbwtab:browse">BROWSE</button><button class="btn sm ${ui.tab === 'edit' ? 'on' : ''}" data-act="smpbwtab:edit">EDIT</button><button class="btn sm ${ui.tab === 'presets' ? 'on' : ''}" data-act="smpbwtab:presets">PRESETS</button></div>`;
+const bwTabs = (kind, ui) => kind === 'sample'
+  ? `<div class="bwtabs t4"><button class="btn sm ${ui.tab === 'browse' ? 'on' : ''}" data-act="smpbwtab:browse">BROWSE</button><button class="btn sm ${ui.tab === 'radio' ? 'on' : ''}" data-act="smpbwtab:radio">RADIO</button><button class="btn sm ${ui.tab === 'edit' ? 'on' : ''}" data-act="smpbwtab:edit">EDIT</button><button class="btn sm ${ui.tab === 'presets' ? 'on' : ''}" data-act="smpbwtab:presets">PRESETS</button></div>`
+  : `<div class="bwtabs t3"><button class="btn sm ${ui.tab === 'browse' ? 'on' : ''}" data-act="smpbwtab:browse">BROWSE</button><button class="btn sm ${ui.tab === 'edit' ? 'on' : ''}" data-act="smpbwtab:edit">EDIT</button><button class="btn sm ${ui.tab === 'presets' ? 'on' : ''}" data-act="smpbwtab:presets">PRESETS</button></div>`;
 function bwAct(act, x) {
   const ui = bwUi(bwKind());
   switch (act) {
-    case 'smpbwtab': ui.tab = x; ui.manage = null; break;
+    case 'smpbwtab': if (x !== 'radio' && typeof radStop === 'function') radStop(); ui.tab = x; ui.manage = null; break;
     case 'smpbwsrc': ui.src = x; ui.folder = null; ui.sub = ''; ui.q = ''; ui.manage = null; break;
     case 'smpbwfold': { const s = bwCfg().srcs.find(q => q.k === ui.src), f = s && s.folders[+x]; ui.folder = f ? f.key : null; ui.sub = ''; ui.q = ''; ui.manage = null; break; }
     case 'smpbwsub': ui.sub = decodeURIComponent(x || ''); ui.manage = null; break;
@@ -8212,6 +8226,8 @@ addEventListener('input', e => {   // typing refreshes only the list, so the key
   const ui = bwUi(bwKind()); ui.q = q.value; const b = document.getElementById('bwbody'); if (b) b.innerHTML = bwBody(bwCfg(), ui);
 });
 addEventListener('keydown', e => {
+  const rq = e.target.closest && e.target.closest('#radq');
+  if (rq && e.key === 'Enter') { e.preventDefault(); if (typeof radGo === 'function') radGo(rq.value); return; }
   const pn = e.target.closest && e.target.closest('#prename');
   if (pn) {
     if (e.key === 'Enter') { e.preventDefault(); preSaveNow(pn.value); }
@@ -8240,10 +8256,255 @@ function bwHeadHtml() {
   return `<div class="bwnow"><div><b>${smpEsc((o.name || 'NO SAMPLE').toUpperCase())}</b><small>${smpEsc(where)}${o.secs ? ' / ' + o.secs + 'S' : ''} / ${o.marks.length + 1} SLICE${o.marks.length ? 'S' : ''}</small></div></div>`;
 }
 const bwSetRow = (label, btns) => `<div class="bwrow"><span>${label}</span><div class="bwsg">${btns.map(([act, text, on]) => `<button class="btn sm ${on ? 'on' : ''}" data-act="${act}">${text}</button>`).join('')}</div></div>`;
+const RAD_CURATED = [
+  { name: 'GROOVE SALAD', sub: 'US · DOWNTEMPO · AMBIENT', url: 'https://ice1.somafm.com/groovesalad-128-mp3' },
+  { name: 'DRONE ZONE', sub: 'US · DEEP AMBIENT · TEXTURE', url: 'https://ice1.somafm.com/dronezone-128-mp3' },
+  { name: 'SECRET AGENT', sub: 'US · LOUNGE · CINEMATIC', url: 'https://ice1.somafm.com/secretagent-128-mp3' },
+  { name: 'SPACE STATION', sub: 'US · SPACE · ELECTRO', url: 'https://ice1.somafm.com/spacestation-128-mp3' },
+  { name: 'SONIC UNIVERSE', sub: 'US · NU-JAZZ · AVANT', url: 'https://ice1.somafm.com/sonicuniverse-128-mp3' },
+  { name: 'LUSH', sub: 'US · VOCALS · MELLOW', url: 'https://ice1.somafm.com/lush-128-mp3' },
+  { name: 'DEF CON RADIO', sub: 'US · BREAKS · HACKER', url: 'https://ice1.somafm.com/defcon-128-mp3' },
+  { name: 'SUBURBS OF GOA', sub: 'US · WORLD · PERCUSSION', url: 'https://ice1.somafm.com/suburbsofgoa-128-mp3' },
+  { name: 'BEAT BLENDER', sub: 'US · DEEP HOUSE · GROOVE', url: 'https://ice1.somafm.com/beatblender-128-mp3' },
+  { name: 'DEEP SPACE ONE', sub: 'US · DARK AMBIENT · DRIFT', url: 'https://ice1.somafm.com/deepspaceone-128-mp3' },
+  { name: 'CLIQHOP IDM', sub: 'US · IDM · GLITCH · BEATS', url: 'https://ice1.somafm.com/cliqhop-128-mp3' },
+  { name: 'SEVEN INCH SOUL', sub: 'US · VINTAGE SOUL · 45S', url: 'https://ice1.somafm.com/7soul-128-mp3' },
+];
+const RAD_TAGS = ['CURATED', 'JAZZ', 'SOUL', 'DUB', 'TALK', 'WORLD', 'AMBIENT', 'ELECTRO'];
+const RAD_MAX_SECS = 20;
+const RAD_LIVE = { tag: 'CURATED', q: '', list: RAD_CURATED, cur: null, state: 'idle', audio: null, ac: null, src: null, proc: null, gain: null, rec: null, tm: null, err: '', loading: false };
+
+function radStop(keepCur) {
+  if (RAD_LIVE.tm) { clearInterval(RAD_LIVE.tm); RAD_LIVE.tm = null; }
+  RAD_LIVE.rec = null;
+  if (RAD_LIVE.proc) { try { RAD_LIVE.proc.onaudioprocess = null; RAD_LIVE.proc.disconnect(); } catch (e) {} RAD_LIVE.proc = null; }
+  if (RAD_LIVE.src) { try { RAD_LIVE.src.disconnect(); } catch (e) {} RAD_LIVE.src = null; }
+  if (RAD_LIVE.gain) { try { RAD_LIVE.gain.disconnect(); } catch (e) {} RAD_LIVE.gain = null; }
+  if (RAD_LIVE.audio) { try { RAD_LIVE.audio.pause(); RAD_LIVE.audio.src = ''; RAD_LIVE.audio.load(); } catch (e) {} RAD_LIVE.audio = null; }
+  if (RAD_LIVE.ac) { try { RAD_LIVE.ac.close(); } catch (e) {} RAD_LIVE.ac = null; }
+  RAD_LIVE.state = 'idle';
+  if (!keepCur) RAD_LIVE.cur = null;
+}
+
+function radPlay(st) {
+  if (!st || !st.url) return;
+  radStop(true);
+  RAD_LIVE.cur = st;
+  RAD_LIVE.err = '';
+  RAD_LIVE.state = 'tuning';
+  renderSheet();
+  try {
+    const audio = new Audio();
+    audio.crossOrigin = 'anonymous';
+    audio.preload = 'none';
+    audio.src = st.url;
+    const ac = new (window.AudioContext || window.webkitAudioContext)();
+    const src = ac.createMediaElementSource(audio);
+    const proc = ac.createScriptProcessor(4096, 2, 2);
+    const gain = ac.createGain();
+    gain.gain.value = 0.85;
+    proc.onaudioprocess = e => {
+      const inL = e.inputBuffer.getChannelData(0);
+      const inR = e.inputBuffer.numberOfChannels > 1 ? e.inputBuffer.getChannelData(1) : inL;
+      e.outputBuffer.getChannelData(0).set(inL);
+      if (e.outputBuffer.numberOfChannels > 1) e.outputBuffer.getChannelData(1).set(inR);
+      const r = RAD_LIVE.rec;
+      if (r) {
+        const mono = new Float32Array(inL.length);
+        for (let i = 0; i < inL.length; i++) mono[i] = (inL[i] + inR[i]) * 0.5;
+        r.chunks.push(mono);
+        r.frames += mono.length;
+        if (r.frames / r.rate >= RAD_MAX_SECS) radRecFinish();
+      }
+    };
+    src.connect(proc);
+    proc.connect(gain);
+    gain.connect(ac.destination);
+    RAD_LIVE.audio = audio; RAD_LIVE.ac = ac; RAD_LIVE.src = src; RAD_LIVE.proc = proc; RAD_LIVE.gain = gain;
+    audio.addEventListener('playing', () => {
+      if (RAD_LIVE.audio !== audio) return;
+      RAD_LIVE.state = RAD_LIVE.rec ? 'rec' : 'live';
+      if (S.sheet && S.sheet.kind === 'sample') renderSheet();
+    });
+    audio.addEventListener('error', () => {
+      if (RAD_LIVE.audio !== audio) return;
+      RAD_LIVE.err = 'STREAM FAILED OR BLOCKED — TRY ANOTHER STATION';
+      radStop(true);
+      if (S.sheet && S.sheet.kind === 'sample') renderSheet();
+    });
+    ac.resume().catch(() => {});
+    audio.play().catch(() => {
+      if (RAD_LIVE.audio !== audio) return;
+      RAD_LIVE.err = 'COULD NOT START STREAM — TRY ANOTHER STATION';
+      radStop(true);
+      if (S.sheet && S.sheet.kind === 'sample') renderSheet();
+    });
+  } catch (e) {
+    RAD_LIVE.err = 'RADIO ENGINE ERROR — TRY AGAIN';
+    radStop(true);
+    if (S.sheet && S.sheet.kind === 'sample') renderSheet();
+  }
+}
+
+function radRecToggle() {
+  if (RAD_LIVE.rec) { radRecFinish(); return; }
+  if (!RAD_LIVE.audio || !RAD_LIVE.ac) {
+    if (RAD_LIVE.cur) radPlay(RAD_LIVE.cur);
+    else if (RAD_LIVE.list.length) radPlay(RAD_LIVE.list[0]);
+    else return;
+  }
+  RAD_LIVE.err = '';
+  RAD_LIVE.rec = { chunks: [], frames: 0, rate: RAD_LIVE.ac ? RAD_LIVE.ac.sampleRate : SMP_RATE, t0: performance.now(), ti: S.track };
+  RAD_LIVE.state = 'rec';
+  if (RAD_LIVE.tm) clearInterval(RAD_LIVE.tm);
+  RAD_LIVE.tm = setInterval(() => {
+    const el = document.getElementById('radstat');
+    if (el && RAD_LIVE.rec) el.textContent = '● REC ' + (RAD_LIVE.rec.frames / RAD_LIVE.rec.rate).toFixed(1) + 'S';
+  }, 100);
+  renderSheet();
+}
+
+function radRecFinish() {
+  const r = RAD_LIVE.rec;
+  if (!r) return;
+  RAD_LIVE.rec = null;
+  if (RAD_LIVE.tm) { clearInterval(RAD_LIVE.tm); RAD_LIVE.tm = null; }
+  const srcRate = r.rate || SMP_RATE;
+  const total = r.frames;
+  if (total < srcRate * 0.15) {
+    RAD_LIVE.state = RAD_LIVE.audio ? 'live' : 'idle';
+    RAD_LIVE.err = 'RECORDING TOO SHORT — CAPTURE AT LEAST 0.2S';
+    if (S.sheet && S.sheet.kind === 'sample') renderSheet();
+    return;
+  }
+  const raw = new Float32Array(total);
+  let off = 0;
+  for (const c of r.chunks) { raw.set(c, off); off += c.length; }
+  let pk = 0;
+  for (let i = 0; i < raw.length; i++) { const a = Math.abs(raw[i]); if (a > pk) pk = a; }
+  if (pk <= 0.0005) {
+    RAD_LIVE.state = RAD_LIVE.audio ? 'live' : 'idle';
+    RAD_LIVE.err = 'STATION BLOCKS BROWSER RECORDING — TRY ANOTHER OR CURATED';
+    if (S.sheet && S.sheet.kind === 'sample') renderSheet();
+    return;
+  }
+  let data;
+  if (srcRate === SMP_RATE) {
+    data = raw.length > SMP_MAX ? raw.subarray(0, SMP_MAX) : raw;
+  } else {
+    const outLen = Math.min(SMP_MAX, Math.max(1, Math.round(raw.length * SMP_RATE / srcRate)));
+    data = new Float32Array(outLen);
+    const ratio = (raw.length - 1) / Math.max(1, outLen - 1);
+    for (let i = 0; i < outLen; i++) {
+      const p = i * ratio, i0 = Math.floor(p), f = p - i0;
+      data[i] = raw[i0] + ((raw[i0 + 1] ?? raw[i0]) - raw[i0]) * f;
+    }
+  }
+  smpLevel(data);
+  const stName = RAD_LIVE.cur ? RAD_LIVE.cur.name : 'STREAM';
+  const id = 'rad-' + Date.now().toString(36);
+  const name = ('RAD ' + stName).replace(/\s+/g, ' ').trim().slice(0, 24).toUpperCase();
+  REELS.set(id, { name, data, peaks: null });
+  smpIdbPut(id, { name, data });
+  radStop();
+  bwUi('sample').tab = 'edit';
+  smpLoad(r.ti, id, name);
+}
+
+async function radSearch(tag, q) {
+  RAD_LIVE.err = '';
+  RAD_LIVE.q = q || '';
+  if (tag === 'CURATED' && !q) {
+    RAD_LIVE.tag = 'CURATED';
+    RAD_LIVE.list = RAD_CURATED;
+    RAD_LIVE.loading = false;
+    renderSheet();
+    return;
+  }
+  RAD_LIVE.tag = tag || '';
+  RAD_LIVE.loading = true;
+  renderSheet();
+  try {
+    const p = new URLSearchParams({ limit: '28', hidebroken: 'true', order: 'clickcount', reverse: 'true' });
+    if (q) p.set('name', q);
+    else if (tag) p.set('tag', tag.toLowerCase());
+    const res = await fetch('https://de1.api.radio-browser.info/json/stations/search?' + p.toString());
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const rows = await res.json();
+    const list = (rows || []).filter(s => s && s.url_resolved && s.url_resolved.startsWith('https://')).slice(0, 24).map(s => ({
+      name: (s.name || 'UNKNOWN').trim().slice(0, 32).toUpperCase(),
+      sub: [s.countrycode, s.bitrate ? s.bitrate + 'K' : '', (s.tags || '').split(',')[0].trim().slice(0, 14).toUpperCase()].filter(Boolean).join(' · ') || 'LIVE STREAM',
+      url: s.url_resolved,
+    }));
+    RAD_LIVE.list = list;
+    if (!list.length) RAD_LIVE.err = 'NO HTTPS STATIONS FOUND — TRY ANOTHER QUERY OR CURATED';
+  } catch (e) {
+    RAD_LIVE.err = 'DIRECTORY OFFLINE — USE CURATED STATIONS OR PASTE AN HTTPS STREAM URL';
+    if (!RAD_LIVE.list.length) RAD_LIVE.list = RAD_CURATED;
+  }
+  RAD_LIVE.loading = false;
+  if (S.sheet && S.sheet.kind === 'sample') renderSheet();
+}
+
+function radGo(raw) {
+  const v = (raw || '').trim();
+  if (!v) { radSearch(RAD_LIVE.tag || 'CURATED', ''); return; }
+  if (/^https?:\/\//i.test(v)) {
+    RAD_LIVE.q = v;
+    const host = v.replace(/^https?:\/\//i, '').split('/')[0].slice(0, 24).toUpperCase();
+    radPlay({ name: host || 'CUSTOM STREAM', sub: 'CUSTOM STREAM URL', url: v });
+    return;
+  }
+  radSearch('', v);
+}
+
+function radRandom() {
+  const list = RAD_LIVE.list.length ? RAD_LIVE.list : RAD_CURATED;
+  const pool = list.length > 1 && RAD_LIVE.cur ? list.filter(s => s.url !== RAD_LIVE.cur.url) : list;
+  const pick = pool[Math.floor(Math.random() * pool.length)];
+  if (pick) radPlay(pick);
+}
+
+function radSheetHtml() {
+  const cur = RAD_LIVE.cur;
+  const st = RAD_LIVE.state;
+  const statCls = st === 'rec' ? 'rec' : (st === 'live' ? 'live' : '');
+  const statTxt = st === 'rec'
+    ? ('● REC ' + (RAD_LIVE.rec ? (RAD_LIVE.rec.frames / RAD_LIVE.rec.rate).toFixed(1) : '0.0') + 'S')
+    : st === 'tuning' ? 'TUNING…' : st === 'live' ? 'LIVE' : 'IDLE';
+  const playBtn = (st === 'live' || st === 'tuning' || st === 'rec')
+    ? `<button class="btn sm" data-act="smpradstop">■ STOP</button>`
+    : `<button class="btn sm" data-act="smpradplay:-1">▶ LISTEN</button>`;
+  const recBtn = st === 'rec'
+    ? `<button class="btn sm on" data-act="smpradrec">■ STOP &amp; LOAD</button>`
+    : `<button class="btn sm" data-act="smpradrec">● REC TO SAMPLER</button>`;
+  const deck = `<div class="rad-deck">
+    <div class="rad-top">
+      <div style="min-width:0">
+        <div class="rad-name">${cur ? smpEsc(cur.name) : 'WORLD RADIO SAMPLER'}</div>
+        <div class="rad-sub">${cur ? smpEsc(cur.sub) : 'TUNE A STATION OR PASTE STREAM URL · CAPTURE UP TO 20S'}</div>
+      </div>
+      <div class="rad-stat ${statCls}" id="radstat">${statTxt}</div>
+    </div>
+    <div class="bwact" style="margin-bottom:0 !important">${recBtn}<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">${playBtn}<button class="btn sm" data-act="smpradrand">🎲 RANDOM</button></div></div>
+  </div>`;
+  const tags = `<div class="rad-tags">${RAD_TAGS.map(t => `<button class="btn sm ${RAD_LIVE.tag === t && !RAD_LIVE.q ? 'on' : ''}" data-act="smpradtag:${t}">${t}</button>`).join('')}</div>`;
+  const search = `<div class="bwfind"><input class="bwq" id="radq" type="search" placeholder="SEARCH STATIONS OR PASTE STREAM URL" value="${smpEsc(RAD_LIVE.q)}" autocomplete="off" autocapitalize="off" aria-label="Search radio stations or paste stream URL"><button class="btn sm bwfav" style="width:44px !important" data-act="smpradgo">GO</button></div>`;
+  const err = RAD_LIVE.err ? `<div class="hint" style="margin:0 0 6px;color:var(--rec)">${smpEsc(RAD_LIVE.err)}</div>` : '';
+  const body = RAD_LIVE.loading
+    ? `<div class="bwlw"><div class="bwlist"><div class="hint" style="padding:14px">TUNING WORLD DIRECTORY…</div></div></div>`
+    : `<div class="bwlw"><div class="bwlist">${RAD_LIVE.list.map((s, i) => {
+        const on = cur && cur.url === s.url;
+        return `<div class="bwr ${on ? 'on' : ''}"><button class="bwn" data-act="smpradplay:${i}"><span>${smpEsc(s.name)}</span><small>${smpEsc(s.sub)}</small></button></div>`;
+      }).join('') || `<div class="hint" style="padding:14px">NO STATIONS</div>`}</div></div>`;
+  return deck + tags + search + err + body;
+}
+
 function sampleSheetHtml() {
   const t = tr(), o = smpOf(t), meta = smpMeta(o.id), ui = bwUi('sample');
   const msg = SMP_MSG ? `<div class="hint" style="margin-top:4px;color:var(--rec)">${smpEsc(SMP_MSG)}</div>` : '';
   if (ui.tab === 'presets') return bwTabs('sample', ui) + (typeof prePanelHtml === 'function' ? prePanelHtml() : '');
+  if (ui.tab === 'radio') return bwTabs('sample', ui) + radSheetHtml();
   if (ui.tab !== 'edit') {
     const mic = SMP_MIC ? `<button class="btn sm on" data-act="smpmic">■ STOP REC</button>` : `<button class="btn sm" data-act="smpmic">● MIC REC</button>`;
     return bwTabs('sample', ui) + `<div class="bwact"><button class="btn sm" data-act="smpfile">+ IMPORT FILE</button>${mic}<input type="file" id="smpfileinput" accept="audio/*" hidden></div>` + bwBrowserHtml(bwCfgSample(t, o), ui) + msg;
@@ -8273,6 +8534,17 @@ function smpAct(act, x, y) {
   if (act.startsWith('smpbw')) return bwAct(act, x);
   const t = tr(), o = smpOf(t);
   switch (act) {
+    case 'smpradplay': {
+      const idx = +x;
+      const st = idx >= 0 ? RAD_LIVE.list[idx] : (RAD_LIVE.cur || RAD_LIVE.list[0] || RAD_CURATED[0]);
+      if (st) radPlay(st);
+      return;
+    }
+    case 'smpradstop': radStop(true); renderSheet(); return;
+    case 'smpradrec': radRecToggle(); return;
+    case 'smpradrand': radRandom(); return;
+    case 'smpradtag': radSearch(x, ''); return;
+    case 'smpradgo': { const inp = document.getElementById('radq'); radGo(inp ? inp.value : ''); return; }
     case 'smpstep': smpStep(+x); return;
     case 'smpzoom': smpZoom(o, +x); return;
     case 'smpload': bwNote(x); smpLoad(S.track, x); return;
