@@ -1241,6 +1241,20 @@ body { --ink3: var(--ink2); }
 #sheet .bwf i { background: #171e1b; border: 1px solid var(--line); padding: 2px 7px; font-style: normal; font-size: 8px; color: var(--ink); }
 #sheet .bwr { min-height: 42px; padding: 0 10px; color: #dde6e0; }
 #sheet .bwr.on { background: color-mix(in srgb, var(--ink) 18%, #0e1210); color: #fff; }
+#sheet .bwr.on .bwn, #sheet .bwr.on .bwn span { color: #fff !important; }
+#sheet .bwr.on .bwn small { color: color-mix(in srgb, var(--ink) 80%, #fff) !important; }
+/* ---- Unified Sound Sheet (PRESETS | ENGINE) ---- */
+.pre-bar { display: flex; gap: 6px; align-items: center; margin-bottom: 8px; }
+.pre-bar .btn { height: 32px !important; min-height: 32px !important; font-size: 8px !important; letter-spacing: .06em; padding: 0 9px !important; background: #101412 !important; border: 1px solid var(--line) !important; color: var(--ink2) !important; clip-path: none !important; background-image: none !important; box-shadow: none !important; }
+.pre-bar .btn.on { background: var(--ink) !important; border-color: var(--ink) !important; color: #000 !important; }
+.pre-bar .pre-keep { margin-left: auto; }
+.pre-bar .pre-keep.on { background: var(--ink) !important; color: #000 !important; border-color: var(--ink) !important; }
+.pre-savebox { display: flex; gap: 6px; align-items: center; margin-bottom: 8px; padding: 6px; background: #0d1210; border: 1px solid var(--ink); }
+.pre-savebox input { flex: 1; min-width: 0; height: 32px; background: #060807; border: 1px solid var(--line); color: #fff; padding: 0 8px; font: 9px var(--wide, var(--px)); letter-spacing: .05em; }
+.pre-savebox .btn { height: 32px !important; min-height: 32px !important; padding: 0 10px !important; font-size: 8.5px !important; }
+.pre-badge { flex: 0 0 auto; font: 7.5px var(--wide, var(--px)); letter-spacing: .06em; padding: 2px 5px; border: 1px solid color-mix(in srgb, var(--ec, var(--ink)) 55%, var(--line)); color: var(--ec, var(--ink)); background: color-mix(in srgb, var(--ec, var(--ink)) 10%, #090c0b); margin-right: 6px; }
+.pre-del { flex: 0 0 auto; height: 24px !important; min-height: 24px !important; padding: 0 6px !important; font-size: 7.5px !important; margin-left: 6px; margin-right: 2px; }
+.pre-empty { padding: 14px 10px; text-align: center; font: 8.5px var(--wide, var(--px)); color: var(--ink3); letter-spacing: .06em; line-height: 1.6; }
 .page.page.src .smpbar { flex-wrap: nowrap; justify-content: space-between; align-items: center; margin: 0; }
 .page.page.src .smpbar .smpname { flex: 0 1 172px !important; width: 172px; padding: 0 4px; min-width: 0; height: 32px !important; font-size: 9px !important; color: var(--ink2); overflow: hidden; white-space: nowrap; }
 .page.page.src .smpbox { height: var(--swv); }
@@ -2994,11 +3008,13 @@ function pageSrc(t) {
 function synthPageSrc(t) {
   const E = ENGINES[t.engine];
   const big = E.drum ? smpEscK(padNm(t, S.pad)) : t.engine === 'plaits' ? PLAITS[t.model] : E.label;
-  const sub = E.drum ? 'KIT: ' + smpEscK(typeof kitLabel === 'function' && kitLabel(t) || E.pick[1][selIdx(t, 'Kit')].toUpperCase()) : t.engine === 'plaits' ? PGROUP(t.model).toUpperCase() + ' ' + (t.model % 8 + 1) + ' / 8'
-    : isWt(t) ? '' : E.pick ? E.pick[0].toUpperCase() + ': ' + E.pick[1][selIdx(t, E.pick[0])].toUpperCase() : E.tag;
+  const sub = t.preset ? smpEscK(t.preset.toUpperCase())
+    : E.drum ? 'KIT: ' + smpEscK(typeof kitLabel === 'function' && kitLabel(t) || E.pick[1][selIdx(t, 'Kit')].toUpperCase())
+    : t.engine === 'plaits' ? PGROUP(t.model).toUpperCase() + ' ' + (t.model % 8 + 1) + ' / 8'
+    : isWt(t) ? 'PRESETS' : E.pick ? E.pick[0].toUpperCase() + ': ' + E.pick[1][selIdx(t, E.pick[0])].toUpperCase() : E.tag;
   const stepKey = t.engine === 'plaits' ? 'model' : 'pick';
   let h = `<div class="srchead2"><canvas class="scope" id="scope" data-act="scopemode" aria-label="Scope, tap to switch to spectrum"></canvas><div class="srcname">
-    <button class="engbtn" data-act="sheet:engine" aria-label="Change engine"><b>${big}</b>${sub ? `<span>${sub}  &gt;</span>` : ''}</button>
+    <button class="engbtn" data-act="sheet:engine" aria-label="Presets and engine"><b>${big}</b>${sub ? `<span>${sub}  &gt;</span>` : ''}</button>
     ${E.drum ? `<div class="rowline">${presetSel(t, E)}${t.engine === 'drums' ? `<button class="btn sm ${S.sheet && S.sheet.kind === 'kits' ? 'on' : ''}" data-act="kits" aria-label="Pick a kit">KITS</button>` : ''}</div>` : isWt(t) ? `<div class="rowline wtchips">${['A', 'B'].map(ab => `<button class="btn sm wtchip" data-act="wtpick:${ab}" aria-label="Pick table ${ab}"><i>${ab}</i><span>${WT_ALL[wtTab(t, ab)]}</span></button>`).join('')}</div>` : (t.engine === 'plaits' || E.pick) ? `<div class="rowline">${presetSel(t, E)}</div>` : ''}</div></div>`;
   if (t.engine === 'plaits' && S.pmodes) { h += plaitsModes(t); return h; }
   if (E.drum) {   // v167: the pad's own SWING beside its sound, so the hats can swing on their own
@@ -3938,7 +3954,7 @@ function sheetCrumb(sd) {
   const k = sd.kind;
   if (k === 'fx') return '<span>FX //</span><b>ADD EFFECT</b>';
   if (k === 'add') return '<span>TRACK //</span><b>ADD TRACK</b>';
-  if (k === 'engine') return `<span>TRK ${S.track + 1} //</span><b>ENGINE</b>`;
+  if (k === 'engine') return `<span>TRK ${S.track + 1} //</span><b>${typeof PRE_UI !== 'undefined' && PRE_UI.tab === 'engine' ? 'ENGINE' : 'PRESETS'}</b>`;
   if (k === 'scale') return '<span>PLAY //</span><b>SCALE &amp; KEY</b>';
   if (k === 'pat') return '<span>SEQ //</span><b>PATTERN</b>';
   if (k === 'kits') return '<span>DRUMS //</span><b>KITS</b>';
@@ -4149,7 +4165,7 @@ function trackSheet(sd) {
 const SHEETS = {
   fx: fxListSheet,
   add: engineListSheet,
-  engine: engineListSheet,
+  engine: sd => typeof soundSheet === 'function' ? soundSheet(sd) : engineListSheet(sd),
   scale: keySheet,
   cap: capSheet,
   f4warp: f4warpSheet,
@@ -4656,13 +4672,13 @@ document.addEventListener('click', e => {
       if (typeof histPush === 'function') histPush(); S.sheet = null; renderSheet(); renderAll(); return;
     }
     case 'deltrack': { hapFeel('del'); const i = +x; if (tracks.length > 1) { const to = tracks.map((t, k) => k < i ? k : k > i ? k - 1 : undefined); tracks.splice(i, 1); retrack(to, true); } S.sheet = null; renderAll(); return; }
-    case 'sheet': if (x === 'close' && S.sheet && S.sheet.kind === 'cap' && typeof capFinish === 'function') { capFinish(false); return; } S.sheet = x === 'close' ? null : { kind: x }; renderSheet(); return;
+    case 'sheet': if (x === 'close' && S.sheet && S.sheet.kind === 'cap' && typeof capFinish === 'function') { capFinish(false); return; } if (x === 'engine' && typeof PRE_UI !== 'undefined') { PRE_UI.tab = y || 'presets'; PRE_UI.scope = 'eng'; PRE_UI.q = ''; PRE_UI.saving = false; } S.sheet = x === 'close' ? null : { kind: x }; renderSheet(); return;
     case 'hap_reset': S.theme.hms = {}; S.theme.hwhen = 'press'; applyTheme(); renderSheet(); return;
     case 'hwhen': S.theme.hwhen = x; applyTheme(); renderSheet(); return;
     case 'hk_reset': S.theme.hk = {}; applyTheme(); renderSheet(); return;
     case 'setsec': S.setSec = x || null; renderSheet(); return;
     case 'settings': if (S.sheet && (S.sheet.kind === 'settings' || S.sheet.kind === 'proj')) S.sheet = null; else { S.sheet = { kind: 'settings' }; S.setSec = null; S.view = 'track'; } renderAll(); return;
-    case 'pick': { if (x === 'add') { addTrack(y); return; } if (x === 'fx') { const nv = {}, own = fxOwner(); if (y === 'duck') { let di = tracks.findIndex(k => ENGINES[k.engine].drum); if (di < 0) di = tracks.findIndex(k => ENGINES[k.engine].brk); nv.Source = (di >= 0 ? di : 0) / 7; } const nf = { id: own.fxid++, type: y, on: true, v: nv }; own.chain.push(nf); S.fxOpen = S.fxOpen || {}; const k = fxOwnerKey(); S.fxOpen[k] = [nf.id, ...((S.fxOpen[k] || []).filter(id => id !== nf.id))].slice(0, 2); S.sheet = null; renderAll(); return; } if (x === 'engine') { if (y === t.engine) { S.sheet = null; renderAll(); return; } if (S.sheet.sure !== y) { const top = $('#sheet > div').scrollTop; S.sheet.sure = y; renderSheet(); $('#sheet > div').scrollTop = top; return; } } t.engine = y; t.xy = {}; t.lanes = []; t.slots.forEach(s => { s.dst = '-'; }); if (typeof smpEngineInit === 'function') smpEngineInit(t); syncTrackColor(t); S.sheet = null; renderAll(); return; }
+    case 'pick': { if (x === 'add') { addTrack(y); return; } if (x === 'fx') { const nv = {}, own = fxOwner(); if (y === 'duck') { let di = tracks.findIndex(k => ENGINES[k.engine].drum); if (di < 0) di = tracks.findIndex(k => ENGINES[k.engine].brk); nv.Source = (di >= 0 ? di : 0) / 7; } const nf = { id: own.fxid++, type: y, on: true, v: nv }; own.chain.push(nf); S.fxOpen = S.fxOpen || {}; const k = fxOwnerKey(); S.fxOpen[k] = [nf.id, ...((S.fxOpen[k] || []).filter(id => id !== nf.id))].slice(0, 2); S.sheet = null; renderAll(); return; } if (x === 'engine') { if (y === t.engine) { S.sheet = null; renderAll(); return; } if (S.sheet.sure !== y) { const top = $('#sheet > div').scrollTop; S.sheet.sure = y; renderSheet(); $('#sheet > div').scrollTop = top; return; } } t.engine = y; delete t.preset; delete t.presetId; t.xy = {}; t.lanes = []; t.slots.forEach(s => { s.dst = '-'; }); if (typeof smpEngineInit === 'function') smpEngineInit(t); syncTrackColor(t); S.sheet = null; renderAll(); return; }
     case 'root': S.root = +x; renderAll(); return;
     case 'scale': S.scale = x; renderAll(); return;
     case 'page': gotoPage(+x, +x > S.page ? 1 : -1); return;
@@ -4764,6 +4780,16 @@ document.addEventListener('click', e => {
     case 'trkpre-load': S.track = +x; presetLoad(+y); S.preOpen = false; S.sheet = null; renderAll(); return;
     case 'preset-load': presetLoad(+x); return;
     case 'preset-del': presetSureDel(+x); return;
+    case 'pre-tab': PRE_UI.tab = x === 'engine' ? 'engine' : 'presets'; PRE_UI.saving = false; renderSheet(); return;
+    case 'pre-scope': PRE_UI.scope = x === 'all' ? 'all' : 'eng'; renderSheet(); return;
+    case 'pre-keep': PRE_UI.keepFxMod = !PRE_UI.keepFxMod; renderSheet(); return;
+    case 'pre-fav': PRE_UI.fav = !PRE_UI.fav; renderSheet(); return;
+    case 'pre-star': preStar(decodeURIComponent(x || '')); return;
+    case 'pre-saveopen': PRE_UI.saving = true; renderSheet(); { const inp = $('#prename'); if (inp) { inp.focus(); inp.select(); } } return;
+    case 'pre-savecancel': PRE_UI.saving = false; renderSheet(); return;
+    case 'pre-savego': { const inp = $('#prename'); preSaveNow(inp ? inp.value : ''); return; }
+    case 'pre-load-u': { const it = preUserItems()[+x]; if (it) preApply(it, true); return; }
+    case 'pre-load-f': { const id = decodeURIComponent(x || ''), it = preAllFactory().find(p => p.id === id); if (it) preApply(it, true); return; }
     case 'dots': S.theme.dots = !S.theme.dots; applyTheme(); renderSheet(); return;
     case 'fold': S.fold = !S.fold; renderDock(); return;
     case 'view-oct': t.view += (+x) * 12; renderDock(); return;
@@ -5962,10 +5988,166 @@ function histRedo() {
 }
 const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (x) { return d; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (x) { /* storage unavailable */ } };
-function presetSave() { const t = tr(), list = lsGet('gb-presets', []); list.push({ name: t.name + ' / ' + ENGINES[t.engine].tag, json: JSON.stringify(t) }); lsSet('gb-presets', list.slice(-12)); renderSheet(); }
+const PRE_UI = { tab: 'presets', scope: 'eng', fav: false, keepFxMod: false, q: '', saving: false };
+const PRE_FAV_KEY = 'gb-pre-favs';
+const preEngFam = e => e === 'fmchip' ? 'fm4' : e;
+const preFavs = () => lsGet(PRE_FAV_KEY, []);
+function preStar(id) {
+  const f = preFavs(), i = f.indexOf(id);
+  if (i < 0) f.push(id); else f.splice(i, 1);
+  lsSet(PRE_FAV_KEY, f); renderSheet();
+}
+const PRE_SOUND_KEYS = ['engine', 'model', 'sel', 'vals', 'filt', 'aenv', 'fenv', 'wt2', 'smp', 'brk', 'kit', 'view', 'preset', 'presetId'];
+const PRE_FXMOD_KEYS = ['menv', 'lfo', 'slots', 'lanes', 'chain', 'fxid'];
+function preSnapshot(t) {
+  const out = {};
+  PRE_SOUND_KEYS.concat(PRE_FXMOD_KEYS).forEach(k => { if (t[k] !== undefined) out[k] = JSON.parse(JSON.stringify(t[k])); });
+  return out;
+}
+function preDefaultFxMod(t) {
+  t.menv = [dEnv(.1, .5, .5, .3), dEnv(.3, .4, .3, .5)];
+  t.lfo = [{ shape: 0, rate: .4, depth: .5, phase: 0, fade: 0 }, { shape: 1, rate: .25, depth: .4, phase: .25, fade: 0 }, { shape: 4, rate: .55, depth: .3, phase: 0, fade: 0 }];
+  t.slots = [{ src: 'L1', dst: '-', amt: 0 }, { src: 'L2', dst: '-', amt: 0 }, { src: 'L3', dst: '-', amt: 0 }, { src: 'E3', dst: '-', amt: 0 }, { src: 'E4', dst: '-', amt: 0 }, { src: 'L1', dst: '-', amt: 0 }];
+  t.lanes = []; t.chain = []; t.fxid = 1;
+}
+const PRE_CURATED = [
+  // Wavetable
+  { id: 'f:wt:glasspad', engine: 'wavetable', name: 'GLASS PAD', cat: 'PAD', sel: { 'wavetable:Table A': 1, 'wavetable:Table B': 4 }, vals: { 'Pos A': .35, 'Pos B': .65, Mix: .5, Detune: .62, Unison: .65, Drift: .25, Fold: 0 }, filt: { mode: 0, poles: 2, cut: .58, res: .18, env: .22 }, aenv: dEnv(.35, .6, .75, .55), fx: [['chorus', { Rate: .25, Depth: .45, Mix: .35 }], ['reverb', { Size: .72, Damp: .35, Mix: .38 }]] },
+  { id: 'f:wt:acidscan', engine: 'wavetable', name: 'ACID SCAN', cat: 'BASS', sel: { 'wavetable:Table A': 0, 'wavetable:Table B': 2 }, vals: { 'Pos A': .2, 'Pos B': .75, Mix: .35, Detune: .52, Sub: .45, Fold: .22 }, filt: { mode: 4, poles: 4, cut: .32, res: .68, env: .65 }, aenv: dEnv(.01, .28, .25, .14), fenv: dEnv(.01, .32, .12, .16), fx: [['drive', { Amt: .38, Tone: .55, Mix: .8 }]] },
+  { id: 'f:wt:subgrowl', engine: 'wavetable', name: 'SUB GROWL', cat: 'BASS', sel: { 'wavetable:Table A': 3, 'wavetable:Table B': 0 }, vals: { 'Pos A': .55, 'Pos B': .25, Mix: .45, FM: .32, Sub: .72, Fold: .4, Unison: .35 }, filt: { mode: 4, poles: 4, cut: .42, res: .45, env: .35 }, aenv: dEnv(.02, .4, .7, .2), fx: [['ott', { Depth: .55 }], ['drive', { Amt: .3, Mix: .7 }]] },
+  { id: 'f:wt:brasslead', engine: 'wavetable', name: 'BRASSY LEAD', cat: 'LEAD', sel: { 'wavetable:Table A': 0, 'wavetable:Table B': 1 }, vals: { 'Pos A': .15, 'Pos B': .45, Mix: .45, Detune: .6, Unison: .55, Drift: .18 }, filt: { mode: 0, poles: 2, cut: .64, res: .22, env: .48 }, aenv: dEnv(.06, .35, .75, .24), fenv: dEnv(.08, .4, .45, .22), fx: [['delay', { Time: .42, Fdbk: .32, Mix: .22 }]] },
+  { id: 'f:wt:bellpluck', engine: 'wavetable', name: 'BELL PLUCK', cat: 'PLUCK', sel: { 'wavetable:Table A': 4, 'wavetable:Table B': 5 }, vals: { 'Pos A': .6, 'Pos B': .4, Mix: .5, FM: .28, Detune: .54 }, filt: { mode: 0, poles: 2, cut: .72, res: .2, env: .45 }, aenv: dEnv(.005, .36, .0, .28), fenv: dEnv(.005, .28, .05, .2), fx: [['delay', { Time: .38, Fdbk: .38, Mix: .26 }], ['reverb', { Size: .62, Mix: .3 }]] },
+  { id: 'f:wt:tapekeys', engine: 'wavetable', name: 'TAPE KEYS', cat: 'KEYS', sel: { 'wavetable:Table A': 1, 'wavetable:Table B': 2 }, vals: { 'Pos A': .28, 'Pos B': .52, Mix: .42, Detune: .55, Drift: .42, Noise: .08 }, filt: { mode: 0, poles: 2, cut: .52, res: .15, env: .28 }, aenv: dEnv(.015, .48, .45, .32), fx: [['chorus', { Rate: .22, Depth: .4, Mix: .3 }], ['reverb', { Size: .48, Damp: .55, Mix: .22 }]] },
+  // Macro (Plaits)
+  { id: 'f:pl:anabass', engine: 'plaits', name: 'ANALOG BASS', cat: 'BASS', model: 8, vals: { Harmonics: .28, Timbre: .42, Morph: .35, Decay: .45, LPG: .3 }, filt: { mode: 4, poles: 4, cut: .42, res: .35, env: .52 }, aenv: dEnv(.01, .3, .45, .14), fx: [['drive', { Amt: .28, Mix: .65 }]] },
+  { id: 'f:pl:superchord', engine: 'plaits', name: 'SUPER CHORD', cat: 'CHORD', model: 14, vals: { Harmonics: .45, Timbre: .58, Morph: .52, Decay: .65 }, filt: { mode: 0, poles: 2, cut: .62, res: .18, env: .25 }, aenv: dEnv(.18, .55, .72, .48), fx: [['chorus', { Depth: .45, Mix: .35 }], ['reverb', { Size: .74, Mix: .38 }]] },
+  { id: 'f:pl:fmbell', engine: 'plaits', name: 'FM BELL', cat: 'KEYS', model: 10, vals: { Harmonics: .62, Timbre: .48, Morph: .35, Decay: .55 }, filt: { mode: 0, poles: 2, cut: .8, res: .12, env: .2 }, aenv: dEnv(.005, .42, .05, .35), fx: [['delay', { Time: .4, Fdbk: .35, Mix: .24 }], ['reverb', { Size: .6, Mix: .28 }]] },
+  { id: 'f:pl:speech', engine: 'plaits', name: 'SPEECH FORMANT', cat: 'VOX', model: 15, vals: { Harmonics: .38, Timbre: .55, Morph: .48, Decay: .5 }, filt: { mode: 0, poles: 2, cut: .75, res: .25, env: .2 }, aenv: dEnv(.04, .45, .65, .25), slots: [{ src: 'L1', dst: 'Morph', amt: .38 }], fx: [['delay', { Time: .35, Fdbk: .3, Mix: .22 }]] },
+  { id: 'f:pl:pluckstr', engine: 'plaits', name: 'PLUCKED STRING', cat: 'PLUCK', model: 19, vals: { Harmonics: .42, Timbre: .62, Morph: .55, Decay: .52 }, filt: { mode: 0, poles: 2, cut: .74, res: .14, env: .2 }, aenv: dEnv(.005, .45, .15, .3), fx: [['reverb', { Size: .58, Mix: .3 }]] },
+  { id: 'f:pl:swarmpad', engine: 'plaits', name: 'SWARM PAD', cat: 'PAD', model: 17, vals: { Harmonics: .52, Timbre: .6, Morph: .45, Decay: .7 }, filt: { mode: 0, poles: 2, cut: .56, res: .22, env: .18 }, aenv: dEnv(.42, .65, .78, .6), fx: [['reverb', { Size: .82, Damp: .3, Mix: .45 }]] },
+  // Resonator
+  { id: 'f:res:marimba', engine: 'resonator', name: 'GLASS MARIMBA', cat: 'MALLET', sel: { 'resonator:Model': 0 }, vals: { Structure: .28, Bright: .64, Damping: .58, Position: .42, Strike: .7 }, fx: [['reverb', { Size: .55, Mix: .28 }]] },
+  { id: 'f:res:sympharp', engine: 'resonator', name: 'SYMPATHETIC HARP', cat: 'PLUCK', sel: { 'resonator:Model': 1 }, vals: { Structure: .45, Bright: .68, Damping: .72, Position: .5, Spread: .8 }, fx: [['delay', { Time: .42, Fdbk: .35, Mix: .24 }], ['reverb', { Size: .66, Mix: .32 }]] },
+  { id: 'f:res:bowcello', engine: 'resonator', name: 'BOWED CELLO', cat: 'STRING', sel: { 'resonator:Model': 2 }, vals: { Structure: .32, Bright: .42, Damping: .78, Position: .3, Strike: .35 }, fx: [['reverb', { Size: .62, Damp: .45, Mix: .3 }]] },
+  { id: 'f:res:fmmetal', engine: 'resonator', name: 'METALLIC BELL', cat: 'BELL', sel: { 'resonator:Model': 3 }, vals: { Structure: .62, Bright: .72, Damping: .66, Position: .55 }, fx: [['reverb', { Size: .72, Mix: .36 }]] },
+  { id: 'f:res:chorddrone', engine: 'resonator', name: 'CHORD DRONE', cat: 'PAD', sel: { 'resonator:Model': 4 }, vals: { Structure: .5, Bright: .54, Damping: .84, Position: .48, Spread: .85 }, fx: [['chorus', { Depth: .4, Mix: .32 }], ['reverb', { Size: .8, Mix: .42 }]] },
+  { id: 'f:res:shimmer', engine: 'resonator', name: 'SHIMMER VERB', cat: 'ATMOS', sel: { 'resonator:Model': 5 }, vals: { Structure: .58, Bright: .66, Damping: .86, Position: .5, Spread: .9 }, fx: [['reverb', { Size: .85, Damp: .25, Mix: .48 }]] },
+  // Wub
+  { id: 'f:wub:growl', engine: 'wub', name: 'DIRTY GROWL', cat: 'BASS', wubType: 0, vals: { Wobble: .72, Rate: .57, Drive: .55, Sub: .72 }, fx: [['drive', { Amt: .42, Mix: .75 }], ['ott', { Depth: .62 }]] },
+  { id: 'f:wub:dubsub', engine: 'wub', name: 'DEEP DUB SUB', cat: 'BASS', wubType: 1, vals: { Wobble: .58, Rate: .45, Sub: .85, Drive: .25 }, fx: [['comp', { Amount: .45 }]] },
+  { id: 'f:wub:reese', engine: 'wub', name: 'NEURO REESE', cat: 'BASS', wubType: 2, vals: { Wobble: .45, Rate: .35, Width: .78, Drive: .48, Sub: .65 }, fx: [['chorus', { Depth: .38, Mix: .3 }], ['drive', { Amt: .35, Mix: .7 }]] },
+  { id: 'f:wub:talk', engine: 'wub', name: 'TALKING FORMANT', cat: 'BASS', wubType: 3, vals: { Wobble: .75, Rate: .57, Color: .62, Drive: .4 }, fx: [['ott', { Depth: .68 }]] },
+  { id: 'f:wub:hollow', engine: 'wub', name: 'HOLLOW DONK', cat: 'BASS', wubType: 4, vals: { Wobble: .64, Rate: .68, Timbre: .62, Sub: .6 }, fx: [['drive', { Amt: .32, Mix: .6 }]] },
+  { id: 'f:wub:neuro', engine: 'wub', name: 'SCRAPE NEURO', cat: 'BASS', wubType: 5, vals: { Wobble: .78, Rate: .62, Fold: .45, Drive: .52 }, fx: [['ott', { Depth: .72 }], ['drive', { Amt: .4, Mix: .7 }]] },
+];
+function preAllFactory() {
+  const out = PRE_CURATED.map(p => Object.assign({ kind: 'factory' }, p));
+  // FM4 + Genesis/Arcade chip patches
+  fmList().forEach(([eng, idx, grp, nm], j) => {
+    out.push({ id: 'f:fm:' + j, kind: 'factory', engine: eng, fam: 'fm4', name: String(nm).toUpperCase(), cat: String(grp).toUpperCase(), fmIdx: j });
+  });
+  // InfeKt VA patches
+  if (ENGINES.infekt && ENGINES.infekt.pick) {
+    ENGINES.infekt.pick[1].forEach((nm, i) => {
+      out.push({ id: 'f:inf:' + i, kind: 'factory', engine: 'infekt', name: String(nm).toUpperCase(), cat: 'VA', patchIdx: i });
+    });
+  }
+  // Drum Sampler built-in + user imported kits
+  if (ENGINES.drums && ENGINES.drums.pick) {
+    ENGINES.drums.pick[1].forEach((nm, i) => {
+      out.push({ id: 'f:drm:' + i, kind: 'factory', engine: 'drums', name: String(nm).toUpperCase(), cat: 'KIT', kitIdx: i });
+    });
+  }
+  if (typeof KITS !== 'undefined' && Array.isArray(KITS.list)) {
+    KITS.list.forEach(k => {
+      out.push({ id: 'f:kit:' + k.id, kind: 'factory', engine: 'drums', name: String(k.name).toUpperCase(), cat: 'USER KIT', kitId: k.id });
+    });
+  }
+  // Analog Drums kits
+  if (ENGINES.analogdrums && ENGINES.analogdrums.pick) {
+    ENGINES.analogdrums.pick[1].forEach((nm, i) => {
+      out.push({ id: 'f:adrm:' + i, kind: 'factory', engine: 'analogdrums', name: (nm + ' KIT').toUpperCase(), cat: 'KIT', kitIdx: i });
+    });
+  }
+  return out;
+}
+function preUserItems() {
+  return lsGet('gb-presets', []).map((e, idx) => {
+    let eng = e.engine || 'wavetable';
+    if (!e.engine && e.json) { try { eng = JSON.parse(e.json).engine || eng; } catch (x) { /* keep default */ } }
+    return { id: e.id || ('u:' + idx), kind: 'user', idx, engine: eng, fam: preEngFam(eng), name: String(e.name || 'PRESET').toUpperCase(), cat: 'USER', json: e.json };
+  });
+}
+function preApply(item, keepSheet) {
+  if (!item) return;
+  const t = tr(), keepFxMod = !!PRE_UI.keepFxMod;
+  const savedFxMod = keepFxMod ? { menv: t.menv, lfo: t.lfo, slots: t.slots, lanes: t.lanes, chain: t.chain, fxid: t.fxid } : null;
+  if (item.kind === 'user') {
+    let o; try { o = JSON.parse(item.json); } catch (e) { return; }
+    const targetEng = o.engine || t.engine;
+    const changed = targetEng !== t.engine;
+    PRE_SOUND_KEYS.forEach(k => { if (o[k] !== undefined) t[k] = JSON.parse(JSON.stringify(o[k])); else if (changed && ['smp', 'brk', 'kit'].includes(k)) delete t[k]; });
+    if (!keepFxMod) {
+      preDefaultFxMod(t);
+      PRE_FXMOD_KEYS.forEach(k => { if (o[k] !== undefined) t[k] = JSON.parse(JSON.stringify(o[k])); });
+    }
+    if (changed && !keepFxMod) t.xy = {};
+    t.preset = item.name; t.presetId = item.id;
+    normEngines([t]); if (typeof smpEngineInit === 'function') smpEngineInit(t);
+    syncTrackColor(t);
+  } else {
+    const targetEng = item.engine;
+    const changed = targetEng !== t.engine;
+    t.engine = targetEng;
+    if (changed) { t.vals = {}; t.sel = {}; delete t.kit; if (!keepFxMod) t.xy = {}; }
+    if (!keepFxMod) preDefaultFxMod(t);
+    if (item.fmIdx !== undefined) {
+      fmGo(t, item.fmIdx);
+    } else if (item.patchIdx !== undefined) {
+      t.sel['infekt:Patch'] = item.patchIdx;
+    } else if (item.kitId !== undefined) {
+      if (typeof kitUse === 'function') kitUse(t, item.kitId);
+    } else if (item.kitIdx !== undefined) {
+      if (targetEng === 'drums' && typeof kitUse === 'function') kitUse(t, null);
+      t.sel[targetEng + ':Kit'] = item.kitIdx;
+    } else {
+      if (item.model !== undefined) t.model = item.model;
+      if (item.wubType !== undefined) { t.sel['wub:Type'] = item.wubType; wubDefaults(t); }
+      if (item.sel) Object.assign(t.sel, item.sel);
+      if (item.vals) Object.entries(item.vals).forEach(([k, v]) => setVal(t, k, v));
+      if (item.filt) Object.assign(t.filt, item.filt);
+      if (item.aenv) Object.assign(t.aenv, item.aenv);
+      if (item.fenv) Object.assign(t.fenv, item.fenv);
+    }
+    if (!keepFxMod) {
+      if (item.slots) item.slots.forEach((s, idx) => { if (t.slots[idx]) Object.assign(t.slots[idx], s); });
+      if (item.fx) {
+        t.chain = []; t.fxid = 1;
+        item.fx.forEach(([type, v]) => { if (FXTYPES[type]) t.chain.push({ id: t.fxid++, type, on: true, v: Object.assign({}, v || {}) }); });
+      }
+    }
+    t.preset = item.name; t.presetId = item.id;
+    normEngines([t]); if (typeof smpEngineInit === 'function') smpEngineInit(t);
+    syncTrackColor(t);
+  }
+  if (savedFxMod) Object.assign(t, savedFxMod);
+  if (!keepSheet) S.sheet = null;
+  renderAll(); if (keepSheet) renderSheet(); histPush();
+}
+function preSaveNow(customName) {
+  const t = tr(), E = ENGINES[t.engine], list = lsGet('gb-presets', []);
+  const nm = (customName || '').trim() || (t.preset || (t.name + ' ' + E.tag));
+  const id = 'u:' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+  t.preset = nm.toUpperCase(); t.presetId = id;
+  list.push({ id, name: nm.toUpperCase(), engine: t.engine, json: JSON.stringify(preSnapshot(t)) });
+  lsSet('gb-presets', list.slice(-64));
+  PRE_UI.saving = false;
+  renderAll(); renderSheet();
+}
+function presetSave() { preSaveNow(); }
 function presetLoad(i) {
-  const e = lsGet('gb-presets', [])[i]; if (!e) return; const o = JSON.parse(e.json), t = tr();
-  Object.keys(t).forEach(k => { if (k !== 'play' && k !== 'queue') delete t[k]; }); Object.assign(t, o, { play: t.play, queue: t.queue }); normEngines([t]); S.sheet = null; renderAll(); histPush();
+  const item = preUserItems()[i]; if (!item) return;
+  preApply(item, false);
 }
 let preSure = null;   // the saved preset whose X was tapped once
 function presetSureDel(i) {   // a preset is deleted on the second tap: undo cannot bring it back
@@ -5973,6 +6155,63 @@ function presetSureDel(i) {   // a preset is deleted on the second tap: undo can
   preSure = i; renderSheet(); setTimeout(() => { if (preSure === i) { preSure = null; renderSheet(); } }, 4000);
 }
 function presetDel(i) { const list = lsGet('gb-presets', []); list.splice(i, 1); lsSet('gb-presets', list); renderSheet(); }
+function preFiltered() {
+  const t = tr(), fam = preEngFam(t.engine), favs = preFavs(), q = (PRE_UI.q || '').trim().toLowerCase();
+  const match = it => {
+    const ef = it.fam || preEngFam(it.engine);
+    if (PRE_UI.scope !== 'all' && ef !== fam) return false;
+    if (PRE_UI.fav && !favs.includes(it.id)) return false;
+    if (q) {
+      const eTag = (ENGINES[it.engine] && (ENGINES[it.engine].label + ' ' + ENGINES[it.engine].tag)) || it.engine;
+      if (!(it.name + ' ' + (it.cat || '') + ' ' + eTag).toLowerCase().includes(q)) return false;
+    }
+    return true;
+  };
+  return { user: preUserItems().filter(match).reverse(), factory: preAllFactory().filter(match), favs };
+}
+function preRowHtml(it, favs, showEng) {
+  const t = tr(), on = t.presetId === it.id;
+  const star = favs.includes(it.id);
+  const E = ENGINES[it.engine] || {};
+  const col = (typeof engPreview === 'function' ? engPreview(it.engine) : '') || 'var(--ink)';
+  const badge = showEng ? `<span class="pre-badge" style="--ec:${col}">${smpEscK(E.tag || it.engine.toUpperCase())}</span>` : '';
+  const del = it.kind === 'user' ? `<button class="btn sm pre-del ${preSure === it.idx ? 'on' : ''}" data-act="preset-del:${it.idx}" aria-label="Delete preset">${preSure === it.idx ? 'SURE?' : '✕'}</button>` : '';
+  const act = it.kind === 'user' ? `pre-load-u:${it.idx}` : `pre-load-f:${encodeURIComponent(it.id)}`;
+  return `<div class="bwr ${on ? 'on' : ''}">${badge}<button class="bwn" data-act="${act}"><span>${smpEscK(it.name)}</span><small>${smpEscK(it.cat || '')}</small></button>${del}<button class="bws ${star ? 'on' : ''}" data-act="pre-star:${encodeURIComponent(it.id)}" aria-label="${star ? 'Remove from favourites' : 'Add to favourites'}">${star ? '★' : '☆'}</button></div>`;
+}
+function preListHtml() {
+  const t = tr(), { user, factory, favs } = preFiltered(), showEng = PRE_UI.scope === 'all';
+  let h = '';
+  if (user.length) h += `<div class="bwsh">USER PRESETS (${user.length})</div>` + user.map(it => preRowHtml(it, favs, showEng)).join('');
+  if (factory.length) h += `<div class="bwsh">FACTORY (${factory.length})</div>` + factory.map(it => preRowHtml(it, favs, showEng)).join('');
+  if (!h) {
+    const isSmpEng = t.engine === 'sampler' || t.engine === 'looper' || t.engine === 'mangle';
+    const isBrkEng = t.engine === 'breaks';
+    const hint = PRE_UI.fav ? 'TAP ★ ON ANY PRESET TO PIN IT HERE'
+      : PRE_UI.q ? 'NO PRESETS MATCH "' + smpEscK(PRE_UI.q.toUpperCase()) + '"'
+      : (isSmpEng || isBrkEng) ? 'NO SAVED PRESETS FOR THIS ENGINE YET. TAP + SAVE PRESET ABOVE TO STORE YOUR CURRENT SOUND, FX & MOD.'
+      : 'NO PRESETS FOUND';
+    h = `<div class="pre-empty">${hint}</div>`;
+  }
+  const extra = (PRE_UI.scope !== 'all' && (t.engine === 'sampler' || t.engine === 'looper' || t.engine === 'mangle'))
+    ? `<div style="margin-top:8px"><button class="btn sm" style="width:100%" data-act="sheet:sample">OPEN SAMPLE LIBRARY &rsaquo;</button></div>`
+    : (PRE_UI.scope !== 'all' && t.engine === 'breaks')
+    ? `<div style="margin-top:8px"><button class="btn sm" style="width:100%" data-act="sheet:breaks">OPEN BREAKS LIBRARY &rsaquo;</button></div>` : '';
+  return `<div class="bwlw"><div class="bwlist" id="bwlist">${h}</div></div>${extra}`;
+}
+function soundSheet(sd) {
+  const t = tr(), E = ENGINES[t.engine], tab = PRE_UI.tab || 'presets';
+  const tabs = `<div class="bwtabs"><button class="btn sm ${tab === 'presets' ? 'on' : ''}" data-act="pre-tab:presets">PRESETS</button><button class="btn sm ${tab === 'engine' ? 'on' : ''}" data-act="pre-tab:engine">ENGINE</button></div>`;
+  if (tab === 'engine') return tabs + engineListSheet(sd);
+  const defName = t.preset || (t.name + ' ' + E.tag);
+  const saveRow = PRE_UI.saving
+    ? `<div class="pre-savebox"><input id="prename" type="text" value="${smpEscK(defName)}" placeholder="PRESET NAME" maxlength="32" autocomplete="off"><button class="btn sm on" data-act="pre-savego">SAVE</button><button class="btn sm" data-act="pre-savecancel">✕</button></div>`
+    : `<div class="bwact"><button class="btn sm" style="grid-column:1/-1" data-act="pre-saveopen">+ SAVE PRESET</button></div>`;
+  const engLbl = (isFmAny(t) ? 'FM' : E.label).toUpperCase();
+  const bar = `<div class="pre-bar"><button class="btn sm ${PRE_UI.scope !== 'all' ? 'on' : ''}" data-act="pre-scope:eng">${smpEscK(engLbl)}</button><button class="btn sm ${PRE_UI.scope === 'all' ? 'on' : ''}" data-act="pre-scope:all">ALL</button><button class="btn sm pre-keep ${PRE_UI.keepFxMod ? 'on' : ''}" data-act="pre-keep" aria-label="Keep current FX and modulation when loading presets">KEEP FX+MOD</button></div>`;
+  const find = `<div class="bwfind"><input class="bwq" id="preq" type="search" placeholder="${PRE_UI.fav ? 'SEARCH FAVOURITES' : 'SEARCH PRESETS'}" value="${smpEscK(PRE_UI.q)}" autocomplete="off" autocapitalize="off" aria-label="Search presets"><button class="btn sm bwfav ${PRE_UI.fav ? 'on' : ''}" data-act="pre-fav" aria-label="Favourites">&#9733;</button></div>`;
+  return tabs + bar + saveRow + find + `<div id="prebody">${preListHtml()}</div>`;
+}
 /* ---- project files: a project you keep yourself, outside the browser ----
    Saved projects live in this browser's storage, which belongs to the page's address. Each offline file (groovebox-<commit>.html) is a
    different address on a phone, so a new version opened with an empty list. A project file carries everything, including the samples
@@ -7570,8 +7809,15 @@ addEventListener('pointerdown', e => {
   addEventListener('pointermove', mv); addEventListener('pointerup', up); addEventListener('pointercancel', up);
 }, true);
 addEventListener('input', e => {   // typing refreshes only the list, so the keyboard stays up
+  const pq = e.target.closest && e.target.closest('#preq');
+  if (pq) { PRE_UI.q = pq.value; const b = document.getElementById('prebody'); if (b) b.innerHTML = preListHtml(); return; }
   const q = e.target.closest && e.target.closest('#bwq'); if (!q) return;
   const ui = bwUi(bwKind()); ui.q = q.value; const b = document.getElementById('bwbody'); if (b) b.innerHTML = bwBody(bwCfg(), ui);
+});
+addEventListener('keydown', e => {
+  const pn = e.target.closest && e.target.closest('#prename'); if (!pn) return;
+  if (e.key === 'Enter') { e.preventDefault(); preSaveNow(pn.value); }
+  else if (e.key === 'Escape') { e.preventDefault(); PRE_UI.saving = false; renderSheet(); }
 });
 addEventListener('pointerdown', e => {   // the A to Z strip: touch or slide along it to jump
   const rail = e.target.closest && e.target.closest('#bwrail'); if (!rail) return; e.preventDefault();
