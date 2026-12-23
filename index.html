@@ -465,6 +465,13 @@ input.hapov { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0
 .pjhero .pjdraw { border-top: 1px solid var(--line); margin: 8px 0 0; }
 .set-foot { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; padding: 7px 10px; background: #080b0a; border: 1px solid var(--line); font: 7.5px var(--wide, var(--px)); letter-spacing: .08em; color: var(--ink3); }
 .set-foot b { color: var(--ink); font-weight: 400; }
+.key-roots { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 5px; margin-bottom: 10px; }
+.key-roots .btn { height: 38px !important; min-height: 38px !important; padding: 0 !important; font-size: 9.5px !important; letter-spacing: .04em; background: #101412 !important; border: 1px solid var(--line) !important; color: #dbe3de !important; clip-path: none !important; background-image: none !important; box-shadow: none !important; }
+.key-roots .btn.blk { background: #080b0a !important; color: var(--ink2) !important; }
+.key-roots .btn.on { background: var(--ink) !important; border-color: var(--ink) !important; color: #000 !important; }
+.midi-btns { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; margin-bottom: 8px; }
+.midi-btns .btn { height: 32px !important; min-height: 32px !important; padding: 0 4px !important; font-size: 7.5px !important; letter-spacing: .04em; background: #101412 !important; border: 1px solid var(--line) !important; color: var(--ink2) !important; clip-path: none !important; background-image: none !important; box-shadow: none !important; }
+.midi-btns .btn.on { background: var(--ink) !important; border-color: var(--ink) !important; color: #000 !important; }
 .slot .nm { flex: 1; font: 10px var(--px); color: var(--ink2); min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .hdr .t1 { font-size: 16px; } .hdr .bpm { font-size: 10px; } .hdr .bpm button { font-size: 10px; padding: 0 3px; }
 
@@ -4119,7 +4126,12 @@ function pmodesSheet() {
   return typeof srcTabWrap === 'function' ? srcTabWrap('MODES', body) : body;
 }
 function keySheet(sd) {
-  return `<div class="lbl" style="margin-top:0">Root</div><div class="chips">${NOTE.map((n, i) => `<button class="btn sm ${S.root === i ? 'on' : ''}" data-act="root:${i}">${n}</button>`).join('')}</div><div class="lbl">Scale</div><div class="chips">${Object.keys(SCALES).map(n => `<button class="btn sm ${S.scale === n ? 'on' : ''}" style="flex-basis:30%" data-act="scale:${n}">${n.toUpperCase()}</button>`).join('')}</div>`;
+  const roots = NOTE.map((n, i) => `<button class="btn sm ${BLACK.includes(i) ? 'blk' : ''} ${S.root === i ? 'on' : ''}" data-act="root:${i}">${n}</button>`).join('');
+  const scales = Object.keys(SCALES).map(n => {
+    const on = S.scale === n, cnt = SCALES[n].length;
+    return `<button class="btn sm ${on ? 'on' : ''}" data-act="scale:${n}"><span class="gt-lbl"><b>${n.toUpperCase()}</b></span><small>${on ? 'NOW' : cnt + 'N'}</small></button>`;
+  }).join('');
+  return `<div class="set-foot" style="margin:0 0 10px"><span>ACTIVE KEY</span><b>${NOTE[S.root]} ${S.scale.toUpperCase()}</b></div><div class="lbl" style="margin-top:0">ROOT NOTE</div><div class="key-roots">${roots}</div><div class="lbl">SCALE</div><div class="gdraw-grid">${scales}</div>`;
 }
 function capSheet(sd) {
   return capHtml();
@@ -4280,7 +4292,7 @@ function trackSheet(sd) {
     <button class="tile" style="${outB ? '--c:' + BUS_COL[outB - 1] : ''}" data-act="trkout:${sd.i}"><b>SEND TO ›</b><span>${['MASTER', 'BUS A', 'BUS B', 'BUS C', 'BUS D'][outB]}</span></button>
     <button class="tile" data-act="trkpre-save:${sd.i}"><b>SAVE PRESET</b><span>Store this track</span></button>
     <button class="tile ${S.preOpen ? 'on' : ''}" data-act="trkpre-list" ${pre.length ? '' : 'disabled'}><b>LOAD PRESET</b><span>${pre.length ? pre.length + ' saved' : 'None saved yet'}</span></button>
-  </div>${S.preOpen && pre.length ? `<div class="gmdraw pjdraw" style="margin-bottom:8px">${pre.map((q, k) => `<div class="slot"><span class="nm">${String(q.name).toUpperCase().replace(/[<&]/g, '')}</span><button class="btn sm" data-act="trkpre-load:${sd.i}:${k}">LOAD</button><button class="btn sm ${preSure === k ? 'on' : ''}" data-act="preset-del:${k}" aria-label="Delete">${preSure === k ? 'SURE?' : 'X'}</button></div>`).join('')}</div>` : ''}<button class="tile-del" data-act="deltrack:${sd.i}" ${tracks.length < 2 ? 'disabled' : ''}>DELETE TRACK</button>`;
+  </div>${S.preOpen && pre.length ? `<div class="kv-b" style="margin-bottom:8px">${pre.map((q, k) => `<div class="kv-row"><label style="color:#dbe3de;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${String(q.name).toUpperCase().replace(/[<&]/g, '')}</label><div class="kv-tog"><button class="btn sm" data-act="trkpre-load:${sd.i}:${k}">LOAD</button><button class="btn sm ${preSure === k ? 'on' : ''}" data-act="preset-del:${k}" aria-label="Delete">${preSure === k ? 'SURE?' : '✕'}</button></div></div>`).join('')}</div>` : ''}<button class="tile-del" data-act="deltrack:${sd.i}" ${tracks.length < 2 ? 'disabled' : ''}>DELETE TRACK</button>`;
 }
 const SHEETS = {
   fx: fxListSheet,
@@ -5296,7 +5308,7 @@ requestAnimationFrame(frame);
 </script>
 <script src="gb-wasm.js"></script>
 <script>
-const GB_VERSION = "v217";
+const GB_VERSION = "v218";
 /* ============================ real sound: Plaits + drum kit compiled to WebAssembly ============================
    The same C++ as the Android app's engine (Mutable Instruments Plaits, MIT) runs here in an AudioWorklet.
    Keys, the sequencer, and every knob on the screen drive it. The old oscillator blip stays as a fallback. */
@@ -5985,21 +5997,22 @@ function gbBounceStop() {
 }
 function gbBounceSheetHtml() {
   const b = GB_BNC, modes = [['song', 'SONG'], ['loop', 'LOOP'], ['live', 'LIVE']];
-  const mrow = `<div class="bwsg" style="margin-bottom:10px">${modes.map(([k, l]) => `<button class="btn sm ${b.mode === k ? 'on' : ''}" data-act="bnc_mode:${k}">${l}</button>`).join('')}</div>`;
-  let body = '';
+  const mrow = `<div class="kv-row stack"><label>CAPTURE MODE</label><div class="seg-rail">${modes.map(([k, l]) => `<button class="btn sm ${b.mode === k ? 'on' : ''}" data-act="bnc_mode:${k}">${l}</button>`).join('')}</div></div>`;
+  let body = '', note = '';
   if (b.mode === 'song') {
     const plan = gbBounceScenes(), totBars = plan.reduce((a, x) => a + x.bars, 0), secs = Math.round(totBars * 240 / Math.max(30, S.bpm || 120));
-    body = `<div class="bwrow"><span>DEFAULT</span><div class="bwsg">${[4, 8].map(n => `<button class="btn sm ${b.scnBars === n ? 'on' : ''}" data-act="bnc_sbars:${n}">${n} BARS</button>`).join('')}</div></div>
-      <div class="hint" style="margin:6px 0 10px">${plan.length ? `${plan.length} SCENE${plan.length > 1 ? 'S' : ''} · ${totBars} BARS (~${secs}S). SCENES WITH A→B BUILDS USE THEIR OWN LENGTH.` : 'NO SCENES WITH CLIPS YET.'}</div>`;
+    body = `<div class="kv-row stack"><div class="kv-hd"><span>DEFAULT SCENE LENGTH</span><span>${plan.length ? `${plan.length} SCN · ${totBars}B (~${secs}S)` : 'NO CLIPS'}</span></div><div class="seg-rail">${[4, 8].map(n => `<button class="btn sm ${b.scnBars === n ? 'on' : ''}" data-act="bnc_sbars:${n}">${n} BARS</button>`).join('')}</div></div>`;
+    note = plan.length ? 'SCENES WITH A→B BUILDS USE THEIR OWN LENGTH.' : 'ADD CLIPS TO SCENES TO BOUNCE A FULL SONG.';
   } else if (b.mode === 'loop') {
-    body = `<div class="bwrow"><span>LENGTH</span><div class="bwsg">${[4, 8, 16].map(n => `<button class="btn sm ${b.bars === n ? 'on' : ''}" data-act="bnc_bars:${n}">${n} BARS</button>`).join('')}</div></div>
-      <div class="hint" style="margin:6px 0 10px">RECORDS THE CURRENT LOOP FOR ${b.bars} BARS, THEN STOPS AND SAVES.</div>`;
+    body = `<div class="kv-row stack"><label>LOOP LENGTH</label><div class="seg-rail">${[4, 8, 16].map(n => `<button class="btn sm ${b.bars === n ? 'on' : ''}" data-act="bnc_bars:${n}">${n} BARS</button>`).join('')}</div></div>`;
+    note = `RECORDS THE CURRENT LOOP FOR ${b.bars} BARS, THEN STOPS AND SAVES.`;
   } else {
-    body = `<div class="hint" style="margin:2px 0 10px">RECORDS LIVE UNTIL YOU TAP STOP ON THE TOP BAR (OR STOP PLAYBACK).</div>`;
+    note = 'RECORDS LIVE UNTIL YOU TAP STOP ON THE TOP BAR (OR STOP PLAYBACK).';
   }
-  const act = `<div class="rowline" style="margin:4px 0 0"><button class="btn sm grow on" data-act="bnc_go">${b.on ? 'STOP &amp; SAVE' : b.mode === 'song' ? 'BOUNCE SONG' : b.mode === 'loop' ? 'BOUNCE LOOP' : 'START LIVE BOUNCE'}</button>${b.last ? `<button class="btn sm" data-act="bnc_dl">DOWNLOAD</button>` : ''}</div>`;
-  const info = b.last ? `<div class="hint" style="margin:8px 0 0">LAST: ${b.last.secs.toFixed(1)}S / ${b.last.lufs > -69 ? b.last.lufs.toFixed(1) + ' LUFS' : '-- LUFS'} / ${b.last.peakDb.toFixed(1)} DB PEAK</div>` : '';
-  return `<div class="lbl" style="margin-top:0">BOUNCE WAV (48 KHZ STEREO)</div>${mrow}${body}${act}${info}`;
+  const goLbl = b.on ? 'STOP &amp; SAVE' : b.mode === 'song' ? 'BOUNCE SONG' : b.mode === 'loop' ? 'BOUNCE LOOP' : 'START LIVE BOUNCE';
+  const act = `<div class="bwact" style="margin-top:8px"><button class="btn sm on" style="${b.last ? '' : 'grid-column:1/-1'}" data-act="bnc_go">${goLbl}</button>${b.last ? `<button class="btn sm" data-act="bnc_dl">DOWNLOAD WAV</button>` : ''}</div>`;
+  const info = b.last ? `<div class="set-foot"><span>LAST · ${b.last.secs.toFixed(1)}S</span><b>${b.last.lufs > -69 ? b.last.lufs.toFixed(1) + ' LUFS' : '-- LUFS'} · ${b.last.peakDb.toFixed(1)} dB</b></div>` : '';
+  return `<div class="lbl" style="margin-top:0">BOUNCE WAV (48 KHZ STEREO)</div><div class="kv-b">${mrow}${body}</div><div class="hint" style="margin:0 0 8px">${note}</div>${act}${info}`;
 }
 function gbBounceHtml() {
   const b = GB_BNC;
@@ -8915,22 +8928,28 @@ function midiLearnText() {
   return `<div class="hint" style="margin:6px 0;color:var(--rec)">${a.startsWith('knob:') ? 'TURN ' + midiLabel(a) : a.startsWith('pad:') ? 'PRESS ' + midiLabel(a) + (L.queue.length === 16 ? ' (BOTTOM LEFT FIRST, ROW BY ROW)' : '') : 'PRESS THE CONTROL FOR ' + midiLabel(a)}  (${L.i + 1} OF ${L.queue.length})${last}</div><button class="btn sm" data-act="mm_cancel">CANCEL</button>`;
 }
 function midiSectionHtml() {
-  const L = MIDI.learn, chip = (act, label, on, w) => `<button class="btn sm ${on ? 'on' : ''}" data-act="${act}" style="flex:${w || '1 1 30%'}">${label}</button>`;
+  const L = MIDI.learn;
+  const opt = (act, label, on) => `<button class="btn sm ${on ? 'on' : ''}" data-act="${act}">${label}</button>`;
   const dev = MIDI.names && MIDI.names.length ? MIDI.names.join(', ') : (MIDI.err ? (/permissions policy|not granted/i.test(MIDI.err) ? 'BLOCKED HERE. OPEN THE APP IN ITS OWN BROWSER TAB.' : MIDI.err.toUpperCase()) : 'NONE FOUND YET');
-  const rows = Object.entries(MIDI.map).sort((a, b) => a[1].localeCompare(b[1], undefined, { numeric: true })).map(([k, a]) => `<div class="rowline" style="margin:2px 0"><span class="hint" style="flex:1;margin:0">${midiKeyText(k)}</span><b style="font:10px var(--px);color:var(--ink)">${midiLabel(a)}</b><button class="btn sm" data-act="mm_del:${k.replace(/:/g, '_')}" aria-label="Remove">X</button></div>`).join('');
+  const rows = Object.entries(MIDI.map).sort((a, b) => a[1].localeCompare(b[1], undefined, { numeric: true })).map(([k, a]) => `<div class="kv-row"><label style="color:var(--ink2)">${midiKeyText(k)}</label><div class="kv-tog"><span class="pjpill" style="margin-right:4px">${midiLabel(a)}</span><button class="btn sm" data-act="mm_del:${k.replace(/:/g, '_')}" aria-label="Remove">✕</button></div></div>`).join('');
   const nk = Object.values(MIDI.map).filter(a => a.startsWith('knob:')).length, np = Object.values(MIDI.map).filter(a => a.startsWith('pad:')).length;
-  return `<div class="lbl">Devices</div><div class="hint" style="margin:2px 0">${smpEsc(dev)}</div><button class="btn sm" data-act="midi-connect">${MIDI.names && MIDI.names.length ? 'RESCAN' : 'CONNECT'}</button>
-    <div class="lbl">What it sends</div><div class="hint" id="midilog" style="margin:2px 0;line-height:1.5">${MIDI.log.length ? MIDI.log.map(smpEsc).join('<br>') : 'MOVE A KNOB OR PRESS A PAD.'}</div>
-    <div class="lbl">Map your controller (${nk} KNOBS, ${np} PADS)</div>
-    <div class="chips">${chip('mm_knobs', 'MAP 8 KNOBS', false, '1 1 45%')}${chip('mm_pads', 'MAP 16 PADS', false, '1 1 45%')}</div>
-    <div id="midilearn">${midiLearnText()}</div>
-    <div class="chips" style="margin-top:6px">${chip('mm_flipk', 'SWAP KNOB ROWS (1-4 / 5-8)', false, '1 1 45%')}${chip('mm_revk', 'REVERSE KNOB ORDER', false, '1 1 45%')}${chip('mm_flipp', 'SWAP PAD ROWS (TOP FIRST)', false, '1 1 45%')}</div>
-    <div class="lbl">Buttons: pick one, then press the control</div><div class="chips">${MIDI_BTN.map(([id, l]) => chip('mm_btn:' + id, l, L && L.queue.length === 1 && L.queue[0] === id, '1 1 30%')).join('')}</div>
-    <div class="lbl">Banks</div><div class="chips">${chip('mm_modes:1', 'BANKS SWITCH MODES', MIDI.modes, '1 1 45%')}${chip('mm_modes:0', 'BANKS MOVE THE PADS', !MIDI.modes, '1 1 45%')}</div>
-    <div class="chips">${[0, 1, 2, 3].map(b => chip('mm_bank:' + b, 'BANK ' + 'ABCD'[b] + (MIDI.modes ? ' ' + MIDI_MODES[b] : ''), MIDI.bank === b, '1 1 22%')).join('')}</div>
-    <div class="lbl">Notes and the scale</div><div class="chips">${chip('mm_scale:1', 'NOTES FOLLOW THE SCALE', MIDI.scaleLock)}${chip('mm_scale:0', 'PLAY AS SENT', !MIDI.scaleLock)}</div>
-    <div class="lbl">Start and stop messages</div><div class="chips">${chip('mm_clock:1', 'MOVE THE TRANSPORT', MIDI.clockStart)}${chip('mm_clock:0', 'IGNORE', !MIDI.clockStart)}</div>
-    <div class="lbl">Mapped</div>${rows || '<div class="hint" style="margin:2px 0">NOTHING YET.</div>'}${rows ? '<button class="btn sm" data-act="mm_clear" style="margin-top:6px">CLEAR ALL</button>' : ''}`;
+  return `<div class="lbl" style="margin-top:0">DEVICE &amp; MONITOR</div><div class="kv-b">
+    <div class="kv-row"><label style="color:#dbe3de;min-width:0;overflow:hidden;text-overflow:ellipsis">${smpEsc(dev)}</label><div class="kv-tog">${opt('midi-connect', MIDI.names && MIDI.names.length ? 'RESCAN' : 'CONNECT', false)}</div></div>
+    <div class="kv-row stack"><label>LAST MESSAGES</label><div class="hint" id="midilog" style="margin:0;line-height:1.5">${MIDI.log.length ? MIDI.log.map(smpEsc).join('<br>') : 'MOVE A KNOB OR PRESS A PAD.'}</div></div>
+  </div>
+  <div class="lbl">QUICK MAP (${nk} KNOBS · ${np} PADS)</div>
+  <div class="bwact">${opt('mm_knobs', 'MAP 8 KNOBS', false)}${opt('mm_pads', 'MAP 16 PADS', false)}</div>
+  <div id="midilearn">${midiLearnText()}</div>
+  <div class="midi-btns">${opt('mm_flipk', 'SWAP KNOBS', false)}${opt('mm_revk', 'REV KNOBS', false)}${opt('mm_flipp', 'SWAP PADS', false)}</div>
+  <div class="lbl">BUTTONS (PICK ONE, THEN PRESS CONTROL)</div>
+  <div class="midi-btns">${MIDI_BTN.map(([id, l]) => opt('mm_btn:' + id, l, L && L.queue.length === 1 && L.queue[0] === id)).join('')}</div>
+  <div class="lbl">BEHAVIOUR &amp; BANKS</div><div class="kv-b">
+    <div class="kv-row stack"><label>BANK MODE</label><div class="seg-rail">${opt('mm_modes:1', 'SWITCH MODES', MIDI.modes)}${opt('mm_modes:0', 'MOVE PADS', !MIDI.modes)}</div></div>
+    <div class="kv-row stack"><label>ACTIVE BANK</label><div class="seg-rail">${[0, 1, 2, 3].map(b => opt('mm_bank:' + b, 'ABCD'[b] + (MIDI.modes ? ' ' + MIDI_MODES[b] : ''), MIDI.bank === b)).join('')}</div></div>
+    <div class="kv-row stack"><label>INCOMING NOTES</label><div class="seg-rail">${opt('mm_scale:1', 'FOLLOW SCALE', MIDI.scaleLock)}${opt('mm_scale:0', 'AS SENT', !MIDI.scaleLock)}</div></div>
+    <div class="kv-row stack"><label>START / STOP CLOCK</label><div class="seg-rail">${opt('mm_clock:1', 'TRANSPORT', MIDI.clockStart)}${opt('mm_clock:0', 'IGNORE', !MIDI.clockStart)}</div></div>
+  </div>
+  <div class="lbl">MAPPED CONTROLS</div>${rows ? `<div class="kv-b">${rows}</div><button class="tile-del" data-act="mm_clear">CLEAR ALL MAPPINGS</button>` : '<div class="hint" style="margin:2px 0">NOTHING MAPPED YET.</div>'}`;
 }
 function midiRemap(kind, fn) {   // renumber the learned knobs or pads
   const out = {}; Object.entries(MIDI.map).forEach(([k, a]) => { const m = new RegExp('^' + kind + ':(\\d+)$').exec(a); out[k] = m ? kind + ':' + fn(+m[1]) : a; }); MIDI.map = out; midiSave();

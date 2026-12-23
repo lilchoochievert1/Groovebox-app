@@ -2,6 +2,14 @@
 
 All notable changes to **Groovebox** are documented here.
 
+## [v218] - 2026-12-23
+### Remaining Sheets Hardware-Bezel Polish
+- **SCALE / KEY sheet (`keySheet`):** Added active key summary bar, 6×2 hardware root-note pad grid (`.key-roots`, with sharp/flat visual recession), and a 2-column `.gdraw-grid` scale picker showing note counts and `NOW` indicator.
+- **BOUNCE WAV sheet (`gbBounceSheetHtml`):** Upgraded to `.kv-b` hardware card with `.seg-rail` capture mode & bar-length controls, `.bwact` bounce/download bar, and a `.set-foot` LUFS/peak metering readout.
+- **MIDI CONTROLLER (`midiSectionHtml`):** Rebuilt with `.kv-b` Device & Monitor card, `.bwact` Quick Map bar (`MAP 8 KNOBS` / `MAP 16 PADS`), 3-column `.midi-btns` grid, `.seg-rail` bank/scale/clock toggles, and `.tile-del` `CLEAR ALL MAPPINGS`.
+- **TRACK HOLD inline presets (`trackSheet`):** Upgraded inline saved-preset rows to `.kv-b` / `.kv-row` hardware styling.
+- Bumped `GB_VERSION` to `"v218"` and `sw.js` cache key to `'gb-v218'`.
+
 ## [v217] - 2026-12-23
 ### Settings & Projects Sheet Polish
 - **SETTINGS home:** Upgraded to a compact 2-column `.gdraw-grid` hardware tile deck with dedicated vector icons (`setTileIcon`) and live value badges (`SCANLINE`, `PAIRED`, `STRONG`, `1/16`, `LIMIT`), paired with a `.bwact` `↶ UNDO / ↷ REDO` bar, an accent hero `PROJECTS` card showing track count / BPM / key, and a `.set-foot` version bar.
