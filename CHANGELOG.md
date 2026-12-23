@@ -2,6 +2,20 @@
 
 All notable changes to **Groovebox** are documented here.
 
+## [v219] - 2026-12-23
+### Breakbeat Generator + 4-Bar Overlapping FX Sequencer
+- **New `GEN | CHOP` view toggle on Breaks tracks** (defaulting to `GEN`, while preserving the classic `CHOP` waveform editor one tap away).
+- **Deterministic Breakbeat Generator (`brkGenBuild` / `brkGenBake`):**
+  - `SEED #` stepper + `NEW` + `MUTATE` (evolves ~24% of Bars 2–4).
+  - **Break Mix:** Per-break probability weights across up to 4 loaded source breaks (`0% = OFF`).
+  - **Groove Style:** `STRAIGHT`, `JUNGLE`, `2-STEP`, `HALFTIME`, and `BRKCORE` anchor skeletons.
+  - **Live `CHOP` (0–100%), `CHUNK` (`1/4`, `1/8`, `1/16`, `MIX`), and `FILLS` (0–100%, every `2B` or `4B`)** — all deterministic per seed and baked directly into native clip notes + `GB.bo` ops.
+- **4-Bar Page Strip & Overlapping FX Lanes:**
+  - `1B / 2B / 4B` length + `SOLO` bar looping + mini break/FX dot previews on each bar tab (`B1`–`B4`).
+  - Tap any step in the 16-step Break Row to cycle its source break & audition immediately.
+  - 5 decoupled, swipe-to-paint FX lanes (`REV`, `PITCH`, `REP`, `TAPE`, `CRUSH`) supporting overlapping ranges across `THIS BAR` or `ALL BARS`, with per-FX `AMT` and `CHANCE` sliders and live playhead tracking.
+- Bumped `GB_VERSION` to `"v219"` and `sw.js` cache key to `'gb-v219'`.
+
 ## [v218] - 2026-12-23
 ### Remaining Sheets Hardware-Bezel Polish
 - **SCALE / KEY sheet (`keySheet`):** Added active key summary bar, 6×2 hardware root-note pad grid (`.key-roots`, with sharp/flat visual recession), and a 2-column `.gdraw-grid` scale picker showing note counts and `NOW` indicator.

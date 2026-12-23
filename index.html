@@ -472,6 +472,59 @@ input.hapov { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0
 .midi-btns { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; margin-bottom: 8px; }
 .midi-btns .btn { height: 32px !important; min-height: 32px !important; padding: 0 4px !important; font-size: 7.5px !important; letter-spacing: .04em; background: #101412 !important; border: 1px solid var(--line) !important; color: var(--ink2) !important; clip-path: none !important; background-image: none !important; box-shadow: none !important; }
 .midi-btns .btn.on { background: var(--ink) !important; border-color: var(--ink) !important; color: #000 !important; }
+/* ---- v219: Breakbeat Generator + 4-Bar Overlapping FX Sequencer ---- */
+.bg-wrap { display: flex; flex-direction: column; gap: 6px; padding: 2px 4px 6px; overflow-y: auto; flex: 1 1 auto; min-height: 0; }
+.bg-top { display: flex; align-items: center; justify-content: space-between; gap: 4px; flex-wrap: wrap; }
+.bg-seed { display: inline-flex; align-items: center; gap: 3px; }
+.bg-seed span { font: 8px var(--wide, var(--px)); color: var(--ink); letter-spacing: .06em; padding: 0 4px; }
+.bg-wrap .btn.sm { height: 24px !important; min-height: 24px !important; padding: 0 7px !important; font-size: 7.5px !important; letter-spacing: .05em; background: #101412 !important; border: 1px solid var(--line) !important; color: var(--ink2) !important; clip-path: none !important; background-image: none !important; box-shadow: none !important; }
+.bg-wrap .btn.sm.on { background: var(--ink) !important; border-color: var(--ink) !important; color: #000 !important; }
+.bg-card { border: 1px solid var(--line); background: #080a09; padding: 6px 7px; display: flex; flex-direction: column; gap: 5px; }
+.bg-hd { display: flex; align-items: center; justify-content: space-between; gap: 6px; font: 7.5px var(--wide, var(--px)); letter-spacing: .08em; color: var(--ink3); text-transform: uppercase; }
+.bg-hd b { color: var(--ink); font-weight: 400; }
+.bg-wts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
+.bg-wt { display: flex; flex-direction: column; gap: 2px; font: 7.5px var(--wide, var(--px)); }
+.bg-wt div { display: flex; justify-content: space-between; gap: 2px; overflow: hidden; }
+.bg-wt span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bg-wt input, .bg-sl input { width: 100%; margin: 0; accent-color: var(--ink); height: 16px; }
+.bg-sls { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.bg-sl { display: flex; flex-direction: column; gap: 2px; font: 7.5px var(--wide, var(--px)); color: var(--ink2); }
+.bg-sl div { display: flex; justify-content: space-between; }
+.bg-sl b { color: var(--ink); font-weight: 400; }
+.bg-seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; border: 1px solid var(--line); background: #040505; }
+.bg-seg .btn.sm { border: 0 !important; border-right: 1px solid var(--line) !important; background: transparent !important; height: 24px !important; padding: 0 2px !important; }
+.bg-seg .btn.sm:last-child { border-right: 0 !important; }
+.bg-seg .btn.sm.on { background: var(--ink) !important; color: #000 !important; }
+.bg-bars { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+.bg-btab { background: #0c100e; border: 1px solid var(--line); padding: 4px 5px; display: flex; flex-direction: column; gap: 3px; text-align: left; }
+.bg-btab.cur { border-color: var(--ink); background: color-mix(in srgb, var(--ink) 12%, #0c100e); }
+.bg-btab.off { opacity: .35; }
+.bg-btab.pl { box-shadow: inset 0 -2px 0 #fff; }
+.bg-btab-top { display: flex; align-items: center; justify-content: space-between; font: 7.5px var(--wide, var(--px)); color: var(--ink2); }
+.bg-btab.cur .bg-btab-top b { color: var(--ink); }
+.bg-btab-top b { font-weight: 400; }
+.bg-dots { display: flex; gap: 2px; align-items: center; }
+.bg-dots i { width: 4px; height: 4px; border-radius: 50%; display: block; }
+.bg-mini { display: grid; grid-template-columns: repeat(16, 1fr); gap: 1px; height: 4px; }
+.bg-mini i { display: block; }
+.bg-brow { display: grid; grid-template-columns: repeat(16, minmax(0, 1fr)); gap: 1px; background: #060807; border: 1px solid var(--line); padding: 2px; }
+.bg-bcell { height: 26px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 2px 0; border: 1px solid rgba(0,0,0,.45); user-select: none; }
+.bg-bcell:nth-child(4n) { margin-right: 1px; }
+.bg-bcell.ph { outline: 1.5px solid #fff; outline-offset: -1px; filter: brightness(1.25); z-index: 2; }
+.bg-bcell.fl { box-shadow: inset 0 -3px 0 rgba(0,0,0,.55); }
+.bg-bcell b { font: 700 7.5px/1 var(--px); color: #000; }
+.bg-bcell span { font: 700 7px/1 var(--px); color: rgba(0,0,0,.78); }
+.bg-fxlane { display: flex; align-items: stretch; gap: 4px; }
+.bg-fxtag { width: 44px; flex: 0 0 44px; background: #0c100e; border: 1px solid var(--line); border-left: 3px solid var(--fc); color: var(--ink2); font: 7.5px var(--wide, var(--px)); display: flex; align-items: center; padding: 0 4px; text-align: left; }
+.bg-fxtag.cur { background: rgba(255,255,255,.08); color: #fff; border-color: var(--fc); }
+.bg-fxst { flex: 1; display: grid; grid-template-columns: repeat(16, minmax(0, 1fr)); gap: 1px; background: #060807; border: 1px solid var(--line); padding: 2px; touch-action: none; }
+.bg-st { height: 22px; background: #0d1210; border: 1px solid #18201c; position: relative; }
+.bg-st:nth-child(4n) { border-right-color: #2e3a33; }
+.bg-st.on { background: var(--fc); border-color: var(--fc); }
+.bg-st.ph::after { content: ''; position: absolute; inset: 0; border: 1.5px solid #fff; pointer-events: none; }
+.bg-vseg { display: inline-flex; border: 1px solid var(--line); background: #060807; margin-right: 4px; }
+.bg-vseg .btn.sm { height: 24px !important; min-height: 24px !important; padding: 0 7px !important; font-size: 7.5px !important; border: 0 !important; background: transparent !important; color: var(--ink2) !important; clip-path: none !important; background-image: none !important; box-shadow: none !important; }
+.bg-vseg .btn.sm.on { background: var(--ink) !important; color: #000 !important; }
 .slot .nm { flex: 1; font: 10px var(--px); color: var(--ink2); min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .hdr .t1 { font-size: 16px; } .hdr .bpm { font-size: 10px; } .hdr .bpm button { font-size: 10px; padding: 0 3px; }
 
@@ -5304,7 +5357,7 @@ requestAnimationFrame(frame);
 </script>
 <script src="gb-wasm.js"></script>
 <script>
-const GB_VERSION = "v218";
+const GB_VERSION = "v219";
 /* ============================ real sound: Plaits + drum kit compiled to WebAssembly ============================
    The same C++ as the Android app's engine (Mutable Instruments Plaits, MIT) runs here in an AudioWorklet.
    Keys, the sequencer, and every knob on the screen drive it. The old oscillator blip stays as a fallback. */
@@ -11930,7 +11983,7 @@ function chopOpText(o) {
   else if (o.k !== 'rev') v = String(Math.round(o.a * 100));
   return D.name + (v ? ' ' + v : '') + (o.c < .995 ? ' ' + Math.round(o.c * 100) + '%' : '');
 }
-const chopOf = t => t.chop || (t.chop = { view: 'chop' });
+const chopOf = t => t.chop || (t.chop = { view: 'gen' });
 // v171.3: CHOP is the Breaks page (the old page with its big break and KNOBS is gone)
 const isChop = t => !!t && isBrk(t);
 const chopSlices = t => brkOf(t).slices;
@@ -12054,12 +12107,187 @@ function chopFxHtml(t) {
   const sl = (part, text, v, cls) => `<div class="chsl ${o ? '' : 'off'} ${cls || ''}" data-chsl="${part}"><i style="width:${o ? Math.round(v * 100) : 0}%"></i><span>${text}</span></div>`;
   return `<div class="chfx ${n ? '' : 'none'}"><div class="chfxc">${CHOP_ORDER.map(q => `<button class="btn sm ${ops.some(x => x.k === q) ? 'on' : ''} ${q === k ? 'cur' : ''}" data-chop="fx:${q}">${CHOP_OPS[q].name}</button>`).join('')}</div>${sl('a', 'AMOUNT' + (o ? '  ' + chopFxText(k, o) : ''), o ? o.a : 0, k === 'rev' ? 'ghost' : '')}${sl('c', 'CHANCE' + (o ? '  ' + Math.round(o.c * 100) + '%' : ''), o ? o.c : 0)}</div>`;
 }
+/* ---- v219: Breakbeat Generator (deterministic seed) + 4-Bar Overlapping FX Sequencer ---- */
+const BG_STYLES = ['STRAIGHT', 'JUNGLE', '2-STEP', 'HALFTIME', 'BRKCORE'];
+const BG_CHUNKS = [['4', '1/4'], ['2', '1/8'], ['1', '1/16'], ['mix', 'MIX']];
+const BG_FX_META = [
+  { k: 'rev',   name: 'REV',   col: '#f08a72' },
+  { k: 'pitch', name: 'PITCH', col: '#6eb8ff' },
+  { k: 'rep',   name: 'REP',   col: '#72e09d' },
+  { k: 'tape',  name: 'TAPE',  col: '#e8a84a' },
+  { k: 'crush', name: 'CRUSH', col: '#c78bff' }
+];
+const BG_COLS = ['#72e09d', '#e8a84a', '#6eb8ff', '#e06b8b'];
+function brkGenOf(t) {
+  const C = chopOf(t);
+  if (!C.gen) {
+    C.gen = {
+      seed: 4, weights: [80, 45, 25, 0], style: 'JUNGLE', chop: 35, chunk: 'mix',
+      fill: 60, fillCadence: 4, bars: 4, curBar: 0, soloBar: false, fxAllBars: false, curFx: 'rep',
+      fx: { rev: Array(64).fill(false), pitch: Array(64).fill(false), rep: Array(64).fill(false), tape: Array(64).fill(false), crush: Array(64).fill(false) },
+      fxP: { rev: { a: 1, c: 1 }, pitch: { a: .75, c: 1 }, rep: { a: .7, c: 1 }, tape: { a: .7, c: 1 }, crush: { a: .65, c: 1 } },
+      steps: null
+    };
+  }
+  return C.gen;
+}
+function bgRng(seed) {
+  let a = (seed >>> 0) || 1;
+  return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+}
+function bgStyleSlice(style, s, r) {
+  if (style === 'STRAIGHT') return s;
+  if (style === 'JUNGLE') return s === 0 || s === 10 ? 0 : s === 4 ? 4 : s === 12 ? 12 : (s === 7 || s === 9) ? 7 : s;
+  if (style === '2-STEP') return (s === 0 || s === 10) ? 0 : (s === 4 || s === 12) ? 4 : s === 8 ? 2 : s;
+  if (style === 'HALFTIME') return s === 0 ? 0 : s === 8 ? 4 : (s === 4 || s === 12) ? 2 : s;
+  return Math.floor(r() * 16);
+}
+function bgIsAnchor(style, s) {
+  if (style === 'BRKCORE') return false;
+  if (style === 'HALFTIME') return s === 0 || s === 8;
+  if (style === '2-STEP' || style === 'JUNGLE') return s === 0 || s === 4 || s === 10 || s === 12;
+  return s === 0 || s === 4 || s === 8 || s === 12;
+}
+function brkGenBuild(t) {
+  const G = brkGenOf(t), loaded = chopLoaded(t).slice(0, 4);
+  const avail = loaded.length ? loaded : [0];
+  const r = bgRng(G.seed * 7919 + 1337), chopP = G.chop / 100, fillP = G.fill / 100;
+  const pickB = () => {
+    let sum = 0; avail.forEach(i => { sum += (G.weights[i] || 0); });
+    if (sum <= 0) return avail[0];
+    let x = r() * sum;
+    for (const i of avail) { x -= (G.weights[i] || 0); if (x <= 0) return i; }
+    return avail[0];
+  };
+  const out = new Array(64);
+  for (let bar = 0; bar < 4; bar++) {
+    const isFillBar = (bar + 1) % (G.fillCadence || 4) === 0;
+    let s = 0;
+    while (s < 16) {
+      const inFill = isFillBar && s >= 12 && fillP > 0;
+      const chunkLen = inFill ? 1 : G.chunk === '4' ? 4 : G.chunk === '2' ? 2 : G.chunk === '1' ? 1 : (s % 4 === 0 && r() < .65 ? 4 : 2);
+      const b = pickB(), doChop = r() < chopP;
+      const baseSlice = doChop ? Math.floor(r() * 16) : bgStyleSlice(G.style, s, r);
+      for (let k = 0; k < chunkLen && s + k < 16; k++) {
+        const st = s + k, anch = bgIsAnchor(G.style, st);
+        let sl = (anch && chopP < .72) ? bgStyleSlice(G.style, st, r) : (baseSlice + k) % 16;
+        let autoRep = false, autoRev = false, isFill = false;
+        if (inFill && r() < fillP) {
+          isFill = true; sl = [4, 12, 7, 14][Math.floor(r() * 4)];
+          if (st >= 14 && r() < fillP) autoRep = true;
+          if (st === 15 && r() < fillP * .7) autoRev = true;
+        }
+        out[bar * 16 + st] = { b, slice: sl, autoRep, autoRev, isFill };
+      }
+      s += chunkLen;
+    }
+  }
+  G.steps = out;
+}
+function brkGenBake(t, skipBuild) {
+  const C = chopOf(t), G = brkGenOf(t), o = brkOf(t);
+  if (!skipBuild || !G.steps) brkGenBuild(t);
+  const clip = chopClip(t), total = (G.bars || 4) * 16, S16 = o.slices || 16;
+  const notes = [];
+  for (let s = 0; s < total; s++) {
+    const st = G.steps[s] || { b: 0, slice: s % 16 };
+    const sl = Math.floor((st.slice % 16) * S16 / 16) % S16;
+    const ops = [];
+    CHOP_ORDER.forEach(k => {
+      const p = G.fxP[k] || { a: CHOP_OPS[k].def, c: 1 };
+      const on = (G.fx[k] && G.fx[k][s]) || (k === 'rep' && st.autoRep) || (k === 'rev' && st.autoRev);
+      if (on) ops.push({ k, a: p.a, c: p.c });
+    });
+    notes.push({ s, p: brkNote(o, st.b, sl), l: 1, k: {}, bo: { n: 1, ops } });
+  }
+  clip.notes = notes; clip.len = total;
+  C.loop = G.soloBar ? { a: G.curBar, n: 1 } : null;
+  C.bar = t.pg = G.curBar;
+}
+function brkGenHtml(t) {
+  const G = brkGenOf(t), o = brkOf(t);
+  if (!G.steps) brkGenBake(t, false);
+  const loaded = chopLoaded(t).slice(0, 4);
+  const wts = [0, 1, 2, 3].map(i => {
+    const sl = o.slots[i], nm = sl ? String(sl.name || ('BRK ' + (i + 1))).replace(/\.[^.]+$/, '').toUpperCase().slice(0, 8) : 'EMPTY';
+    const col = BG_COLS[i], off = !sl;
+    return `<label class="bg-wt" style="${off ? 'opacity:.35' : ''}"><div><span style="color:${col}">${nm}</span><span>${off ? '--' : G.weights[i] + '%'}</span></div><input type="range" min="0" max="100" step="5" value="${G.weights[i]}" data-bgsl="w:${i}" ${off ? 'disabled' : ''} style="accent-color:${col}"></label>`;
+  }).join('');
+  const styles = BG_STYLES.map(st => `<button class="btn sm ${G.style === st ? 'on' : ''}" data-bg="style:${st}">${st}</button>`).join('');
+  const chunks = BG_CHUNKS.map(([k, l]) => `<button class="btn sm ${G.chunk === k ? 'on' : ''}" data-bg="chunk:${k}">${l}</button>`).join('');
+  const cads = [2, 4].map(n => `<button class="btn sm ${G.fillCadence === n ? 'on' : ''}" data-bg="cad:${n}">${n}B</button>`).join('');
+  const barTabs = [0, 1, 2, 3].map(b => {
+    const off = b >= G.bars, cur = G.curBar === b, b0 = b * 16;
+    const mini = Array.from({ length: 16 }, (_, s) => `<i style="background:${BG_COLS[(G.steps[b0 + s] || { b: 0 }).b % 4]}"></i>`).join('');
+    const dots = BG_FX_META.filter(f => G.fx[f.k].slice(b0, b0 + 16).some(Boolean)).map(f => `<i style="background:${f.col}"></i>`).join('');
+    return `<button class="bg-btab ${cur ? 'cur' : ''} ${off ? 'off' : ''}" data-bg="bar:${b}" data-bgbar="${b}"><div class="bg-btab-top"><b>B${b + 1}</b><div class="bg-dots">${dots}</div></div><div class="bg-mini">${mini}</div></button>`;
+  }).join('');
+  const b0 = G.curBar * 16;
+  const brow = Array.from({ length: 16 }, (_, s) => {
+    const st = G.steps[b0 + s] || { b: 0, slice: s };
+    return `<button class="bg-bcell ${st.isFill ? 'fl' : ''}" style="background:${BG_COLS[st.b % 4]}" data-bg="step:${s}" data-bgstep="${s}"><b>${s + 1}</b><span>${st.slice + 1}</span></button>`;
+  }).join('');
+  const fxLanes = BG_FX_META.map(f => {
+    const cur = G.curFx === f.k;
+    const cells = Array.from({ length: 16 }, (_, s) => `<div class="bg-st ${G.fx[f.k][b0 + s] ? 'on' : ''}" style="--fc:${f.col}" data-bgfxst="${f.k}:${s}"></div>`).join('');
+    return `<div class="bg-fxlane"><button class="bg-fxtag ${cur ? 'cur' : ''}" style="--fc:${f.col}" data-bg="fxcur:${f.k}">${f.name}</button><div class="bg-fxst" data-bgfxrow="${f.k}">${cells}</div></div>`;
+  }).join('');
+  const curFxP = G.fxP[G.curFx] || { a: .7, c: 1 }, curFxNm = (BG_FX_META.find(x => x.k === G.curFx) || { name: 'FX' }).name;
+  return `<div class="bg-wrap" id="bggen">
+    <div class="bg-top">
+      <div class="bg-seed"><button class="btn sm" data-bg="seed:-1">◀</button><span>SEED #${String(G.seed).padStart(2, '0')}</span><button class="btn sm" data-bg="seed:1">▶</button></div>
+      <div class="bg-seed"><button class="btn sm on" data-bg="new">NEW</button><button class="btn sm" data-bg="mut">MUTATE</button></div>
+    </div>
+    <div class="bg-card"><div class="bg-hd"><span>BREAK MIX (${loaded.length}/4 LOADED)</span><span>0% = OFF</span></div><div class="bg-wts">${wts}</div></div>
+    <div class="bg-card">
+      <div class="bg-hd"><span>GROOVE STYLE</span><b>${G.style}</b></div><div class="bg-seg">${styles}</div>
+      <div class="bg-sls">
+        <label class="bg-sl"><div><span>CHOP</span><b>${G.chop}%</b></div><input type="range" min="0" max="100" value="${G.chop}" data-bgsl="chop"></label>
+        <label class="bg-sl"><div><span>FILLS</span><b>${G.fill}%</b></div><input type="range" min="0" max="100" value="${G.fill}" data-bgsl="fill"></label>
+      </div>
+      <div class="bg-sls">
+        <div><div class="bg-hd" style="margin-bottom:3px"><span>CHUNK</span></div><div class="bg-seg">${chunks}</div></div>
+        <div><div class="bg-hd" style="margin-bottom:3px"><span>FILL EVERY</span></div><div class="bg-seg">${cads}</div></div>
+      </div>
+    </div>
+    <div class="bg-card">
+      <div class="bg-hd"><span>BARS (TAP STEP = SWAP BREAK)</span><div class="bg-seed">${[1, 2, 4].map(n => `<button class="btn sm ${G.bars === n ? 'on' : ''}" data-bg="bars:${n}">${n}B</button>`).join('')}<button class="btn sm ${G.soloBar ? 'on' : ''}" data-bg="solo">SOLO</button></div></div>
+      <div class="bg-bars">${barTabs}</div>
+      <div class="bg-brow" id="bgBrkRow">${brow}</div>
+    </div>
+    <div class="bg-card">
+      <div class="bg-hd"><span>FX LANES · BAR ${G.curBar + 1} (SWIPE TO PAINT)</span><div class="bg-seed"><button class="btn sm ${G.fxAllBars ? 'on' : ''}" data-bg="fxscope">${G.fxAllBars ? 'ALL BARS' : 'THIS BAR'}</button><button class="btn sm" data-bg="fxclr">CLR</button></div></div>
+      <div id="bgFxLanes">${fxLanes}</div>
+      <div class="bg-sls">
+        <label class="bg-sl"><div><span>${curFxNm} AMT</span><b>${Math.round(curFxP.a * 100)}%</b></div><input type="range" min="0" max="100" value="${Math.round(curFxP.a * 100)}" data-bgsl="fxa"></label>
+        <label class="bg-sl"><div><span>${curFxNm} CHANCE</span><b>${Math.round(curFxP.c * 100)}%</b></div><input type="range" min="10" max="100" step="10" value="${Math.round(curFxP.c * 100)}" data-bgsl="fxc"></label>
+      </div>
+    </div>
+  </div>`;
+}
+function brkGenPaintPlayhead() {
+  const root = document.getElementById('bggen'); if (!root) return;
+  const t = tr(); if (!t || !isBrk(t)) return;
+  const G = brkGenOf(t);
+  let pBar = -1, pStep = -1;
+  if (S.playing && t.play >= 0) {
+    const lr = chopLoop(t, clipLen(t.clips[t.play] || {})), g0 = S.bar * 16 + S.step - (t.start || 0);
+    const pos = lr ? lr.s + (((g0 - lr.s) % lr.l) + lr.l) % lr.l : playPos();
+    pBar = Math.floor(pos / 16); pStep = pos % 16;
+  }
+  root.querySelectorAll('[data-bgbar]').forEach(el => el.classList.toggle('pl', +el.dataset.bgbar === pBar));
+  root.querySelectorAll('[data-bgstep]').forEach(el => el.classList.toggle('ph', pBar === G.curBar && +el.dataset.bgstep === pStep));
+  root.querySelectorAll('[data-bgfxst]').forEach(el => { const st = +el.dataset.bgfxst.split(':')[1]; el.classList.toggle('ph', pBar === G.curBar && st === pStep); });
+}
 function chopPageSrc(t) {
-  const E = ENGINES.breaks, slots = chopLoaded(t).slice(0, 4);
+  const E = ENGINES.breaks, C = chopOf(t), isGen = (C.view || 'gen') !== 'chop';
+  const hdr = `<div class="rowline smpbar"><button class="engbtn" data-act="sheet:engine" aria-label="Change engine"><b>${E.label}</b></button><span class="grow"></span><div class="bg-vseg"><button class="btn sm ${isGen ? 'on' : ''}" data-bg="view:gen">GEN</button><button class="btn sm ${!isGen ? 'on' : ''}" data-bg="view:chop">CHOP</button></div><button class="btn sm" data-act="sheet:breaks" aria-label="Open breaks library and settings">BREAKS \u25BE</button></div>`;
+  if (isGen) return `<div class="smpx chopx" id="chop">${hdr}${brkGenHtml(t)}</div>`;
+  const slots = chopLoaded(t).slice(0, 4);
   const strips = slots.map(i => `<div class="chsrc"><canvas data-chsrc="${i}" aria-label="Break ${i + 1}: slide along it to highlight slices, pull down onto a bar"></canvas></div>`).join('');
   const rows = chopRows(t), ghost = chopReal(t) < 4 ? chopReal(t) : -1;
   const bars = Array.from({ length: rows }, (_, b) => `<div class="chrow ${b === ghost ? 'ghost' : ''}"><div class="chbn ${b !== ghost && chopInLoop(t, b) ? 'on' : ''}" ${b === ghost ? '' : `data-bn="${b}"`} aria-label="${b === ghost ? 'Add a bar' : 'Bar ' + (b + 1) + ': tap to loop it, slide for more, pull sideways to copy'}">${b === ghost ? '+' : b + 1}</div><canvas class="chbar" data-bar="${b}" aria-label="Bar ${b + 1}"></canvas></div>`).join('');
-  return `<div class="smpx chopx" id="chop"><div class="rowline smpbar"><button class="engbtn" data-act="sheet:engine" aria-label="Change engine"><b>${E.label}</b></button><span class="grow"></span><button class="btn sm" data-act="sheet:breaks" aria-label="Open breaks library and settings">BREAKS \u25BE</button></div>
+  return `<div class="smpx chopx" id="chop">${hdr}
     <div class="chsrcs">${strips}</div>
     <div class="chrows">${bars}</div>
     ${chopFxHtml(t)}</div>`;
@@ -12136,7 +12364,7 @@ function chopPaintBar(cv) {
   if (P) { const x = P.st * sw, bw = P.l * sw; g.fillStyle = '#fff'; g.globalAlpha = .28; g.fillRect(x, 0, bw, h); g.globalAlpha = 1; g.strokeStyle = '#fff'; g.lineWidth = 3; g.strokeRect(x + 1.5, 1.5, bw - 3, h - 3);
     if (P.swap) { g.fillStyle = '#fff'; g.font = chopFont(9); g.textAlign = 'center'; g.fillText('SWAP', x + bw / 2, h / 2 + 4); } else chopWave(g, x + 3, 4, bw - 6, h - 8, t, D.note ? chopOfNote(t, D.note) : { b: D.slot, s: D.s, n: D.n, ops: [] }, '#fff'); }
 }
-function chopPaint() { if (!isChop(tr())) return; document.querySelectorAll('canvas[data-chsrc]').forEach(chopDrawSrc); document.querySelectorAll('canvas.chbar').forEach(chopPaintBar); }
+function chopPaint() { if (!isChop(tr())) return; brkGenPaintPlayhead(); document.querySelectorAll('canvas[data-chsrc]').forEach(chopDrawSrc); document.querySelectorAll('canvas.chbar').forEach(chopPaintBar); }
 // keep the playheads moving while it plays (and the drawings fresh while dragging)
 {
   const loop = () => { if (!document.hidden && document.getElementById('chop') && (S.playing || CHOP.drag)) chopPaint(); requestAnimationFrame(loop); };
@@ -12273,6 +12501,96 @@ addEventListener('click', e => {
   else if (a === 'fx') { const cur = (C.fxk || 'rev') === v; C.fxk = v; if (n) { const on = n.bo && n.bo.ops.some(o => o.k === v); if (!on) { chopFx(t, n, v, 'on'); chopHear(t, chopOfNote(t, n)); } else if (cur) chopFx(t, n, v, 'off'); } }
   chopTick(); renderPage('');
 }, true);
+// v219 Breakbeat Generator + 4-Bar Overlapping FX Sequencer events
+addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('[data-bg]'); if (!b) return; const t = tr(); if (!t || !isBrk(t)) return;
+  const [a, v] = b.dataset.bg.split(':'), C = chopOf(t), G = brkGenOf(t);
+  if (a === 'view') { C.view = v === 'chop' ? 'chop' : 'gen'; if (C.view === 'gen' && !G.steps) brkGenBake(t, false); }
+  else if (a === 'seed') { G.seed = Math.max(1, (G.seed + (+v || 1) + 99) % 99 || 99); brkGenBake(t, false); }
+  else if (a === 'new') { G.seed = Math.floor(Math.random() * 99) + 1; brkGenBake(t, false); }
+  else if (a === 'mut') {
+    if (!G.steps) brkGenBuild(t);
+    const loaded = chopLoaded(t).slice(0, 4), avail = loaded.length ? loaded : [0], r = bgRng(Date.now() & 0xffff);
+    for (let i = 0; i < G.bars * 16; i++) {
+      if (i >= 16 && r() < .24) { G.steps[i] = Object.assign({}, G.steps[i], { b: avail[Math.floor(r() * avail.length)], slice: Math.floor(r() * 16) }); }
+    }
+    brkGenBake(t, true);
+  }
+  else if (a === 'style') { G.style = v; brkGenBake(t, false); }
+  else if (a === 'chunk') { G.chunk = v; brkGenBake(t, false); }
+  else if (a === 'cad') { G.fillCadence = +v || 4; brkGenBake(t, false); }
+  else if (a === 'bars') { G.bars = +v || 4; if (G.curBar >= G.bars) G.curBar = G.bars - 1; brkGenBake(t, true); }
+  else if (a === 'bar') { const bi = +v || 0; if (bi >= G.bars) G.bars = bi + 1; G.curBar = bi; brkGenBake(t, true); }
+  else if (a === 'solo') { G.soloBar = !G.soloBar; brkGenBake(t, true); }
+  else if (a === 'fxscope') { G.fxAllBars = !G.fxAllBars; }
+  else if (a === 'fxcur') { G.curFx = v; }
+  else if (a === 'fxclr') {
+    const bars = G.fxAllBars ? [0, 1, 2, 3] : [G.curBar];
+    bars.forEach(bi => CHOP_ORDER.forEach(k => { for (let s = 0; s < 16; s++) G.fx[k][bi * 16 + s] = false; }));
+    brkGenBake(t, true);
+  }
+  else if (a === 'step') {
+    const s = +v || 0, idx = G.curBar * 16 + s, loaded = chopLoaded(t).slice(0, 4), avail = loaded.length ? loaded : [0];
+    if (!G.steps) brkGenBuild(t);
+    const st = G.steps[idx] || { b: avail[0], slice: s }, pos = avail.indexOf(st.b);
+    st.b = avail[(pos + 1) % avail.length];
+    G.steps[idx] = st; brkGenBake(t, true);
+    const n = chopNotes(t).find(q => q.s === idx); if (n) chopHear(t, chopOfNote(t, n));
+  }
+  chopTick(); renderPage(''); if (typeof histPush === 'function') histPush();
+}, true);
+addEventListener('input', e => {
+  const el = e.target; if (!el || !el.dataset || !el.dataset.bgsl) return;
+  const t = tr(); if (!t || !isBrk(t)) return;
+  const [a, v] = el.dataset.bgsl.split(':'), G = brkGenOf(t), val = +el.value;
+  if (a === 'w') { G.weights[+v] = val; brkGenBake(t, false); }
+  else if (a === 'chop') { G.chop = val; brkGenBake(t, false); }
+  else if (a === 'fill') { G.fill = val; brkGenBake(t, false); }
+  else if (a === 'fxa') { (G.fxP[G.curFx] || (G.fxP[G.curFx] = { a: .7, c: 1 })).a = val / 100; brkGenBake(t, true); }
+  else if (a === 'fxc') { (G.fxP[G.curFx] || (G.fxP[G.curFx] = { a: .7, c: 1 })).c = val / 100; brkGenBake(t, true); }
+  const lbl = el.previousElementSibling && el.previousElementSibling.lastElementChild;
+  if (lbl) lbl.textContent = val + '%';
+  // Live-refresh the step strip & bar mini-previews without losing slider drag focus
+  const root = document.getElementById('bggen');
+  if (root && (a === 'w' || a === 'chop' || a === 'fill')) {
+    const b0 = G.curBar * 16;
+    root.querySelectorAll('[data-bgstep]').forEach(cell => {
+      const s = +cell.dataset.bgstep, st = G.steps[b0 + s] || { b: 0, slice: s };
+      cell.style.background = BG_COLS[st.b % 4]; cell.classList.toggle('fl', !!st.isFill);
+      const sp = cell.querySelector('span'); if (sp) sp.textContent = st.slice + 1;
+    });
+    root.querySelectorAll('[data-bgbar]').forEach(tab => {
+      const bi = +tab.dataset.bgbar, m = tab.querySelector('.bg-mini');
+      if (m) m.innerHTML = Array.from({ length: 16 }, (_, s) => `<i style="background:${BG_COLS[(G.steps[bi * 16 + s] || { b: 0 }).b % 4]}"></i>`).join('');
+    });
+  }
+}, true);
+let bgPaint = null;
+function bgSetFxStep(t, k, s, val) {
+  const G = brkGenOf(t), bars = G.fxAllBars ? Array.from({ length: G.bars }, (_, i) => i) : [G.curBar];
+  bars.forEach(bi => { G.fx[k][bi * 16 + s] = val; });
+  G.curFx = k; brkGenBake(t, true);
+  const el = document.querySelector(`[data-bgfxst="${k}:${s}"]`); if (el) el.classList.toggle('on', val);
+}
+addEventListener('pointerdown', e => {
+  const cell = e.target.closest && e.target.closest('[data-bgfxst]'); if (!cell) return;
+  const t = tr(); if (!t || !isBrk(t)) return;
+  const [k, s] = cell.dataset.bgfxst.split(':'), G = brkGenOf(t), next = !G.fx[k][G.curBar * 16 + (+s)];
+  bgPaint = { id: e.pointerId, k, val: next, last: +s };
+  bgSetFxStep(t, k, +s, next); chopTick(); e.preventDefault();
+}, true);
+addEventListener('pointermove', e => {
+  if (!bgPaint || e.pointerId !== bgPaint.id) return;
+  const t = tr(); if (!t || !isBrk(t)) return;
+  const row = document.querySelector(`[data-bgfxrow="${bgPaint.k}"]`); if (!row) return;
+  const r = row.getBoundingClientRect(), s = Math.max(0, Math.min(15, Math.floor((e.clientX - r.left) / r.width * 16)));
+  if (s !== bgPaint.last) { bgPaint.last = s; bgSetFxStep(t, bgPaint.k, s, bgPaint.val); chopTick(); }
+}, true);
+addEventListener('pointerup', e => {
+  if (!bgPaint || e.pointerId !== bgPaint.id) return;
+  bgPaint = null; renderPage(''); if (typeof histPush === 'function') histPush();
+}, true);
+addEventListener('pointercancel', () => { bgPaint = null; }, true);
 
 // The sequencer clock: play and stop, what happens on each tick, and the timer that drives it. Built in last.
 /* ============================ one tick ============================

@@ -1,6 +1,7 @@
 # Groovebox Kanban
 
 ## Done
+- **v219** — Breakbeat Generator + 4-Bar Overlapping FX Sequencer (`GEN | CHOP` toggle on Breaks track defaulting to `GEN`; deterministic `SEED` + `NEW`/`MUTATE`, per-break `BREAK MIX` weights across up to 4 loaded breaks, `GROOVE STYLE` [`STRAIGHT`/`JUNGLE`/`2-STEP`/`HALFTIME`/`BRKCORE`], live `CHOP` & `FILLS` sliders, `CHUNK` size, `1B/2B/4B` + `SOLO` bar pages, tap-to-swap break step row, and 5 swipe-to-paint overlapping FX lanes `REV`/`PITCH`/`REP`/`TAPE`/`CRUSH` with `THIS BAR`/`ALL BARS` + per-FX `AMT`/`CHANCE`)
 - **v218** — Remaining Sheets Hardware-Bezel Polish (`SCALE / KEY` 6×2 root pad grid + 2-col `.gdraw-grid` scale picker; `BOUNCE WAV` `.kv-b`/`.seg-rail`/`.bwact` + LUFS metering bar; `MIDI CONTROLLER` `.kv-b` device monitor, `.bwact` quick-map, `.seg-rail` banks/clock, and `.tile-del` clear; `TRACK HOLD` inline preset drawer `.kv-b` polish)
 - **v217** — Settings & Projects Sheet Visual Polish (`SETTINGS` single-row `.opt` icon cards, `.bwact` UNDO/REDO bar, hero `PROJECTS` card with track/BPM/key telemetry, `.set-foot` version bar; `PROJECTS` recessed `.pjhero` card with compact `VERSIONS ›` pill, full-width `+ NEW PROJECT` CTA, danger delete styling, and 2×2 `.gdraw-grid` Files & Backup tiles)
 - **v216** — Non-destructive Preset Auto-Audition (`PREVIEW` toggle in `PRESETS` persisted in `gb-pre-aud`, undo-safe preview with `APPLY`/`CANCEL` bar and automatic revert on close, smart per-engine preview when stopped) and header alignment (preset name directly on `.presetsel` button, removed `.pre-sub`)
