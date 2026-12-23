@@ -2,6 +2,12 @@
 
 All notable changes to **Groovebox** are documented here.
 
+## [v222] - 2026-12-23
+### Live World Radio Sampler — Auto-Filter Recordable Stations
+- **Parallel CORS pre-probe (`radProbeCors`):** World directory searches and genre tags now automatically probe each station's CORS header support in parallel (aborting immediately on headers without downloading audio) and sort recordable stations to the top.
+- **`● REC ONLY` filter (ON by default) + `REC` / `LISTEN` row badges:** Hides non-CORS streams while digging for samples so you don't hit dead ends, with a one-tap toggle to show listen-only stations too. `🎲 RANDOM` also prefers verified recordable stations.
+- Bumped `GB_VERSION` to `"v222"` and `sw.js` cache key to `'gb-v222'`.
+
 ## [v221] - 2026-12-23
 ### Live World Radio Sampler — Stream & CORS Fix
 - **Replaced curated streams** (`RAD_CURATED`) after SomaFM returned `403 Forbidden` on `GET` requests with 12 verified CORS-open HTTPS MP3 stations: **NTS 1**, **NTS 2**, **FIP Radio / Groove / Jazz / World / Electro / Hip-Hop**, **France Culture**, **Radio Paradise**, **UK Bass Radio**, and **Yojosuknam LoFi**.

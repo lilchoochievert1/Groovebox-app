@@ -1313,6 +1313,8 @@ body { --ink3: var(--ink2); }
 .rad-tags::-webkit-scrollbar { display: none; }
 .rad-tags .btn { flex: 0 0 auto; height: 24px !important; min-height: 24px !important; padding: 0 8px !important; font-size: 7.5px !important; letter-spacing: .06em; background: #0e1311 !important; border: 1px solid var(--line) !important; color: var(--ink2) !important; clip-path: none !important; background-image: none !important; box-shadow: none !important; }
 .rad-tags .btn.on { background: var(--ink) !important; border-color: var(--ink) !important; color: #000 !important; }
+.rad-badge { flex: 0 0 auto; font: 7px var(--wide, var(--px)); letter-spacing: .07em; padding: 2px 5px; border: 1px solid color-mix(in srgb, var(--ink) 55%, var(--line)); color: var(--ink); margin-right: 4px; }
+.rad-badge.no { border-color: var(--line); color: var(--ink3); opacity: .75; }
 #sheet .bwact { display: grid !important; grid-template-columns: 1fr 1fr; gap: 6px; margin: 0 0 8px !important; padding: 0 !important; border: 0 !important; }
 #sheet .bwact .btn { height: 34px !important; min-height: 34px !important; font-size: 8.5px !important; letter-spacing: .06em; background: #121715 !important; border: 1px solid color-mix(in srgb, var(--ink) 42%, var(--line)) !important; color: #e2eae5 !important; border-bottom-style: solid !important; clip-path: none !important; background-image: none !important; box-shadow: none !important; }
 #sheet .bwact .btn.on { background: var(--rec, #d96b6b) !important; color: #000 !important; border-color: var(--rec, #d96b6b) !important; }
@@ -5373,7 +5375,7 @@ requestAnimationFrame(frame);
 </script>
 <script src="gb-wasm.js"></script>
 <script>
-const GB_VERSION = "v221";
+const GB_VERSION = "v222";
 /* ============================ real sound: Plaits + drum kit compiled to WebAssembly ============================
    The same C++ as the Android app's engine (Mutable Instruments Plaits, MIT) runs here in an AudioWorklet.
    Keys, the sequencer, and every knob on the screen drive it. The old oscillator blip stays as a fallback. */
@@ -8257,22 +8259,22 @@ function bwHeadHtml() {
 }
 const bwSetRow = (label, btns) => `<div class="bwrow"><span>${label}</span><div class="bwsg">${btns.map(([act, text, on]) => `<button class="btn sm ${on ? 'on' : ''}" data-act="${act}">${text}</button>`).join('')}</div></div>`;
 const RAD_CURATED = [
-  { name: 'NTS 1', sub: 'GB · UNDERGROUND · CLUB · EXP', url: 'https://stream-relay-geo.ntslive.net/stream' },
-  { name: 'NTS 2', sub: 'GB · AMBIENT · LEFTFIELD · DUB', url: 'https://stream-relay-geo.ntslive.net/stream2' },
-  { name: 'FIP RADIO', sub: 'FR · ECLECTIC · JAZZ · SOUL', url: 'https://icecast.radiofrance.fr/fip-midfi.mp3' },
-  { name: 'FIP GROOVE', sub: 'FR · FUNK · SOUL · R&B', url: 'https://icecast.radiofrance.fr/fipgroove-midfi.mp3' },
-  { name: 'FIP JAZZ', sub: 'FR · JAZZ · CLASSIC · MODERN', url: 'https://icecast.radiofrance.fr/fipjazz-midfi.mp3' },
-  { name: 'FIP WORLD', sub: 'FR · WORLD · AFRO · LATIN', url: 'https://icecast.radiofrance.fr/fipworld-midfi.mp3' },
-  { name: 'FIP ELECTRO', sub: 'FR · ELECTRO · HOUSE · BEATS', url: 'https://icecast.radiofrance.fr/fipelectro-midfi.mp3' },
-  { name: 'FIP HIP-HOP', sub: 'FR · HIP-HOP · BEATS · RAP', url: 'https://icecast.radiofrance.fr/fiphiphop-midfi.mp3' },
-  { name: 'FRANCE CULTURE', sub: 'FR · SPOKEN WORD · RADIO DOCS', url: 'https://icecast.radiofrance.fr/franceculture-midfi.mp3' },
-  { name: 'RADIO PARADISE', sub: 'US · ECLECTIC · WORLD · ROCK', url: 'https://stream.radioparadise.com/mp3-128' },
-  { name: 'UK BASS RADIO', sub: 'GB · DUB · GARAGE · BASS', url: 'https://www.ukbassradio.com/stream' },
-  { name: 'YOJOSUKNAM LOFI', sub: 'KR · LOFI · CHILL BEATS', url: 'https://stream.yojosuknam.com/live.mp3' },
+  { name: 'NTS 1', sub: 'GB · UNDERGROUND · CLUB · EXP', url: 'https://stream-relay-geo.ntslive.net/stream', recOk: true },
+  { name: 'NTS 2', sub: 'GB · AMBIENT · LEFTFIELD · DUB', url: 'https://stream-relay-geo.ntslive.net/stream2', recOk: true },
+  { name: 'FIP RADIO', sub: 'FR · ECLECTIC · JAZZ · SOUL', url: 'https://icecast.radiofrance.fr/fip-midfi.mp3', recOk: true },
+  { name: 'FIP GROOVE', sub: 'FR · FUNK · SOUL · R&B', url: 'https://icecast.radiofrance.fr/fipgroove-midfi.mp3', recOk: true },
+  { name: 'FIP JAZZ', sub: 'FR · JAZZ · CLASSIC · MODERN', url: 'https://icecast.radiofrance.fr/fipjazz-midfi.mp3', recOk: true },
+  { name: 'FIP WORLD', sub: 'FR · WORLD · AFRO · LATIN', url: 'https://icecast.radiofrance.fr/fipworld-midfi.mp3', recOk: true },
+  { name: 'FIP ELECTRO', sub: 'FR · ELECTRO · HOUSE · BEATS', url: 'https://icecast.radiofrance.fr/fipelectro-midfi.mp3', recOk: true },
+  { name: 'FIP HIP-HOP', sub: 'FR · HIP-HOP · BEATS · RAP', url: 'https://icecast.radiofrance.fr/fiphiphop-midfi.mp3', recOk: true },
+  { name: 'FRANCE CULTURE', sub: 'FR · SPOKEN WORD · RADIO DOCS', url: 'https://icecast.radiofrance.fr/franceculture-midfi.mp3', recOk: true },
+  { name: 'RADIO PARADISE', sub: 'US · ECLECTIC · WORLD · ROCK', url: 'https://stream.radioparadise.com/mp3-128', recOk: true },
+  { name: 'UK BASS RADIO', sub: 'GB · DUB · GARAGE · BASS', url: 'https://www.ukbassradio.com/stream', recOk: true },
+  { name: 'YOJOSUKNAM LOFI', sub: 'KR · LOFI · CHILL BEATS', url: 'https://stream.yojosuknam.com/live.mp3', recOk: true },
 ];
 const RAD_TAGS = ['CURATED', 'JAZZ', 'SOUL', 'DUB', 'TALK', 'WORLD', 'AMBIENT', 'ELECTRO'];
 const RAD_MAX_SECS = 20, RAD_MAX_BYTES = 2600000;
-const RAD_LIVE = { tag: 'CURATED', q: '', list: RAD_CURATED, cur: null, state: 'idle', audio: null, rec: null, tm: null, err: '', loading: false };
+const RAD_LIVE = { tag: 'CURATED', q: '', list: RAD_CURATED, cur: null, state: 'idle', audio: null, rec: null, tm: null, err: '', loading: false, recOnly: true, searchSeq: 0 };
 
 function radStop(keepCur) {
   if (RAD_LIVE.tm) { clearInterval(RAD_LIVE.tm); RAD_LIVE.tm = null; }
@@ -8411,7 +8413,23 @@ async function radRecDecode(r) {
   }
 }
 
+async function radProbeCors(url) {
+  const ctrl = new AbortController();
+  const tm = setTimeout(() => ctrl.abort(), 1800);
+  try {
+    const res = await fetch(url, { mode: 'cors', signal: ctrl.signal });
+    const ok = !!(res && res.ok);
+    ctrl.abort();
+    return ok;
+  } catch (e) {
+    return false;
+  } finally {
+    clearTimeout(tm);
+  }
+}
+
 async function radSearch(tag, q) {
+  const seq = ++RAD_LIVE.searchSeq;
   RAD_LIVE.err = '';
   RAD_LIVE.q = q || '';
   if (tag === 'CURATED' && !q) {
@@ -8425,25 +8443,57 @@ async function radSearch(tag, q) {
   RAD_LIVE.loading = true;
   renderSheet();
   try {
-    const p = new URLSearchParams({ limit: '28', hidebroken: 'true', order: 'clickcount', reverse: 'true' });
+    const p = new URLSearchParams({ limit: '40', hidebroken: 'true', order: 'clickcount', reverse: 'true', codec: 'MP3' });
     if (q) p.set('name', q);
     else if (tag) p.set('tag', tag.toLowerCase());
-    const res = await fetch('https://de1.api.radio-browser.info/json/stations/search?' + p.toString());
+    let res = await fetch('https://de1.api.radio-browser.info/json/stations/search?' + p.toString());
     if (!res.ok) throw new Error('HTTP ' + res.status);
-    const rows = await res.json();
-    const list = (rows || []).filter(s => s && s.url_resolved && s.url_resolved.startsWith('https://')).slice(0, 24).map(s => ({
+    let rows = await res.json();
+    let https = (rows || []).filter(s => s && s.url_resolved && s.url_resolved.startsWith('https://'));
+    if (https.length < 10) {
+      p.delete('codec');
+      res = await fetch('https://de1.api.radio-browser.info/json/stations/search?' + p.toString());
+      if (res.ok) {
+        const extra = (await res.json() || []).filter(s => s && s.url_resolved && s.url_resolved.startsWith('https://'));
+        const seen = new Set(https.map(s => s.url_resolved));
+        for (const s of extra) if (!seen.has(s.url_resolved)) { https.push(s); seen.add(s.url_resolved); }
+      }
+    }
+    if (seq !== RAD_LIVE.searchSeq) return;
+    const rawList = https.slice(0, 26).map(s => ({
       name: (s.name || 'UNKNOWN').trim().slice(0, 32).toUpperCase(),
       sub: [s.countrycode, s.bitrate ? s.bitrate + 'K' : '', (s.tags || '').split(',')[0].trim().slice(0, 14).toUpperCase()].filter(Boolean).join(' · ') || 'LIVE STREAM',
       url: s.url_resolved,
+      recOk: null,
     }));
-    RAD_LIVE.list = list;
-    if (!list.length) RAD_LIVE.err = 'NO HTTPS STATIONS FOUND — TRY ANOTHER QUERY OR CURATED';
+    if (!rawList.length) {
+      RAD_LIVE.list = [];
+      RAD_LIVE.err = 'NO HTTPS STATIONS FOUND — TRY ANOTHER QUERY OR CURATED';
+      RAD_LIVE.loading = false;
+      if (S.sheet && S.sheet.kind === 'sample') renderSheet();
+      return;
+    }
+    await Promise.all(rawList.map(async s => { s.recOk = await radProbeCors(s.url); }));
+    if (seq !== RAD_LIVE.searchSeq) return;
+    rawList.sort((a, b) => (b.recOk ? 1 : 0) - (a.recOk ? 1 : 0));
+    RAD_LIVE.list = rawList;
+    if (RAD_LIVE.recOnly && !rawList.some(s => s.recOk)) {
+      RAD_LIVE.err = 'NO RECORDABLE STATIONS FOR THIS QUERY — TURN OFF REC ONLY TO LISTEN, OR TRY CURATED';
+    }
   } catch (e) {
+    if (seq !== RAD_LIVE.searchSeq) return;
     RAD_LIVE.err = 'DIRECTORY OFFLINE — USE CURATED STATIONS OR PASTE AN HTTPS STREAM URL';
     if (!RAD_LIVE.list.length) RAD_LIVE.list = RAD_CURATED;
   }
   RAD_LIVE.loading = false;
   if (S.sheet && S.sheet.kind === 'sample') renderSheet();
+}
+
+function radVisibleList() {
+  const list = RAD_LIVE.list || [];
+  if (!RAD_LIVE.recOnly) return list;
+  const ok = list.filter(s => s.recOk !== false);
+  return ok.length ? ok : list;
 }
 
 function radGo(raw) {
@@ -8459,7 +8509,9 @@ function radGo(raw) {
 }
 
 function radRandom() {
-  const list = RAD_LIVE.list.length ? RAD_LIVE.list : RAD_CURATED;
+  const vis = radVisibleList();
+  const rec = vis.filter(s => s.recOk);
+  const list = rec.length ? rec : (vis.length ? vis : RAD_CURATED);
   const pool = list.length > 1 && RAD_LIVE.cur ? list.filter(s => s.url !== RAD_LIVE.cur.url) : list;
   const pick = pool[Math.floor(Math.random() * pool.length)];
   if (pick) radPlay(pick);
@@ -8488,14 +8540,17 @@ function radSheetHtml() {
     </div>
     <div class="bwact" style="margin-bottom:0 !important">${recBtn}<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">${playBtn}<button class="btn sm" data-act="smpradrand">🎲 RANDOM</button></div></div>
   </div>`;
-  const tags = `<div class="rad-tags">${RAD_TAGS.map(t => `<button class="btn sm ${RAD_LIVE.tag === t && !RAD_LIVE.q ? 'on' : ''}" data-act="smpradtag:${t}">${t}</button>`).join('')}</div>`;
+  const tags = `<div class="rad-tags"><button class="btn sm ${RAD_LIVE.recOnly ? 'on' : ''}" data-act="smpradreconly">● REC ONLY</button>${RAD_TAGS.map(t => `<button class="btn sm ${RAD_LIVE.tag === t && !RAD_LIVE.q ? 'on' : ''}" data-act="smpradtag:${t}">${t}</button>`).join('')}</div>`;
   const search = `<div class="bwfind"><input class="bwq" id="radq" type="search" placeholder="SEARCH STATIONS OR PASTE STREAM URL" value="${smpEsc(RAD_LIVE.q)}" autocomplete="off" autocapitalize="off" aria-label="Search radio stations or paste stream URL"><button class="btn sm bwfav" style="width:44px !important" data-act="smpradgo">GO</button></div>`;
   const err = RAD_LIVE.err ? `<div class="hint" style="margin:0 0 6px;color:var(--rec)">${smpEsc(RAD_LIVE.err)}</div>` : '';
+  const shown = radVisibleList();
+  RAD_LIVE.shown = shown;
   const body = RAD_LIVE.loading
-    ? `<div class="bwlw"><div class="bwlist"><div class="hint" style="padding:14px">TUNING WORLD DIRECTORY…</div></div></div>`
-    : `<div class="bwlw"><div class="bwlist">${RAD_LIVE.list.map((s, i) => {
+    ? `<div class="bwlw"><div class="bwlist"><div class="hint" style="padding:14px">CHECKING RECORDABLE STATIONS…</div></div></div>`
+    : `<div class="bwlw"><div class="bwlist">${shown.map((s, i) => {
         const on = cur && cur.url === s.url;
-        return `<div class="bwr ${on ? 'on' : ''}"><button class="bwn" data-act="smpradplay:${i}"><span>${smpEsc(s.name)}</span><small>${smpEsc(s.sub)}</small></button></div>`;
+        const badge = s.recOk === true ? `<span class="rad-badge">REC</span>` : s.recOk === false ? `<span class="rad-badge no">LISTEN</span>` : '';
+        return `<div class="bwr ${on ? 'on' : ''}"><button class="bwn" data-act="smpradplay:${i}"><span>${smpEsc(s.name)}</span><small>${smpEsc(s.sub)}</small></button>${badge}</div>`;
       }).join('') || `<div class="hint" style="padding:14px">NO STATIONS</div>`}</div></div>`;
   return deck + tags + search + err + body;
 }
@@ -8536,7 +8591,8 @@ function smpAct(act, x, y) {
   switch (act) {
     case 'smpradplay': {
       const idx = +x;
-      const st = idx >= 0 ? RAD_LIVE.list[idx] : (RAD_LIVE.cur || RAD_LIVE.list[0] || RAD_CURATED[0]);
+      const shown = RAD_LIVE.shown || radVisibleList();
+      const st = idx >= 0 ? shown[idx] : (RAD_LIVE.cur || shown[0] || RAD_CURATED[0]);
       if (st) radPlay(st);
       return;
     }
@@ -8544,6 +8600,7 @@ function smpAct(act, x, y) {
     case 'smpradrec': radRecToggle(); return;
     case 'smpradrand': radRandom(); return;
     case 'smpradtag': radSearch(x, ''); return;
+    case 'smpradreconly': RAD_LIVE.recOnly = !RAD_LIVE.recOnly; RAD_LIVE.err = ''; renderSheet(); return;
     case 'smpradgo': { const inp = document.getElementById('radq'); radGo(inp ? inp.value : ''); return; }
     case 'smpstep': smpStep(+x); return;
     case 'smpzoom': smpZoom(o, +x); return;
