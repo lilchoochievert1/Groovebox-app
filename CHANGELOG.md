@@ -1,0 +1,33 @@
+# Changelog
+
+All notable changes to **Groovebox** are documented here.
+
+## [v215] - 2026-12-23
+### Architecture & Tooling
+- Extracted the 1.57 MB base64 WebAssembly blob (`GB_WASM`) out of `index.html` into `gb-wasm.js` and added it to `sw.js` precache (`CACHE = 'gb-v215'`). This keeps `index.html` lightweight and prevents huge single-line context overflows.
+- Added repository documentation system: `README.md`, expanded `KANBAN.md`, `CHANGELOG.md`, and `docs/ARCHITECTURE.md`.
+- Updated `GB_VERSION` to `"v215"`.
+
+### UI & Preset Polish
+- Added folder/tag filtering (`.pre-tags`) to the `PRESETS` browser and an inline tag picker (`.pre-savetags`) when saving custom presets.
+- Fixed Resonator / `.presetsel` text bleed in mode buttons with proper inner truncation (`text-overflow: ellipsis`) and improved Wavetable chip padding and `.pre-sub` contrast.
+- Fixed PERF XY pad X-axis label collision with the default thumb position.
+- Removed unused legacy `.eng-grid`, `.kgrid`, and `.kfoot` CSS rules superseded by `.gdraw-grid` and `.bwact`.
+
+## [v214] - 2026-12-23
+- Preset System Polish: active preset name shown on `SRC`, inline user preset rename, per-engine `INIT` reset patch, `gb-presets` & favorites included in `PF_PACK` project backup, and starter Sampler/Looper/Mangle/Breaks factory presets.
+- Added live mini FM waveform previews in `PRESETS`.
+- Unified `SEND TO` and `KITS` sheets to `.gdraw-grid` hardware tiles.
+
+## [v213] - 2026-12-23
+- Moved `PRESETS` tab into the top-right Source/Mode sheet across all engines (`TABLES|PRESETS`, `MODES|PRESETS`, `MODELS|PRESETS`, `TYPES|PRESETS`, `KITS|PRESETS`, `BROWSE|EDIT|PRESETS`).
+- Restored big engine title (`engbtn`) to pure Engine Selection.
+
+## [v212] - 2026-12-23
+- Unified `ENGINE`, `ADD TRACK`, and `FX // ADD EFFECT` sheets to v210 `.gdraw-grid` hardware tiles with dedicated vector icons (`engTileIcon`, `fxTileIcon`).
+
+## [v211] - 2026-12-23
+- Unified Preset Engine (`PRE_CURATED`, `gb-presets`, `gb-pre-favs`, `KEEP FX+MOD` toggle OFF by default, `ALL` engine filter, inline `+ SAVE PRESET`).
+
+## [v210] - 2026-12-22
+- Introduced `.gdraw-grid` hardware tile styling and Look Lab visual refresh.
