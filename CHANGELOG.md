@@ -2,6 +2,13 @@
 
 All notable changes to **Groovebox** are documented here.
 
+## [v223] - 2026-12-23
+### Fast Offline DSP Stem Splitter
+- **Stereo Mid/Side preservation (`smpDecodeStereo`):** Radio recordings, imported audio files, and built-in stereo banks now preserve the stereo `side` channel alongside mono `data` (gain-matched in `smpLevel`) to enable clean center-vocal and stereo-instrument separation.
+- **In-browser STFT HPSS + Mid/Side Stem Engine (`smpSplitStems`):** 2048-pt Hann overlap-add STFT with 9-tap temporal/spectral median Harmonic-Percussive Separation (HPSS), smooth 185 Hz bass crossover, and Mid/Side center-dominance Wiener masking producing 4 stems (`DRUMS`, `BASS`, `VOX`, `OTHER`) in ~0.4–1s with zero external downloads.
+- **Instant `Stems` bar in Sample `EDIT` (`ORIG | DRUMS | BASS | VOX | OTHER`):** First tap splits and caches all 4 stems in memory; switching between stems and the original clip is instantaneous and persists the active stem to IndexedDB (`smpIdbPut`) so chopping, looping, and mangling work seamlessly.
+- Bumped `GB_VERSION` to `"v223"` and `sw.js` cache key to `'gb-v223'`.
+
 ## [v222] - 2026-12-23
 ### Live World Radio Sampler — Auto-Filter Recordable Stations
 - **Parallel CORS pre-probe (`radProbeCors`):** World directory searches and genre tags now automatically probe each station's CORS header support in parallel (aborting immediately on headers without downloading audio) and sort recordable stations to the top.

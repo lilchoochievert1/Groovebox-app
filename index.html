@@ -5375,7 +5375,7 @@ requestAnimationFrame(frame);
 </script>
 <script src="gb-wasm.js"></script>
 <script>
-const GB_VERSION = "v222";
+const GB_VERSION = "v223";
 /* ============================ real sound: Plaits + drum kit compiled to WebAssembly ============================
    The same C++ as the Android app's engine (Mutable Instruments Plaits, MIT) runs here in an AudioWorklet.
    Keys, the sequencer, and every knob on the screen drive it. The old oscillator blip stays as a fallback. */
@@ -7790,13 +7790,20 @@ async function radioDelItem(bankId, id) {
   await smpIdbPut(RADIO_KEY, { banks: RADIO }); await smpIdbDel(id); renderSheet();
 }
 /* ---- decoding, peaks, storage ---- */
-async function smpDecode(arrayBuf) {
-  const oc = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, 1, SMP_RATE);
+async function smpDecodeStereo(arrayBuf) {
+  const oc = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(2, 1, SMP_RATE);
   const ab = await new Promise((res, rej) => { const p = oc.decodeAudioData(arrayBuf.slice(0), res, rej); if (p && p.then) p.then(res, rej); });
-  const n = Math.min(ab.length, SMP_MAX), out = new Float32Array(n), ch = ab.numberOfChannels;
-  for (let c = 0; c < ch; c++) { const d = ab.getChannelData(c); for (let i = 0; i < n; i++) out[i] += d[i] / ch; }
-  return out;
+  const n = Math.min(ab.length, SMP_MAX), data = new Float32Array(n), ch = ab.numberOfChannels;
+  if (ch >= 2) {
+    const L = ab.getChannelData(0), R = ab.getChannelData(1), side = new Float32Array(n);
+    for (let i = 0; i < n; i++) { data[i] = (L[i] + R[i]) * 0.5; side[i] = (L[i] - R[i]) * 0.5; }
+    return { data, side };
+  }
+  const L = ab.getChannelData(0);
+  for (let i = 0; i < n; i++) data[i] = L[i];
+  return { data, side: null };
 }
+async function smpDecode(arrayBuf) { return (await smpDecodeStereo(arrayBuf)).data; }
 async function smpFetch(url) {
   const k = url.replace(/^banks\//, '').replace(/\.mp4$/, '.m4a');   // the offline build carries the audio inside the page
   if (typeof GB_BANK !== 'undefined' && GB_BANK.files && GB_BANK.files[k]) return smpB64(GB_BANK.files[k]);
@@ -7815,20 +7822,23 @@ async function smpGet(id) {
   }
   //   // the reel for an id, made or fetched the first time it is wanted
   if (!id) return null; if (REELS.has(id)) return REELS.get(id);
-  let data = null, name = id;
+  let data = null, side = null, name = id;
   const m = smpMeta(id);
   if (id.startsWith('e-') && m) { data = m.make(); name = m.name; }
-  else if (id.startsWith('b-') && m && typeof GB_BANK !== 'undefined') { data = await smpDecode(await smpFetch('banks/audio/' + m.credit.file.replace(/\.m4a$/, '.mp4'))); name = m.name; }
-  else { const rec = await smpIdbGet(id); if (rec) { data = rec.data || (rec.blob && await smpDecode(await rec.blob.arrayBuffer())); name = rec.name; } }
+  else if (id.startsWith('b-') && m && typeof GB_BANK !== 'undefined') { const s = await smpDecodeStereo(await smpFetch('banks/audio/' + m.credit.file.replace(/\.m4a$/, '.mp4'))); data = s.data; side = s.side; name = m.name; }
+  else { const rec = await smpIdbGet(id); if (rec) { if (rec.data) { data = rec.data; side = rec.side || null; } else if (rec.blob) { const s = await smpDecodeStereo(await rec.blob.arrayBuffer()); data = s.data; side = s.side; } name = rec.name; } }
   if (!data) return null;
-  if (!id.startsWith('e-')) smpLevel(data);   // quiet recordings and loud ones should start at a similar volume
-  const r = { name, data, peaks: null }; REELS.set(id, r); return r;
+  if (!id.startsWith('e-')) smpLevel(data, side);   // quiet recordings and loud ones should start at a similar volume
+  const r = { name, data, side, peaks: null }; REELS.set(id, r); return r;
 }
-function smpLevel(d) {
+function smpLevel(d, side) {
   let s = 0, pk = 1e-6; for (let i = 0; i < d.length; i += 7) { const v = d[i]; s += v * v; if (Math.abs(v) > pk) pk = Math.abs(v); }
   for (let i = 0; i < d.length; i++) if (Math.abs(d[i]) > pk) pk = Math.abs(d[i]);
   const rms = Math.sqrt(s / Math.ceil(d.length / 7)) || 1e-6, k = Math.min(.22 / rms, .98 / pk, 10);
-  if (Math.abs(k - 1) > .02) for (let i = 0; i < d.length; i++) d[i] *= k;
+  if (Math.abs(k - 1) > .02) {
+    for (let i = 0; i < d.length; i++) d[i] *= k;
+    if (side && side.length === d.length) for (let i = 0; i < side.length; i++) side[i] *= k;
+  }
 }
 const SMP_FAIL = new Set();
 function smpWant(id) {
@@ -7857,7 +7867,7 @@ function smpStep(dir) {
 }
 function smpFile(file) {
   if (!file) return; const ti = S.track;
-  file.arrayBuffer().then(smpDecode).then(data => { const id = 'f-' + Date.now().toString(36), name = file.name.replace(/\.[^.]+$/, '').slice(0, 24).toUpperCase(); REELS.set(id, { name, data, peaks: null }); smpIdbPut(id, { name, data }); smpLoad(ti, id, name); })
+  file.arrayBuffer().then(smpDecodeStereo).then(({ data, side }) => { smpLevel(data, side); const id = 'f-' + Date.now().toString(36), name = file.name.replace(/\.[^.]+$/, '').slice(0, 24).toUpperCase(); REELS.set(id, { name, data, side, peaks: null }); smpIdbPut(id, { name, data, side }); smpLoad(ti, id, name); })
     .catch(() => { SMP_MSG = 'COULD NOT READ THAT FILE'; if (S.sheet && S.sheet.kind === 'sample') renderSheet(); });
 }
 let SMP_MSG = '', SMP_MIC = null;
@@ -8395,14 +8405,14 @@ async function radRecDecode(r) {
       if (raw[i] === 0xff && (raw[i + 1] & 0xe0) === 0xe0) { start = i; break; }
     }
     const buf = raw.slice(start).buffer;
-    const data = await smpDecode(buf);
+    const { data, side } = await smpDecodeStereo(buf);
     if (!data || data.length < SMP_RATE * 0.15) throw new Error('short');
-    smpLevel(data);
+    smpLevel(data, side);
     const stName = r.st ? r.st.name : 'STREAM';
     const id = 'rad-' + Date.now().toString(36);
     const name = ('RAD ' + stName).replace(/\s+/g, ' ').trim().slice(0, 24).toUpperCase();
-    REELS.set(id, { name, data, peaks: null });
-    smpIdbPut(id, { name, data });
+    REELS.set(id, { name, data, side, peaks: null });
+    smpIdbPut(id, { name, data, side });
     radStop();
     bwUi('sample').tab = 'edit';
     smpLoad(r.ti, id, name);
@@ -8555,6 +8565,222 @@ function radSheetHtml() {
   return deck + tags + search + err + body;
 }
 
+/* ---- fast offline DSP stem splitter (STFT HPSS + Mid/Side) ---- */
+const SMP_STEMS = new Map();
+let SMP_STEM_BUSY = false, _smpFftTbl = null;
+
+function smpFftInit(N) {
+  if (_smpFftTbl && _smpFftTbl.N === N) return _smpFftTbl;
+  const rev = new Uint32Array(N), cos = new Float32Array(N >> 1), sin = new Float32Array(N >> 1), win = new Float32Array(N);
+  const bits = Math.round(Math.log2(N));
+  for (let i = 0; i < N; i++) {
+    let x = i, r = 0;
+    for (let b = 0; b < bits; b++) { r = (r << 1) | (x & 1); x >>= 1; }
+    rev[i] = r;
+    win[i] = 0.5 * (1 - Math.cos((2 * Math.PI * i) / N));
+  }
+  for (let i = 0; i < (N >> 1); i++) {
+    const a = (-2 * Math.PI * i) / N;
+    cos[i] = Math.cos(a); sin[i] = Math.sin(a);
+  }
+  return (_smpFftTbl = { N, rev, cos, sin, win });
+}
+
+function smpFft(re, im, inv) {
+  const N = re.length, { rev, cos, sin } = smpFftInit(N);
+  for (let i = 0; i < N; i++) {
+    const j = rev[i];
+    if (j > i) { let t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t; }
+  }
+  const sgn = inv ? -1 : 1;
+  for (let len = 2; len <= N; len <<= 1) {
+    const half = len >> 1, step = N / len;
+    for (let i = 0; i < N; i += len) {
+      for (let j = 0; j < half; j++) {
+        const ti = j * step, wr = cos[ti], wi = sgn * sin[ti];
+        const u = i + j, v = u + half;
+        const vr = re[v] * wr - im[v] * wi, vi = re[v] * wi + im[v] * wr;
+        re[v] = re[u] - vr; im[v] = im[u] - vi;
+        re[u] += vr; im[u] += vi;
+      }
+    }
+  }
+  if (inv) { const k = 1 / N; for (let i = 0; i < N; i++) { re[i] *= k; im[i] *= k; } }
+}
+
+const _smpMedBuf = new Float32Array(9);
+function smpMed(n) {
+  for (let i = 1; i < n; i++) {
+    const v = _smpMedBuf[i]; let j = i - 1;
+    while (j >= 0 && _smpMedBuf[j] > v) { _smpMedBuf[j + 1] = _smpMedBuf[j]; j--; }
+    _smpMedBuf[j + 1] = v;
+  }
+  return _smpMedBuf[n >> 1];
+}
+
+function smpSplitStems(data, side) {
+  const N = 2048, H = 512, B = (N >> 1) + 1;
+  const { win } = smpFftInit(N);
+  const len = Math.min(data.length, SMP_RATE * 30);
+  const hasSide = !!(side && side.length >= len);
+  const F = Math.max(1, Math.ceil((len + N) / H));
+  const mRe = new Float32Array(F * B), mIm = new Float32Array(F * B), mMag = new Float32Array(F * B);
+  const sRe = hasSide ? new Float32Array(F * B) : null;
+  const sIm = hasSide ? new Float32Array(F * B) : null;
+  const sMag = hasSide ? new Float32Array(F * B) : null;
+  const re = new Float32Array(N), im = new Float32Array(N);
+
+  // Forward STFT (mid + optional side)
+  for (let f = 0; f < F; f++) {
+    const base = f * H - (N >> 1), off = f * B;
+    for (let i = 0; i < N; i++) {
+      const idx = base + i;
+      re[i] = (idx >= 0 && idx < len) ? data[idx] * win[i] : 0;
+      im[i] = 0;
+    }
+    smpFft(re, im, false);
+    for (let b = 0; b < B; b++) {
+      const r = re[b], ii = im[b];
+      mRe[off + b] = r; mIm[off + b] = ii; mMag[off + b] = Math.hypot(r, ii);
+    }
+    if (hasSide) {
+      for (let i = 0; i < N; i++) {
+        const idx = base + i;
+        re[i] = (idx >= 0 && idx < len) ? side[idx] * win[i] : 0;
+        im[i] = 0;
+      }
+      smpFft(re, im, false);
+      for (let b = 0; b < B; b++) {
+        const r = re[b], ii = im[b];
+        sRe[off + b] = r; sIm[off + b] = ii; sMag[off + b] = Math.hypot(r, ii);
+      }
+    }
+  }
+
+  // Precompute smooth frequency crossover weights
+  const bassW = new Float32Array(B), vocW = new Float32Array(B);
+  const binHz = SMP_RATE / N;
+  for (let b = 0; b < B; b++) {
+    const hz = b * binHz;
+    bassW[b] = 1 / (1 + Math.pow(hz / 185, 6));
+    vocW[b] = (1 / (1 + Math.pow(210 / (hz + 1), 5))) * (1 / (1 + Math.pow(hz / 5200, 5)));
+  }
+
+  const out = { drums: new Float32Array(len), bass: new Float32Array(len), vocals: new Float32Array(len), other: new Float32Array(len) };
+  const hMag = new Float32Array(B), pMag = new Float32Array(B);
+  const oRe = [new Float32Array(N), new Float32Array(N), new Float32Array(N), new Float32Array(N)];
+  const oIm = [new Float32Array(N), new Float32Array(N), new Float32Array(N), new Float32Array(N)];
+  const outs = [out.drums, out.bass, out.vocals, out.other];
+  const cola = 2 / 3, eps = 1e-12;
+
+  for (let f = 0; f < F; f++) {
+    const off = f * B, base = f * H - (N >> 1);
+    // 9-tap temporal median (harmonic) & 9-tap spectral median (percussive)
+    for (let b = 0; b < B; b++) {
+      let c = 0;
+      for (let dt = -4; dt <= 4; dt++) { const ff = f + dt; if (ff >= 0 && ff < F) _smpMedBuf[c++] = mMag[ff * B + b]; }
+      hMag[b] = smpMed(c);
+      c = 0;
+      for (let df = -4; df <= 4; df++) { const bb = b + df; if (bb >= 0 && bb < B) _smpMedBuf[c++] = mMag[off + bb]; }
+      pMag[b] = smpMed(c);
+    }
+
+    for (let b = 0; b < B; b++) {
+      const h2 = hMag[b] * hMag[b], p2 = pMag[b] * pMag[b], den = h2 + p2 + eps;
+      const wP = p2 / den, wH = h2 / den;
+      const bw = bassW[b], vw = vocW[b], hiH = wH * (1 - bw);
+      const mr = mRe[off + b], mi = mIm[off + b];
+      let center = 0.72;
+      if (hasSide) {
+        const m2 = mMag[off + b] * mMag[off + b], s2 = sMag[off + b] * sMag[off + b];
+        center = Math.max(0, (m2 - 1.35 * s2) / (m2 + s2 + eps));
+      }
+      const dGain = wP * (b < 6 ? 1.15 : 1.0);
+      const bGain = wH * bw;
+      const vGain = hiH * vw * center;
+      const oMidGain = hiH * (1 - vw * center);
+
+      oRe[0][b] = mr * dGain; oIm[0][b] = mi * dGain;
+      oRe[1][b] = mr * bGain; oIm[1][b] = mi * bGain;
+      oRe[2][b] = mr * vGain; oIm[2][b] = mi * vGain;
+      if (hasSide) {
+        oRe[3][b] = mr * oMidGain + sRe[off + b] * hiH * 0.85;
+        oIm[3][b] = mi * oMidGain + sIm[off + b] * hiH * 0.85;
+      } else {
+        oRe[3][b] = mr * oMidGain;
+        oIm[3][b] = mi * oMidGain;
+      }
+    }
+
+    // Mirror conjugate symmetry & overlap-add IFFT for all 4 stems
+    for (let k = 0; k < 4; k++) {
+      const rk = oRe[k], ik = oIm[k], dst = outs[k];
+      for (let b = 1; b < (N >> 1); b++) { rk[N - b] = rk[b]; ik[N - b] = -ik[b]; }
+      smpFft(rk, ik, true);
+      for (let i = 0; i < N; i++) {
+        const idx = base + i;
+        if (idx >= 0 && idx < len) dst[idx] += rk[i] * win[i] * cola;
+      }
+    }
+  }
+
+  for (const k of ['drums', 'bass', 'vocals', 'other']) {
+    const d = out[k];
+    let pk = 0;
+    for (let i = 0; i < d.length; i++) { const a = Math.abs(d[i]); if (a > pk) pk = a; }
+    if (pk > 1e-4) smpLevel(d);
+  }
+  return out;
+}
+
+async function smpUseStem(kind) {
+  if (SMP_STEM_BUSY) return;
+  const ti = S.track, t = tr(), o = smpOf(t);
+  if (!o || !o.id) return;
+  const baseId = o.id.includes('::') ? o.id.split('::')[0] : o.id;
+  if (kind === 'orig') {
+    SMP_MSG = '';
+    const base = await smpGet(baseId);
+    if (base) smpLoad(ti, baseId, base.name);
+    return;
+  }
+  const stemId = baseId + '::' + kind;
+  if (REELS.has(stemId)) {
+    SMP_MSG = '';
+    const sr = REELS.get(stemId);
+    smpIdbPut(stemId, { name: sr.name, data: sr.data });
+    smpLoad(ti, stemId, sr.name);
+    return;
+  }
+  const base = await smpGet(baseId);
+  if (!base || !base.data) return;
+  SMP_STEM_BUSY = true;
+  SMP_MSG = 'SPLITTING STEMS…';
+  renderSheet();
+  setTimeout(() => {
+    try {
+      const stems = smpSplitStems(base.data, base.side);
+      const tagMap = { drums: 'DRM', bass: 'BAS', vocals: 'VOX', other: 'OTH' };
+      const cleanBase = (base.name || 'SAMPLE').replace(/\s+\[(DRM|BAS|VOX|OTH)\]$/, '').slice(0, 18);
+      for (const k of ['drums', 'bass', 'vocals', 'other']) {
+        const sid = baseId + '::' + k;
+        const sname = (cleanBase + ' [' + tagMap[k] + ']').toUpperCase();
+        REELS.set(sid, { name: sname, data: stems[k], peaks: null });
+      }
+      SMP_STEMS.set(baseId, true);
+      const chosen = REELS.get(stemId);
+      smpIdbPut(stemId, { name: chosen.name, data: chosen.data });
+      SMP_STEM_BUSY = false;
+      SMP_MSG = '';
+      smpLoad(ti, stemId, chosen.name);
+    } catch (e) {
+      SMP_STEM_BUSY = false;
+      SMP_MSG = 'COULD NOT SPLIT STEMS';
+      if (S.sheet && S.sheet.kind === 'sample') renderSheet();
+    }
+  }, 25);
+}
+
 function sampleSheetHtml() {
   const t = tr(), o = smpOf(t), meta = smpMeta(o.id), ui = bwUi('sample');
   const msg = SMP_MSG ? `<div class="hint" style="margin-top:4px;color:var(--rec)">${smpEsc(SMP_MSG)}</div>` : '';
@@ -8565,7 +8791,15 @@ function sampleSheetHtml() {
     return bwTabs('sample', ui) + `<div class="bwact"><button class="btn sm" data-act="smpfile">+ IMPORT FILE</button>${mic}<input type="file" id="smpfileinput" accept="audio/*" hidden></div>` + bwBrowserHtml(bwCfgSample(t, o), ui) + msg;
   }
   const chokeOn = o.choke ?? (o.keys === 'slices');
+  const curStem = o.id && o.id.includes('::') ? o.id.split('::')[1] : 'orig';
   const rows = [
+    bwSetRow('Stems', [
+      ['smpstem:orig', 'ORIG', curStem === 'orig'],
+      ['smpstem:drums', 'DRUMS', curStem === 'drums'],
+      ['smpstem:bass', 'BASS', curStem === 'bass'],
+      ['smpstem:vocals', 'VOX', curStem === 'vocals'],
+      ['smpstem:other', 'OTHER', curStem === 'other'],
+    ]),
     bwSetRow('Chop', [['smpchop:4', '4', false], ['smpchop:8', '8', false], ['smpchop:16', '16', false], ['smpchop:0', 'CLR', false]]),
     ...(t.engine === 'sampler'
       ? [
@@ -8589,6 +8823,7 @@ function smpAct(act, x, y) {
   if (act.startsWith('smpbw')) return bwAct(act, x);
   const t = tr(), o = smpOf(t);
   switch (act) {
+    case 'smpstem': smpUseStem(x); return;
     case 'smpradplay': {
       const idx = +x;
       const shown = RAD_LIVE.shown || radVisibleList();
