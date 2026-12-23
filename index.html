@@ -447,6 +447,7 @@ input.pjfield:focus { outline: none; border-bottom-color: var(--ink); }
 .pjmeta { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 6px 0 8px; }
 .pjsaved, .pjlast { display: block; font: 7.5px var(--wide, var(--px)); letter-spacing: .06em; color: var(--ink2); margin: 0; } .pjlast { text-align: center; margin-top: 6px; color: var(--ink3); }
 .pjpill { display: inline-flex; align-items: center; font: 7px var(--wide, var(--px)); letter-spacing: .08em; padding: 2px 6px; border: 1px solid color-mix(in srgb, var(--ink) 55%, var(--line)); color: var(--ink); background: rgba(0, 0, 0, .35); white-space: nowrap; }
+body #sheet .pjs .btn.sm.pjver-btn { flex: 0 0 auto; height: 24px !important; min-height: 24px !important; padding: 0 8px !important; font-size: 7px !important; letter-spacing: .07em; color: var(--ink2) !important; background: #0c100e !important; border-color: var(--line) !important; margin-left: auto; }
 .pjver { background: #0b0e0d; border: 1px solid var(--line); border-left: 3px solid color-mix(in srgb, var(--ink) 55%, var(--line)); padding: 8px 10px 4px; margin-bottom: 6px; }
 .pjver .pjnm, .pjver input.pjfield { width: 100%; font-size: 11px; height: 30px; }
 .pjver small { display: block; font: 7.5px var(--wide, var(--px)); letter-spacing: .05em; color: var(--ink3); margin: 5px 0 8px; }
@@ -4219,7 +4220,7 @@ ${kv('Tonnetz strum', opt('ab:strum:off', 'HIDE', T.strum === 'off') + opt('ab:s
     h = `<div class="bwact"><button class="btn sm" data-act="undo">↶ UNDO</button><button class="btn sm" data-act="redo">↷ REDO</button></div>
       <button class="opt ec" style="--c:var(--ink);margin-top:0;margin-bottom:8px" data-act="sheet:proj"><div class="opt-top">${setTileIcon('proj')}<b>PROJECTS</b>${curPj ? `<span class="opt-pill">${curPj}</span>` : ''}</div><span>${pjMeta} · SONGS, VERSIONS, FILES</span></button>
       <div class="lbl" style="margin-top:4px">SYSTEM &amp; PREFERENCES</div>
-      <div class="gdraw-grid">${SECS.map(([k, l, , val]) => `<button class="btn sm" data-act="setsec:${k}"><span class="gt-lbl">${setTileIcon(k)}<b>${l === 'MIDI CONTROLLER' ? 'MIDI' : l === 'DIAGNOSTICS' ? 'DIAG' : l === 'NAVIGATION' ? 'NAV' : l === 'PERFORMANCE' ? 'PERFORM' : l}</b></span>${val ? `<small>${val}</small>` : ''}</button>`).join('')}</div>
+      ${SECS.map(([k, l, d, val]) => `<button class="opt" data-act="setsec:${k}"><div class="opt-top">${setTileIcon(k)}<b>${l}</b>${val ? `<span class="opt-pill">${val}</span>` : ''}</div><span>${d}</span></button>`).join('')}
       <div class="set-foot" id="gbver"><span>GROOVEBOX</span><b>${typeof GB_VERSION !== 'undefined' ? GB_VERSION.toUpperCase() : 'DEV'}</b></div>`;
   } else h = '<div class="setbody">' + BODY[sec] + '</div>';
   return h;
@@ -7462,9 +7463,9 @@ const pjDrawer = (q, open) => `<div class="gmdraw pjdraw">${pjRow(open ? '' : 'p
 const pjMoreBtn = q => `<button class="btn sm pjmore ${PJ.edit === q.id ? 'on' : ''}" data-act="pj-edit:${q.id}" aria-label="More for ${pjEsc(q.name)}">⋯</button>`;
 function pjHeadHtml(p) {   // the open project: its name, its versions, a new one
   const saved = PJ.unsaved || PJ.noDb ? 'NOT SAVED' : 'SAVED ' + pjWhen(p.updated);
-  return `<div class="pjhero"><div class="pjcur">${pjNameHtml('p', p.id, p.name)}${pjMoreBtn(p)}</div><div class="pjmeta"><span class="pjpill">OPEN NOW</span><small class="pjsaved">${saved}</small></div>${pjStrip(tracks.map(t => t.color))}`
+  return `<div class="pjhero"><div class="pjcur">${pjNameHtml('p', p.id, p.name)}${pjMoreBtn(p)}</div><div class="pjmeta"><span class="pjpill">OPEN</span><small class="pjsaved">${saved}</small>${pjBtn('pj-vers', `VERSIONS (${p.versions.length}) ›`, 'pjver-btn')}</div>${pjStrip(tracks.map(t => t.color))}`
     + (PJ.edit === p.id ? pjDrawer(p, true) : '') + `</div>`
-    + pjRow('pj2', pjBtn('pj-vers', `VERSIONS (${p.versions.length})`), pjBtn('pj-new', '+ NEW PROJECT'));
+    + pjRow('', pjBtn('pj-new', '+ NEW PROJECT', 'on'));
 }
 function pjCardHtml(q) {   // one of the other projects
   const s = q.sum || {}, renaming = PJ.ren && PJ.ren.id === q.id;
