@@ -1252,6 +1252,10 @@ body { --ink3: var(--ink2); }
 .pre-savebox { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 8px; padding: 6px; background: #0d1210; border: 1px solid var(--ink); }
 .pre-savebox input { flex: 1 1 120px; min-width: 0; height: 32px; background: #060807; border: 1px solid var(--line); color: #fff; padding: 0 8px; font: 9px var(--wide, var(--px)); letter-spacing: .05em; }
 .pre-savebox .btn { height: 32px !important; min-height: 32px !important; padding: 0 10px !important; font-size: 8.5px !important; }
+.pre-commit { display: flex; gap: 6px; align-items: center; margin-bottom: 8px; padding: 6px; background: color-mix(in srgb, var(--ink) 12%, #0a0e0c); border: 1px solid var(--ink); }
+.pre-commit .btn { height: 32px !important; min-height: 32px !important; font-size: 8.5px !important; letter-spacing: .06em; padding: 0 10px !important; clip-path: none !important; background-image: none !important; box-shadow: none !important; }
+.pre-commit .btn.go { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: var(--ink) !important; border-color: var(--ink) !important; color: #000 !important; }
+.pre-commit .btn.no { flex: 0 0 auto; background: #141917 !important; border: 1px solid var(--line) !important; color: var(--ink2) !important; }
 .pre-tags { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; margin: 0 0 8px; padding: 1px 0; }
 .pre-tags::-webkit-scrollbar { display: none; }
 .pre-tags .btn { flex: 0 0 auto; height: 24px !important; min-height: 24px !important; padding: 0 8px !important; font-size: 7.5px !important; letter-spacing: .06em; background: #0e1311 !important; border: 1px solid var(--line) !important; color: var(--ink2) !important; clip-path: none !important; background-image: none !important; box-shadow: none !important; }
@@ -4274,7 +4278,7 @@ function drawSheet() {
   const sh = $('#sheet'), sd = S.sheet, topKind = !!sd && (sd.kind === 'settings' || sd.kind === 'proj');
   if (drawSheet.top !== topKind) { drawSheet.top = topKind; applyTheme(); renderTransport(); }
   sh.hidden = !sd; sh.classList.toggle('top', topKind); sh.style.top = topKind ? Math.round(document.querySelector('.top').getBoundingClientRect().bottom + 1) + 'px' : '';
-  if (!sd) return;
+  if (!sd) { if (typeof PRE_UI !== 'undefined' && PRE_UI.orig && typeof preRevert === 'function') preRevert(false); return; }
   if (sd.kind === 'proj' && typeof pjTyping === 'function' && pjTyping()) return;
   const h = SHEETS[sd.kind] ? SHEETS[sd.kind](sd) || '' : '';
   const bl = sh.querySelector('#bwlist'), bsc = bl ? bl.scrollTop : 0;   // a list the sheet draws again keeps its place
@@ -4862,19 +4866,21 @@ document.addEventListener('click', e => {
     case 'trkpre-load': S.track = +x; presetLoad(+y); S.preOpen = false; S.sheet = null; renderAll(); return;
     case 'preset-load': presetLoad(+x); return;
     case 'preset-del': presetSureDel(+x); return;
-    case 'pre-tab': PRE_UI.tab = x === 'presets' ? 'presets' : 'mode'; PRE_UI.saving = false; if (PRE_UI.tab === 'mode' && S.sheet && typeof srcSheetKindFor === 'function') S.sheet = { kind: srcSheetKindFor(tr()) }; renderSheet(); return;
+    case 'pre-tab': if (x !== 'presets' && PRE_UI.orig && typeof preRevert === 'function') preRevert(true); PRE_UI.tab = x === 'presets' ? 'presets' : 'mode'; PRE_UI.saving = false; if (PRE_UI.tab === 'mode' && S.sheet && typeof srcSheetKindFor === 'function') S.sheet = { kind: srcSheetKindFor(tr()) }; renderSheet(); return;
     case 'pre-scope': PRE_UI.scope = x === 'all' ? 'all' : 'eng'; PRE_UI.tag = ''; renderSheet(); return;
     case 'pre-tag': { const tg = decodeURIComponent(x || ''); PRE_UI.tag = PRE_UI.tag === tg ? '' : tg; renderSheet(); return; }
     case 'pre-savetag': { const tg = decodeURIComponent(x || ''); PRE_UI.saveTag = tg || 'USER'; const inp = $('#prename'); if (inp) PRE_UI.saveDraft = inp.value; renderSheet(); { const n = $('#prename'); if (n) n.focus(); } return; }
     case 'pre-keep': PRE_UI.keepFxMod = !PRE_UI.keepFxMod; renderSheet(); return;
-    case 'pre-aud': PRE_UI.audition = !PRE_UI.audition; lsSet('gb-pre-aud', PRE_UI.audition); if (!PRE_UI.audition && typeof preAudStop === 'function') preAudStop(); renderSheet(); return;
+    case 'pre-aud': PRE_UI.audition = !PRE_UI.audition; lsSet('gb-pre-aud', PRE_UI.audition); if (!PRE_UI.audition && typeof preRevert === 'function' && PRE_UI.orig) { preRevert(true); return; } if (!PRE_UI.audition && typeof preAudStop === 'function') preAudStop(); renderSheet(); return;
+    case 'pre-commit': if (typeof preCommit === 'function') preCommit(); return;
+    case 'pre-cancel': if (typeof preRevert === 'function') preRevert(true); return;
     case 'pre-fav': PRE_UI.fav = !PRE_UI.fav; renderSheet(); return;
     case 'pre-star': preStar(decodeURIComponent(x || '')); return;
     case 'pre-saveopen': PRE_UI.saving = true; PRE_UI.saveDraft = ''; PRE_UI.saveTag = PRE_UI.saveTag || 'USER'; renderSheet(); { const inp = $('#prename'); if (inp) { inp.focus(); inp.select(); } } return;
     case 'pre-savecancel': PRE_UI.saving = false; PRE_UI.saveDraft = ''; renderSheet(); return;
     case 'pre-savego': { const inp = $('#prename'); preSaveNow(inp ? inp.value : '', PRE_UI.saveTag); return; }
-    case 'pre-load-u': { const it = preUserItems()[+x]; if (it) preApply(it, true); return; }
-    case 'pre-load-f': { const id = decodeURIComponent(x || ''), it = preAllFactory().find(p => p.id === id); if (it) preApply(it, true); return; }
+    case 'pre-load-u': { const it = preUserItems()[+x]; if (it) { if (PRE_UI.audition) { if (PRE_UI.orig && PRE_UI.previewId === it.id) preCommit(); else prePreview(it); } else preApply(it, true); } return; }
+    case 'pre-load-f': { const id = decodeURIComponent(x || ''), it = preAllFactory().find(p => p.id === id); if (it) { if (PRE_UI.audition) { if (PRE_UI.orig && PRE_UI.previewId === it.id) preCommit(); else prePreview(it); } else preApply(it, true); } return; }
     case 'pre-ren': PRE_UI.renIdx = +x; renderSheet(); { const inp = $('#preren'); if (inp) { inp.focus(); inp.select(); } } return;
     case 'pre-rengo': { const inp = $('#preren'); preRenNow(+x, inp ? inp.value : ''); return; }
     case 'pre-rencancel': PRE_UI.renIdx = null; renderSheet(); return;
@@ -6050,6 +6056,7 @@ function histDiff(a, b) {
 function undoLog(kind, a, b) { UNDO_LOG.unshift((S.playing ? 'PLAY ' : 'STOP ') + kind + ': ' + histDiff(a, b)); if (UNDO_LOG.length > 8) UNDO_LOG.pop(); }
 const undoLogText = () => UNDO_LOG.length ? UNDO_LOG.join('<br>') : 'NOTHING YET. EDIT SOMETHING, THEN PRESS UNDO, THEN LOOK HERE.';
 function histSnapshot() {
+  if (typeof PRE_UI !== 'undefined' && PRE_UI.orig) return;
   clearTimeout(HIST.timer);
   if (!HIST.dirty) { HIST.dirty = true; if (typeof paintUr === 'function') paintUr(); }   // a change is waiting to be saved: undo is available straight away
   const work = () => {
@@ -6078,10 +6085,55 @@ function histRedo() {
 }
 const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (x) { return d; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (x) { /* storage unavailable */ } };
-const PRE_UI = { tab: 'presets', scope: 'eng', fav: false, keepFxMod: false, audition: lsGet('gb-pre-aud', true) !== false, q: '', tag: '', saveTag: 'USER', saveDraft: '', saving: false };
+const PRE_UI = { tab: 'presets', scope: 'eng', fav: false, keepFxMod: false, audition: lsGet('gb-pre-aud', true) !== false, orig: null, previewId: null, previewName: '', q: '', tag: '', saveTag: 'USER', saveDraft: '', saving: false };
 const PRE_SAVE_TAGS = ['USER', 'BASS', 'LEAD', 'PAD', 'KEYS', 'PLUCK', 'CHORD', 'DRUMS', 'LOOP', 'FX'];
 let preAudTimers = [];
 function preAudStop() { preAudTimers.forEach(clearTimeout); preAudTimers = []; }
+function preCaptureOrig(t) {
+  if (PRE_UI.orig) return;
+  clearTimeout(HIST.timer);
+  const keys = PRE_SOUND_KEYS.concat(PRE_FXMOD_KEYS, ['xy', 'color', 'base']);
+  const snap = {};
+  keys.forEach(k => { snap[k] = t[k] === undefined ? undefined : JSON.parse(JSON.stringify(t[k])); });
+  PRE_UI.orig = { trackIdx: S.track, keys, snap };
+}
+function prePreview(item) {
+  if (!item) return;
+  preCaptureOrig(tr());
+  PRE_UI.previewId = item.id;
+  PRE_UI.previewName = item.name;
+  preApply(item, true, true);
+}
+function preRevert(keepSheet) {
+  preAudStop();
+  const orig = PRE_UI.orig;
+  PRE_UI.orig = null; PRE_UI.previewId = null; PRE_UI.previewName = '';
+  if (!orig) return;
+  const t = tracks[orig.trackIdx];
+  if (t) {
+    orig.keys.forEach(k => {
+      if (orig.snap[k] === undefined) delete t[k];
+      else t[k] = JSON.parse(JSON.stringify(orig.snap[k]));
+    });
+    normEngines([t]); if (typeof smpEngineInit === 'function') smpEngineInit(t);
+    syncTrackColor(t);
+    if (keepSheet && S.sheet && ['wtpick', 'pmodes', 'kits', 'srcpick', 'sample', 'breaks'].includes(S.sheet.kind)) {
+      const nk = srcSheetKindFor(t);
+      if (S.sheet.kind !== nk) { S.sheet = { kind: nk }; PRE_UI.tab = 'presets'; if (nk === 'sample' || nk === 'breaks') bwUi(nk).tab = 'presets'; }
+    }
+  }
+  if (typeof gbSync === 'function') gbSync();
+  renderAll();
+  if (keepSheet) renderSheet();
+}
+function preCommit() {
+  preAudStop();
+  if (!PRE_UI.orig) return;
+  PRE_UI.orig = null; PRE_UI.previewId = null; PRE_UI.previewName = '';
+  S.sheet = null;
+  renderAll();
+  histPush();
+}
 function preAudition(t, item) {
   if (!PRE_UI.audition || S.playing || !t || (item && item.isInit)) return;
   preAudStop();
@@ -6225,7 +6277,7 @@ function preUserItems() {
     return { id: e.id || ('u:' + idx), kind: 'user', idx, engine: eng, fam: preEngFam(eng), name: String(e.name || 'PRESET').toUpperCase(), cat: String(e.cat || 'USER').toUpperCase(), json: e.json };
   });
 }
-function preApply(item, keepSheet) {
+function preApply(item, keepSheet, isPreview) {
   if (!item) return;
   const t = tr(), keepFxMod = !!PRE_UI.keepFxMod;
   const savedFxMod = keepFxMod ? { menv: t.menv, lfo: t.lfo, slots: t.slots, lanes: t.lanes, chain: t.chain, fxid: t.fxid } : null;
@@ -6303,7 +6355,7 @@ function preApply(item, keepSheet) {
     const nk = srcSheetKindFor(t);
     if (S.sheet.kind !== nk) { S.sheet = { kind: nk }; PRE_UI.tab = 'presets'; if (nk === 'sample' || nk === 'breaks') bwUi(nk).tab = 'presets'; }
   }
-  renderAll(); if (keepSheet) renderSheet(); histPush();
+  renderAll(); if (keepSheet) renderSheet(); if (!isPreview) histPush();
   if (!item.smpId) preAudition(t, item);
 }
 function preSaveNow(customName, customTag) {
@@ -6407,8 +6459,9 @@ function prePanelHtml() {
     : `<div class="bwact"><button class="btn sm" style="grid-column:1/-1" data-act="pre-saveopen">+ SAVE PRESET</button></div>`;
   const engLbl = (isFmAny(t) ? 'FM' : E.label).toUpperCase();
   const bar = `<div class="pre-bar"><button class="btn sm ${PRE_UI.scope !== 'all' ? 'on' : ''}" data-act="pre-scope:eng">${smpEscK(engLbl)}</button><button class="btn sm ${PRE_UI.scope === 'all' ? 'on' : ''}" data-act="pre-scope:all">ALL</button><button class="btn sm ${PRE_UI.audition ? 'on' : ''}" data-act="pre-aud" aria-label="Auto-preview preset sound when stopped">PREVIEW</button><button class="btn sm pre-keep ${PRE_UI.keepFxMod ? 'on' : ''}" data-act="pre-keep" aria-label="Keep current FX and modulation when loading presets">KEEP FX+MOD</button></div>`;
+  const commitBar = PRE_UI.orig ? `<div class="pre-commit"><button class="btn sm go" data-act="pre-commit">APPLY "${smpEscK(PRE_UI.previewName || 'PRESET')}"</button><button class="btn sm no" data-act="pre-cancel">CANCEL</button></div>` : '';
   const find = `<div class="bwfind"><input class="bwq" id="preq" type="search" placeholder="${PRE_UI.fav ? 'SEARCH FAVOURITES' : 'SEARCH PRESETS'}" value="${smpEscK(PRE_UI.q)}" autocomplete="off" autocapitalize="off" aria-label="Search presets"><button class="btn sm bwfav ${PRE_UI.fav ? 'on' : ''}" data-act="pre-fav" aria-label="Favourites">&#9733;</button></div>`;
-  return bar + saveRow + find + preTagsHtml() + `<div id="prebody">${preListHtml()}</div>`;
+  return bar + commitBar + saveRow + find + preTagsHtml() + `<div id="prebody">${preListHtml()}</div>`;
 }
 function srcTabWrap(modeLabel, modeHtml) {
   const pre = PRE_UI.tab === 'presets';
