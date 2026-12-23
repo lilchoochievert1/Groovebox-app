@@ -1272,10 +1272,6 @@ body { --ink3: var(--ink2); }
 .pre-savebox { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 8px; padding: 6px; background: #0d1210; border: 1px solid var(--ink); }
 .pre-savebox input { flex: 1 1 120px; min-width: 0; height: 32px; background: #060807; border: 1px solid var(--line); color: #fff; padding: 0 8px; font: 9px var(--wide, var(--px)); letter-spacing: .05em; }
 .pre-savebox .btn { height: 32px !important; min-height: 32px !important; padding: 0 10px !important; font-size: 8.5px !important; }
-.pre-commit { display: flex; gap: 6px; align-items: center; margin-bottom: 8px; padding: 6px; background: color-mix(in srgb, var(--ink) 12%, #0a0e0c); border: 1px solid var(--ink); }
-.pre-commit .btn { height: 32px !important; min-height: 32px !important; font-size: 8.5px !important; letter-spacing: .06em; padding: 0 10px !important; clip-path: none !important; background-image: none !important; box-shadow: none !important; }
-.pre-commit .btn.go { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: var(--ink) !important; border-color: var(--ink) !important; color: #000 !important; }
-.pre-commit .btn.no { flex: 0 0 auto; background: #141917 !important; border: 1px solid var(--line) !important; color: var(--ink2) !important; }
 .pre-tags { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; margin: 0 0 8px; padding: 1px 0; }
 .pre-tags::-webkit-scrollbar { display: none; }
 .pre-tags .btn { flex: 0 0 auto; height: 24px !important; min-height: 24px !important; padding: 0 8px !important; font-size: 7.5px !important; letter-spacing: .06em; background: #0e1311 !important; border: 1px solid var(--line) !important; color: var(--ink2) !important; clip-path: none !important; background-image: none !important; box-shadow: none !important; }
@@ -6474,7 +6470,7 @@ function preRowHtml(it, favs, showEng) {
   if (it.kind === 'user' && PRE_UI.renIdx === it.idx) {
     return `<div class="pre-savebox" style="margin:4px"><input id="preren" type="text" value="${smpEscK(it.name)}" maxlength="32" autocomplete="off"><button class="btn sm on" data-act="pre-rengo:${it.idx}">OK</button><button class="btn sm" data-act="pre-rencancel">✕</button></div>`;
   }
-  const t = tr(), on = t.presetId === it.id;
+  const t = tr(), on = t.presetId === it.id, prev = !!(PRE_UI.orig && PRE_UI.previewId === it.id);
   const star = favs.includes(it.id);
   const E = ENGINES[it.engine] || {};
   const col = (typeof engPreview === 'function' ? engPreview(it.engine) : '') || 'var(--ink)';
@@ -6483,7 +6479,8 @@ function preRowHtml(it, favs, showEng) {
   const ren = it.kind === 'user' ? `<button class="btn sm pre-ren" data-act="pre-ren:${it.idx}" aria-label="Rename preset">✎</button>` : '';
   const del = it.kind === 'user' ? `<button class="btn sm pre-del ${preSure === it.idx ? 'on' : ''}" data-act="preset-del:${it.idx}" aria-label="Delete preset">${preSure === it.idx ? 'SURE?' : '✕'}</button>` : '';
   const act = it.kind === 'user' ? `pre-load-u:${it.idx}` : `pre-load-f:${encodeURIComponent(it.id)}`;
-  return `<div class="bwr ${on ? 'on' : ''}">${badge}${wave}<button class="bwn" data-act="${act}"><span>${smpEscK(it.name)}</span><small>${smpEscK(it.cat || '')}</small></button>${ren}${del}<button class="bws ${star ? 'on' : ''}" data-act="pre-star:${encodeURIComponent(it.id)}" aria-label="${star ? 'Remove from favourites' : 'Add to favourites'}">${star ? '★' : '☆'}</button></div>`;
+  const sub = prev ? 'TAP AGAIN TO LOAD' : (it.cat || '');
+  return `<div class="bwr ${on ? 'on' : ''}">${badge}${wave}<button class="bwn" data-act="${act}"><span>${smpEscK(it.name)}</span><small>${smpEscK(sub)}</small></button>${ren}${del}<button class="bws ${star ? 'on' : ''}" data-act="pre-star:${encodeURIComponent(it.id)}" aria-label="${star ? 'Remove from favourites' : 'Add to favourites'}">${star ? '★' : '☆'}</button></div>`;
 }
 function preListHtml() {
   const t = tr(), { user, factory, favs } = preFiltered(), showEng = PRE_UI.scope === 'all';
@@ -6508,9 +6505,8 @@ function prePanelHtml() {
     : `<div class="bwact"><button class="btn sm" style="grid-column:1/-1" data-act="pre-saveopen">+ SAVE PRESET</button></div>`;
   const engLbl = (isFmAny(t) ? 'FM' : E.label).toUpperCase();
   const bar = `<div class="pre-bar"><button class="btn sm ${PRE_UI.scope !== 'all' ? 'on' : ''}" data-act="pre-scope:eng">${smpEscK(engLbl)}</button><button class="btn sm ${PRE_UI.scope === 'all' ? 'on' : ''}" data-act="pre-scope:all">ALL</button><button class="btn sm ${PRE_UI.audition ? 'on' : ''}" data-act="pre-aud" aria-label="Auto-preview preset sound when stopped">PREVIEW</button><button class="btn sm pre-keep ${PRE_UI.keepFxMod ? 'on' : ''}" data-act="pre-keep" aria-label="Keep current FX and modulation when loading presets">KEEP FX+MOD</button></div>`;
-  const commitBar = PRE_UI.orig ? `<div class="pre-commit"><button class="btn sm go" data-act="pre-commit">APPLY "${smpEscK(PRE_UI.previewName || 'PRESET')}"</button><button class="btn sm no" data-act="pre-cancel">CANCEL</button></div>` : '';
   const find = `<div class="bwfind"><input class="bwq" id="preq" type="search" placeholder="${PRE_UI.fav ? 'SEARCH FAVOURITES' : 'SEARCH PRESETS'}" value="${smpEscK(PRE_UI.q)}" autocomplete="off" autocapitalize="off" aria-label="Search presets"><button class="btn sm bwfav ${PRE_UI.fav ? 'on' : ''}" data-act="pre-fav" aria-label="Favourites">&#9733;</button></div>`;
-  return bar + commitBar + saveRow + find + preTagsHtml() + `<div id="prebody">${preListHtml()}</div>`;
+  return bar + saveRow + find + preTagsHtml() + `<div id="prebody">${preListHtml()}</div>`;
 }
 function srcTabWrap(modeLabel, modeHtml) {
   const pre = PRE_UI.tab === 'presets';
@@ -7476,9 +7472,9 @@ const pjDrawer = (q, open) => `<div class="gmdraw pjdraw">${pjRow(open ? '' : 'p
 const pjMoreBtn = q => `<button class="btn sm pjmore ${PJ.edit === q.id ? 'on' : ''}" data-act="pj-edit:${q.id}" aria-label="More for ${pjEsc(q.name)}">⋯</button>`;
 function pjHeadHtml(p) {   // the open project: its name, its versions, a new one
   const saved = PJ.unsaved || PJ.noDb ? 'NOT SAVED' : 'SAVED ' + pjWhen(p.updated);
-  return `<div class="pjhero"><div class="pjcur">${pjNameHtml('p', p.id, p.name)}${pjMoreBtn(p)}</div><div class="pjmeta"><span class="pjpill">OPEN</span><small class="pjsaved">${saved}</small>${pjBtn('pj-vers', `VERSIONS (${p.versions.length}) ›`, 'pjver-btn')}</div>${pjStrip(tracks.map(t => t.color))}`
-    + (PJ.edit === p.id ? pjDrawer(p, true) : '') + `</div>`
-    + pjRow('', pjBtn('pj-new', '+ NEW PROJECT', 'on'));
+  return pjRow('', pjBtn('pj-new', '+ NEW PROJECT', 'on'))
+    + `<div class="pjhero"><div class="pjcur">${pjNameHtml('p', p.id, p.name)}${pjMoreBtn(p)}</div><div class="pjmeta"><span class="pjpill">OPEN</span><small class="pjsaved">${saved}</small>${pjBtn('pj-vers', `VERSIONS (${p.versions.length}) ›`, 'pjver-btn')}</div>${pjStrip(tracks.map(t => t.color))}`
+    + (PJ.edit === p.id ? pjDrawer(p, true) : '') + `</div>`;
 }
 function pjCardHtml(q) {   // one of the other projects
   const s = q.sum || {}, renaming = PJ.ren && PJ.ren.id === q.id;
