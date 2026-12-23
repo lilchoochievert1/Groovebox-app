@@ -2,6 +2,17 @@
 
 All notable changes to **Groovebox** are documented here.
 
+## [v216] - 2026-12-23
+### Preset Auto-Audition & Header Polish
+- Added an optional `PREVIEW` toggle (ON by default, persisted in `gb-pre-aud`) in the `PRESETS` sheet bar so tapping any preset while transport is stopped immediately auditions the sound without closing the drawer:
+  - **Pads / Chords / Atmos:** Plays a scale-aware triad in the current song key/scale.
+  - **Bass / Wub:** Plays a low root note in the current song key.
+  - **Drums / Kits:** Plays a quick Kick → Hat → Snare 3-hit mini-groove.
+  - **Breaks / Chopped Sampler:** Triggers slice 0; melodic/looper/mangle sample presets audition automatically once the sample finishes loading.
+  - Rapid taps and pressing `PLAY` cleanly cancel queued preview timers.
+- Moved active preset names directly onto the `.presetsel` button (for Plaits, Resonator, Wub, InfeKt, and FM) and removed the separate `.pre-sub` line under `.engbtn` for a cleaner header layout.
+- Bumped `GB_VERSION` to `"v216"` and `sw.js` cache key to `'gb-v216'`.
+
 ## [v215] - 2026-12-23
 ### Architecture & Tooling
 - Extracted the 1.57 MB base64 WebAssembly blob (`GB_WASM`) out of `index.html` into `gb-wasm.js` and added it to `sw.js` precache (`CACHE = 'gb-v215'`). This keeps `index.html` lightweight and prevents huge single-line context overflows.

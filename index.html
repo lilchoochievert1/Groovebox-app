@@ -1244,8 +1244,8 @@ body { --ink3: var(--ink2); }
 #sheet .bwr.on .bwn, #sheet .bwr.on .bwn span { color: #fff !important; }
 #sheet .bwr.on .bwn small { color: color-mix(in srgb, var(--ink) 80%, #fff) !important; }
 /* ---- Unified Sound Sheet (PRESETS | ENGINE) ---- */
-.pre-bar { display: flex; gap: 6px; align-items: center; margin-bottom: 8px; }
-.pre-bar .btn { height: 32px !important; min-height: 32px !important; font-size: 8px !important; letter-spacing: .06em; padding: 0 9px !important; background: #101412 !important; border: 1px solid var(--line) !important; color: var(--ink2) !important; clip-path: none !important; background-image: none !important; box-shadow: none !important; }
+.pre-bar { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; margin-bottom: 8px; }
+.pre-bar .btn { height: 32px !important; min-height: 32px !important; font-size: 8px !important; letter-spacing: .05em; padding: 0 8px !important; background: #101412 !important; border: 1px solid var(--line) !important; color: var(--ink2) !important; clip-path: none !important; background-image: none !important; box-shadow: none !important; }
 .pre-bar .btn.on { background: var(--ink) !important; border-color: var(--ink) !important; color: #000 !important; }
 .pre-bar .pre-keep { margin-left: auto; }
 .pre-bar .pre-keep.on { background: var(--ink) !important; color: #000 !important; border-color: var(--ink) !important; }
@@ -4698,7 +4698,7 @@ document.addEventListener('click', e => {
   if (act.startsWith('mm_')) { midiAct(act, x, y); return; }
   if (act.startsWith('mc_') && typeof macAct === 'function') { macAct(act, x, y); return; }
   switch (act) {
-    case 'play': togglePlay(); if (!S.playing && typeof GB_BNC !== 'undefined' && GB_BNC.on && GB_BNC.mode === 'live') gbBounceStop(); return;
+    case 'play': if (typeof preAudStop === 'function') preAudStop(); togglePlay(); if (!S.playing && typeof GB_BNC !== 'undefined' && GB_BNC.on && GB_BNC.mode === 'live') gbBounceStop(); return;
     case 'capture': capStart(); return;
     case 'caplane': capLane(x); return;
     case 'capbpm': capPick(+x); return;
@@ -4867,6 +4867,7 @@ document.addEventListener('click', e => {
     case 'pre-tag': { const tg = decodeURIComponent(x || ''); PRE_UI.tag = PRE_UI.tag === tg ? '' : tg; renderSheet(); return; }
     case 'pre-savetag': { const tg = decodeURIComponent(x || ''); PRE_UI.saveTag = tg || 'USER'; const inp = $('#prename'); if (inp) PRE_UI.saveDraft = inp.value; renderSheet(); { const n = $('#prename'); if (n) n.focus(); } return; }
     case 'pre-keep': PRE_UI.keepFxMod = !PRE_UI.keepFxMod; renderSheet(); return;
+    case 'pre-aud': PRE_UI.audition = !PRE_UI.audition; lsSet('gb-pre-aud', PRE_UI.audition); if (!PRE_UI.audition && typeof preAudStop === 'function') preAudStop(); renderSheet(); return;
     case 'pre-fav': PRE_UI.fav = !PRE_UI.fav; renderSheet(); return;
     case 'pre-star': preStar(decodeURIComponent(x || '')); return;
     case 'pre-saveopen': PRE_UI.saving = true; PRE_UI.saveDraft = ''; PRE_UI.saveTag = PRE_UI.saveTag || 'USER'; renderSheet(); { const inp = $('#prename'); if (inp) { inp.focus(); inp.select(); } } return;
@@ -5253,7 +5254,7 @@ requestAnimationFrame(frame);
 </script>
 <script src="gb-wasm.js"></script>
 <script>
-const GB_VERSION = "v215";
+const GB_VERSION = "v216";
 /* ============================ real sound: Plaits + drum kit compiled to WebAssembly ============================
    The same C++ as the Android app's engine (Mutable Instruments Plaits, MIT) runs here in an AudioWorklet.
    Keys, the sequencer, and every knob on the screen drive it. The old oscillator blip stays as a fallback. */
@@ -6077,8 +6078,47 @@ function histRedo() {
 }
 const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (x) { return d; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (x) { /* storage unavailable */ } };
-const PRE_UI = { tab: 'presets', scope: 'eng', fav: false, keepFxMod: false, q: '', tag: '', saveTag: 'USER', saveDraft: '', saving: false };
+const PRE_UI = { tab: 'presets', scope: 'eng', fav: false, keepFxMod: false, audition: lsGet('gb-pre-aud', true) !== false, q: '', tag: '', saveTag: 'USER', saveDraft: '', saving: false };
 const PRE_SAVE_TAGS = ['USER', 'BASS', 'LEAD', 'PAD', 'KEYS', 'PLUCK', 'CHORD', 'DRUMS', 'LOOP', 'FX'];
+let preAudTimers = [];
+function preAudStop() { preAudTimers.forEach(clearTimeout); preAudTimers = []; }
+function preAudition(t, item) {
+  if (!PRE_UI.audition || S.playing || !t || (item && item.isInit)) return;
+  preAudStop();
+  if (typeof GB !== 'undefined') {
+    if (!GB.ready && typeof gbUnlock === 'function') gbUnlock();
+    if (GB.ac && GB.ac.state === 'suspended') GB.ac.resume();
+  }
+  if (typeof gbSync === 'function') gbSync();
+  const cat = String((item && item.cat) || '').toUpperCase();
+  const root = S.root || 0;
+  preAudTimers.push(setTimeout(() => {
+    if (S.playing || tr() !== t) return;
+    if (typeof gbSync === 'function') gbSync();
+    if (isDrum(t)) {
+      if (typeof gbPad === 'function') {
+        gbPad(t, 0, .9);
+        preAudTimers.push(setTimeout(() => { if (!S.playing && tr() === t) gbPad(t, 2, .65); }, 130));
+        preAudTimers.push(setTimeout(() => { if (!S.playing && tr() === t) gbPad(t, 1, .85); }, 260));
+      }
+      return;
+    }
+    if (isBrk(t)) { blip(36, .65); return; }
+    if (t.engine === 'sampler' || t.engine === 'looper' || t.engine === 'mangle') {
+      if (t.engine === 'sampler' && t.smp && t.smp.keys === 'slices') blip(36, .6);
+      else blip(60 + root, t.engine === 'looper' ? .9 : .65);
+      return;
+    }
+    if (cat === 'BASS' || t.engine === 'wub') { blip(36 + root, .55); return; }
+    if (cat === 'PAD' || cat === 'CHORD' || cat === 'ATMOS') {
+      const sc = typeof chordScale === 'function' ? chordScale() : [0, 2, 4, 5, 7, 9, 11];
+      const base = 48 + root;
+      [base, base + sc[2], base + sc[4]].forEach(p => blip(p, .8));
+      return;
+    }
+    blip(60 + root, .5);
+  }, 25));
+}
 const PRE_FAV_KEY = 'gb-pre-favs';
 const preEngFam = e => e === 'fmchip' ? 'fm4' : e;
 const preFavs = () => lsGet(PRE_FAV_KEY, []);
@@ -6239,7 +6279,7 @@ function preApply(item, keepSheet) {
         o.id = item.smpId; o.name = meta ? meta.name : item.name;
         if (item.smpKeys) o.keys = item.smpKeys;
         if (item.lpBars) o.lpBars = item.lpBars;
-        if (typeof smpGet === 'function') smpGet(item.smpId).then(() => { if (item.smpChop && typeof smpAutoChop === 'function') smpAutoChop(t, item.smpChop); renderPage(''); });
+        if (typeof smpGet === 'function') smpGet(item.smpId).then(() => { if (item.smpChop && typeof smpAutoChop === 'function') smpAutoChop(t, item.smpChop); renderPage(''); if (tr() === t && t.presetId === item.id) preAudition(t, item); });
       }
       if (item.brkId && typeof brkOf === 'function' && typeof brkLibrary === 'function') {
         const lib = brkLibrary(), hit = lib.find(x => x.id === item.brkId);
@@ -6264,6 +6304,7 @@ function preApply(item, keepSheet) {
     if (S.sheet.kind !== nk) { S.sheet = { kind: nk }; PRE_UI.tab = 'presets'; if (nk === 'sample' || nk === 'breaks') bwUi(nk).tab = 'presets'; }
   }
   renderAll(); if (keepSheet) renderSheet(); histPush();
+  if (!item.smpId) preAudition(t, item);
 }
 function preSaveNow(customName, customTag) {
   const t = tr(), E = ENGINES[t.engine], list = lsGet('gb-presets', []);
@@ -6365,7 +6406,7 @@ function prePanelHtml() {
     ? `<div class="pre-savebox"><input id="prename" type="text" value="${smpEscK(defName)}" placeholder="PRESET NAME" maxlength="32" autocomplete="off"><button class="btn sm on" data-act="pre-savego">SAVE</button><button class="btn sm" data-act="pre-savecancel">✕</button>${saveTags}</div>`
     : `<div class="bwact"><button class="btn sm" style="grid-column:1/-1" data-act="pre-saveopen">+ SAVE PRESET</button></div>`;
   const engLbl = (isFmAny(t) ? 'FM' : E.label).toUpperCase();
-  const bar = `<div class="pre-bar"><button class="btn sm ${PRE_UI.scope !== 'all' ? 'on' : ''}" data-act="pre-scope:eng">${smpEscK(engLbl)}</button><button class="btn sm ${PRE_UI.scope === 'all' ? 'on' : ''}" data-act="pre-scope:all">ALL</button><button class="btn sm pre-keep ${PRE_UI.keepFxMod ? 'on' : ''}" data-act="pre-keep" aria-label="Keep current FX and modulation when loading presets">KEEP FX+MOD</button></div>`;
+  const bar = `<div class="pre-bar"><button class="btn sm ${PRE_UI.scope !== 'all' ? 'on' : ''}" data-act="pre-scope:eng">${smpEscK(engLbl)}</button><button class="btn sm ${PRE_UI.scope === 'all' ? 'on' : ''}" data-act="pre-scope:all">ALL</button><button class="btn sm ${PRE_UI.audition ? 'on' : ''}" data-act="pre-aud" aria-label="Auto-preview preset sound when stopped">PREVIEW</button><button class="btn sm pre-keep ${PRE_UI.keepFxMod ? 'on' : ''}" data-act="pre-keep" aria-label="Keep current FX and modulation when loading presets">KEEP FX+MOD</button></div>`;
   const find = `<div class="bwfind"><input class="bwq" id="preq" type="search" placeholder="${PRE_UI.fav ? 'SEARCH FAVOURITES' : 'SEARCH PRESETS'}" value="${smpEscK(PRE_UI.q)}" autocomplete="off" autocapitalize="off" aria-label="Search presets"><button class="btn sm bwfav ${PRE_UI.fav ? 'on' : ''}" data-act="pre-fav" aria-label="Favourites">&#9733;</button></div>`;
   return bar + saveRow + find + preTagsHtml() + `<div id="prebody">${preListHtml()}</div>`;
 }
