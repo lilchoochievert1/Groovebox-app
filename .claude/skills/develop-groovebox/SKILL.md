@@ -1,0 +1,73 @@
+---
+name: develop-groovebox
+description: Development rules, three-agent TDD workflow, verification commands, and GitHub Pages release checklist for Groovebox-app.
+---
+
+# Developing Groovebox
+
+Read `docs/ARCHITECTURE.md` alongside this skill before editing `index.html`, `sw.js`, `menu-lab.html`, or any tooling.
+
+## Core Rules
+
+1. **Zero-build HTML/CSS/JS stack**:
+   - The app runs directly from static files (`index.html`, `gb-wasm.js`, `sw.js`, `manifest.webmanifest`, `banks/`, `menu-lab.html`) served via GitHub Pages (`.nojekyll` enabled).
+   - Do not introduce bundlers, transpilers, or runtime npm dependencies.
+2. **Zero-dependency Node 22 ESM tooling & tests**:
+   - All scripts (`scripts/*.mjs`) and tests (`tests/**/*.test.mjs`) must use standard Node 22 ESM and built-in Node modules only (`node:test`, `node:assert/strict`, `node:fs`, `node:path`, `node:vm`, etc.) with zero third-party packages.
+3. **Never weaken existing tests**:
+   - Do not delete, skip, loosen assertions, or narrow coverage on existing tests to make a change pass. If intended behavior changes, update tests explicitly with clear justification.
+4. **Preserve backwards compatibility**:
+   - Keep `localStorage` keys and schemas backwards-compatible:
+     - `gb-presets` (user-saved presets)
+     - `gb-pre-favs` (favorited preset IDs)
+     - `PF_PACK` / project storage (song state, clips, automation, kits, presets/favs backup)
+   - Keep Service Worker (`sw.js`) offline behavior intact: network-first navigation for `index.html`, cache-first precaching for static assets and `banks/`, and clean cache rollover when `CACHE` is bumped.
+5. **Protect `gb-wasm.js`**:
+   - **Never view, grep, or print `gb-wasm.js` in full** (~1.57 MB single-line base64 WASM blob).
+   - Keep `gb-wasm.js` externalized via `<script src="gb-wasm.js"></script>` in `index.html`; never inline large base64 blobs back into `index.html`.
+6. **Keep `main` green**:
+   - `node scripts/check.mjs` must pass locally and in CI (`.github/workflows/check.yml`) on every PR and push to `main`.
+
+## Three-Agent TDD Workflow
+
+For non-trivial features or bug fixes, use a three-role TDD loop with a **maximum of 3 rounds**:
+
+1. **Test Writer**:
+   - Reads the requirements, `docs/ARCHITECTURE.md`, and relevant code.
+   - Writes failing zero-dependency Node 22 tests under `tests/**/*.test.mjs` covering the expected behavior, edge cases, and backwards-compatibility invariants (`gb-presets`, `gb-pre-favs`, `PF_PACK`, etc.).
+   - Does not modify production code.
+2. **Coder**:
+   - Implements the minimal, clean production changes needed to make the new and existing tests pass while obeying all Core Rules.
+   - Runs `node scripts/check.mjs` (which also executes `node --test` on `tests/**/*.test.mjs`) and confirms everything passes.
+   - Does not weaken or bypass the Test Writer's tests.
+3. **Read-Only Reviewer**:
+   - Reviews the diff, tests, and `node scripts/check.mjs` output without editing files.
+   - Checks for regressions, persistence/SW compatibility, inline script cleanliness, `gb-wasm.js` hygiene, and missing edge cases.
+   - Either **approves** or returns actionable findings for the next round (up to **3 rounds max**; if unresolved after 3 rounds, escalate to the user with the open tradeoffs).
+
+## Local Development & Verification Commands
+
+- **Run local static server** (required for Service Worker & AudioWorklet):
+  ```bash
+  python3 -m http.server 8000
+  ```
+  Then open `http://localhost:8000/`.
+- **Run full repository check suite** (required before committing or pushing):
+  ```bash
+  node scripts/check.mjs
+  ```
+- **Run tests directly** (when `tests/**/*.test.mjs` files exist):
+  ```bash
+  node --test tests/**/*.test.mjs
+  ```
+
+## GitHub Pages Release Checklist
+
+Before cutting a release and pushing to `main`:
+
+1. Bump `GB_VERSION` in `index.html` (e.g., `const GB_VERSION = "v217";`).
+2. Bump `CACHE` in `sw.js` to match (`const CACHE = 'gb-v217'`).
+3. Ensure any new static assets or `banks/` files are included in `FILES` in `sw.js` (and icons in `manifest.webmanifest` exist).
+4. Update `KANBAN.md` and `CHANGELOG.md`.
+5. Run `node scripts/check.mjs` and confirm all checks pass.
+6. Commit and push to `main`, then verify the GitHub Actions `check.yml` workflow is green and the GitHub Pages deployment serves the new version cleanly.
