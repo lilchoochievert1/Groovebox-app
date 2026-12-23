@@ -4199,9 +4199,12 @@ function settingsSheet() {   // the SETTINGS list, or one section of it
   const T = S.theme, opt = (act, label, on) => `<button class="btn sm ${on ? 'on' : ''}" data-act="${act}">${label}</button>`, sec = S.setSec || '';
   const kv = (label, btns) => `<div class="kv-row"><label>${label}</label><div class="kv-tog">${btns}</div></div>`;
   const seg = (label, btns, cls) => `<div class="kv-row stack"><label>${label}</label><div class="seg-rail ${cls || ''}">${btns}</div></div>`;
-  const SECS = [["look","LOOK","STYLE, SCREEN, COLOURS, CATS", (T.gfin || 'scanline').toUpperCase()],["layout","LAYOUT","TOOLS, SOURCE PAGE, TRACK RAIL", T.stack === 'paired' ? 'PAIRED' : 'FREE'],["haptics","HAPTICS","STRENGTH AND TICK", (T.hap || 'strong').toUpperCase()],["nav","NAVIGATION","SWITCHING TRACKS, UNDO, HOLD TO DRAG",""],["perf","PERFORMANCE","SCENES, KNOBS, XY, TONNETZ",""],["seq","SEQUENCER","RECORD SNAP", T.rsnap === '2' ? '1/8' : T.rsnap === '4' ? '1/4' : '1/16'],["midi","MIDI CONTROLLER","MAP KNOBS, PADS AND BUTTONS",""],["audio","AUDIO","OUTPUT, CPU", T.lim === 'off' ? 'CLIP' : 'LIMIT'],["about","ABOUT","CREDITS AND LICENCES",""],["diag","DIAGNOSTICS","UNDO LOG, PAGE STALLS",""]];
+  const SECS = [["look","LOOK","STYLE, SCREEN, COLOURS, CATS", (T.gfin || 'scanline').toUpperCase()],["layout","LAYOUT","TOOLS, SOURCE PAGE, TRACK RAIL", T.stack === 'paired' ? 'PAIRED' : 'FREE'],["haptics","HAPTICS","STRENGTH AND TICK", (T.hap || 'strong').toUpperCase()],["nav","NAVIGATION","SWITCHING TRACKS, UNDO, HOLD TO DRAG",""],["perf","PERFORMANCE","SCENES, KNOBS, XY, TONNETZ",""],["seq","SEQUENCER","RECORD SNAP", T.rsnap === '2' ? '1/8' : T.rsnap === '4' ? '1/4' : '1/16'],["midi","MIDI CONTROLLER","MAP KNOBS, PADS AND BUTTONS",""],["audio","AUDIO","OUTPUT, CPU", T.lim === 'off' ? 'CLIP' : 'LIMIT'],["experiments","EXPERIMENTS","BREAKS ENGINE & BETA WORKFLOWS", T.brkui === 'chop' ? 'CHOP' : 'GEN'],["about","ABOUT","CREDITS AND LICENCES",""],["diag","DIAGNOSTICS","UNDO LOG, PAGE STALLS",""]];
   const steps = (id, opts, cur) => `<div class="gstep" data-gs="${id}"><div class="gsc" style="--n:${opts.length}">${opts.map((o, q) => `<b class="${q === cur ? 'on' : ''}" data-q="${q}">${o}</b>`).join('')}</div></div>`;   // a row you tap or slide across
   const BODY = {
+    experiments: `<div class="lbl" style="margin-top:0">BREAKS ENGINE WORKFLOW</div><div class="kv-b">
+${seg('Breaks UI', opt('ab:brkui:gen', 'BREAKBEAT GEN', !T.brkui || T.brkui === 'gen') + opt('ab:brkui:chop', 'CLASSIC CHOP', T.brkui === 'chop'))}
+</div><div class="hint" style="margin:0;line-height:1.5">BREAKBEAT GEN (DEFAULT): DETERMINISTIC SEED GENERATOR WITH STYLE, CHOP, FILLS &amp; 4-BAR OVERLAPPING FX LANES.<br>CLASSIC CHOP: MANUAL DRAG-AND-DROP WAVEFORM SLICER FOR DIRECT COMPARISON.</div>`,
     look: `<div class="lbl">THEME &amp; DISPLAY</div><div class="kv-b">
 ${seg('Screen', opt('skin:green', 'GREEN', T.skin === 'green') + opt('skin:amber', 'AMBER', T.skin === 'amber') + opt('skin:paper', 'PAPER', T.skin === 'paper') + opt('skin:steel', 'STEEL', T.skin === 'steel'))}
 ${seg('Glyph display', opt('ab:gfin:scanline', 'SCANLINE', !T.gfin || T.gfin === 'scanline') + opt('ab:gfin:microdot', 'MICRO-DOT', T.gfin === 'microdot') + opt('ab:gfin:phosphor', 'PHOSPHOR', T.gfin === 'phosphor') + opt('ab:gfin:vector', 'VECTOR', T.gfin === 'vector'))}
@@ -4270,6 +4273,7 @@ ${kv('Tonnetz strum', opt('ab:strum:off', 'HIDE', T.strum === 'off') + opt('ab:s
       case 'seq': return svg('<rect x="2.5" y="4" width="3.2" height="6" fill="currentColor"/><rect x="7.5" y="4" width="3.2" height="6"/><rect x="12.5" y="4" width="3.2" height="6" fill="currentColor"/><rect x="17.5" y="4" width="2.5" height="6"/>');
       case 'midi': return svg('<circle cx="11" cy="7" r="5"/><circle cx="8" cy="6" r=".9" fill="currentColor"/><circle cx="11" cy="4.5" r=".9" fill="currentColor"/><circle cx="14" cy="6" r=".9" fill="currentColor"/>');
       case 'audio': return svg('<path d="M2 7h3l2-4 3 8 3-6 2 2h5"/>');
+      case 'experiments': return svg('<path d="M8.5 2h5M9.5 2v3.5L6 11.5h10l-3.5-6V2"/><path d="M7.8 9h6.4" opacity=".55"/>');
       case 'about': return svg('<circle cx="11" cy="7" r="5"/><path d="M11 6.5v3.2"/><circle cx="11" cy="4.4" r=".7" fill="currentColor"/>');
       case 'diag': return svg('<path d="M2 10h4l2-6 3 7 2-4h7"/>');
       default: return svg('<circle cx="11" cy="7" r="4.5"/>');
@@ -4903,7 +4907,7 @@ document.addEventListener('click', e => {
     case 'pfmode': { const p = perfPads()[+x]; p.mode = p.mode === 'hold' ? 'spring' : 'hold'; renderPerf(); return; }
     case 'rsnap': S.theme.rsnap = ['1', '2', '4'].includes(x) ? x : '1'; applyTheme(); renderSheet(); return;
     case 'glay': S.theme.glay = S.theme.glay === 'chrom' ? 'scale' : 'chrom'; applyTheme(); renderDock(); return;   // GRID: ALL KEYS shows every note with the scale lit; off, only the scale's notes
-    case 'ab': if (['arm', 'fps', 'urpos', 'rlen', 'drag', 'pfl', 'hap', 'strum', 'scn', 'htick', 'slaunch', 'hold', 'lanesAt', 'mxbar', 'gfin', 'dsplit', 'dtstyle', 'ftstyle', 'seqbg', 'plstyle'].includes(x)) S.theme[x] = x === 'dsplit' ? +y : y; if (x === 'hap') { S.hapMsg = ''; buzz(20); } applyTheme(); renderAll(); if (['mxbar', 'gfin', 'dsplit', 'dtstyle', 'ftstyle', 'seqbg', 'plstyle'].includes(x)) renderSheet(); return;
+    case 'ab': if (['arm', 'fps', 'urpos', 'rlen', 'drag', 'pfl', 'hap', 'strum', 'scn', 'htick', 'slaunch', 'hold', 'lanesAt', 'mxbar', 'gfin', 'dsplit', 'dtstyle', 'ftstyle', 'seqbg', 'plstyle', 'brkui'].includes(x)) S.theme[x] = x === 'dsplit' ? +y : y; if (x === 'hap') { S.hapMsg = ''; buzz(20); } applyTheme(); renderAll(); if (['mxbar', 'gfin', 'dsplit', 'dtstyle', 'ftstyle', 'seqbg', 'plstyle', 'brkui'].includes(x)) renderSheet(); return;
     case 'haptest': {   // say plainly what the phone answered, since a missing buzz is otherwise a mystery
       const r = navigator.vibrate ? navigator.vibrate(250) : null; if (r === null) { iosTick(); setTimeout(iosTick, 180); setTimeout(iosTick, 360); }
       S.hapMsg = r === null && isIOS() ? 'IPHONE: THIS BUTTON CANNOT TICK. TAP A KEY, PAD OR TRIANGLE ON THE PLAY PANE: IT TICKS AS YOUR FINGER LIFTS (NEEDS SYSTEM HAPTICS ON).' : r === true ? 'SENT A 250 MS BUZZ. NOTHING? CHECK THE PHONE\'S VIBRATION AND TOUCH FEEDBACK SETTINGS, AND BATTERY SAVER.' : r === false ? 'THE BROWSER REFUSED TO VIBRATE. TAP THE PAGE ONCE AND TRY AGAIN.' : 'THIS BROWSER CANNOT VIBRATE (IPHONE WEB PAGES CANNOT).';
@@ -12280,8 +12284,8 @@ function brkGenPaintPlayhead() {
   root.querySelectorAll('[data-bgfxst]').forEach(el => { const st = +el.dataset.bgfxst.split(':')[1]; el.classList.toggle('ph', pBar === G.curBar && st === pStep); });
 }
 function chopPageSrc(t) {
-  const E = ENGINES.breaks, C = chopOf(t), isGen = (C.view || 'gen') !== 'chop';
-  const hdr = `<div class="rowline smpbar"><button class="engbtn" data-act="sheet:engine" aria-label="Change engine"><b>${E.label}</b></button><span class="grow"></span><div class="bg-vseg"><button class="btn sm ${isGen ? 'on' : ''}" data-bg="view:gen">GEN</button><button class="btn sm ${!isGen ? 'on' : ''}" data-bg="view:chop">CHOP</button></div><button class="btn sm" data-act="sheet:breaks" aria-label="Open breaks library and settings">BREAKS \u25BE</button></div>`;
+  const E = ENGINES.breaks, isGen = (S.theme.brkui || 'gen') !== 'chop';
+  const hdr = `<div class="rowline smpbar"><button class="engbtn" data-act="sheet:engine" aria-label="Change engine"><b>${E.label}</b></button><span class="grow"></span><button class="btn sm" data-act="sheet:breaks" aria-label="Open breaks library and settings">BREAKS \u25BE</button></div>`;
   if (isGen) return `<div class="smpx chopx" id="chop">${hdr}${brkGenHtml(t)}</div>`;
   const slots = chopLoaded(t).slice(0, 4);
   const strips = slots.map(i => `<div class="chsrc"><canvas data-chsrc="${i}" aria-label="Break ${i + 1}: slide along it to highlight slices, pull down onto a bar"></canvas></div>`).join('');
