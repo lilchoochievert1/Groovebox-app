@@ -1191,6 +1191,7 @@ body { --ink3: var(--ink2); }
 .page.page.src .engbtn b { font-size: var(--sn); line-height: 1.1; white-space: nowrap; display: block; width: max-content; max-width: none; overflow: visible; }
 .page.page.src .engbtn b::after { content: none; }
 .page.page.src .engbtn span { display: none; }
+.page.page.src .engbtn span.pre-sub { display: block; font: 7.5px/1.1 var(--wide, var(--px)); letter-spacing: .07em; color: var(--ink2); margin-top: 2px; opacity: .82; max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .page.page.src .srcname .rowline { display: flex; flex-wrap: nowrap; flex: 0 0 auto; gap: 4px; margin: 0; justify-content: center; }
 .page.page.src.sh-left .srcname .rowline, .page.page.src.sh-right .srcname .rowline { width: min(100%, 140px); }
 .page.page.src.wt .srcname .rowline { width: 100%; }
@@ -1254,7 +1255,9 @@ body { --ink3: var(--ink2); }
 .pre-savebox input { flex: 1; min-width: 0; height: 32px; background: #060807; border: 1px solid var(--line); color: #fff; padding: 0 8px; font: 9px var(--wide, var(--px)); letter-spacing: .05em; }
 .pre-savebox .btn { height: 32px !important; min-height: 32px !important; padding: 0 10px !important; font-size: 8.5px !important; }
 .pre-badge { flex: 0 0 auto; font: 7.5px var(--wide, var(--px)); letter-spacing: .06em; padding: 2px 5px; border: 1px solid color-mix(in srgb, var(--ec, var(--ink)) 55%, var(--line)); color: var(--ec, var(--ink)); background: color-mix(in srgb, var(--ec, var(--ink)) 10%, #090c0b); margin-right: 6px; }
-.pre-del { flex: 0 0 auto; height: 24px !important; min-height: 24px !important; padding: 0 6px !important; font-size: 7.5px !important; margin-left: 6px; margin-right: 2px; }
+.pre-del { flex: 0 0 auto; height: 24px !important; min-height: 24px !important; padding: 0 6px !important; font-size: 7.5px !important; margin-left: 4px; margin-right: 2px; }
+.pre-ren { flex: 0 0 auto; height: 24px !important; min-height: 24px !important; padding: 0 6px !important; font-size: 8px !important; margin-left: 6px; }
+.pre-f4c { flex: 0 0 auto; width: 42px; height: 18px; margin-right: 6px; opacity: .9; }
 .pre-empty { padding: 14px 10px; text-align: center; font: 8.5px var(--wide, var(--px)); color: var(--ink3); letter-spacing: .06em; line-height: 1.6; }
 .page.page.src .smpbar { flex-wrap: nowrap; justify-content: space-between; align-items: center; margin: 0; }
 .page.page.src .smpbar .smpname { flex: 0 1 172px !important; width: 172px; padding: 0 4px; min-width: 0; height: 32px !important; font-size: 9px !important; color: var(--ink2); overflow: hidden; white-space: nowrap; }
@@ -3021,7 +3024,7 @@ function synthPageSrc(t) {
     : isWt(t) ? 'PRESETS' : E.pick ? E.pick[0].toUpperCase() + ': ' + E.pick[1][selIdx(t, E.pick[0])].toUpperCase() : E.tag;
   const stepKey = t.engine === 'plaits' ? 'model' : 'pick';
   let h = `<div class="srchead2"><canvas class="scope" id="scope" data-act="scopemode" aria-label="Scope, tap to switch to spectrum"></canvas><div class="srcname">
-    <button class="engbtn" data-act="sheet:engine" aria-label="Change engine"><b>${big}</b>${sub ? `<span>${sub}  &gt;</span>` : ''}</button>
+    <button class="engbtn" data-act="sheet:engine" aria-label="Change engine"><b>${big}</b>${t.preset ? `<span class="pre-sub">${smpEscK(t.preset.toUpperCase())}</span>` : sub ? `<span>${sub}  &gt;</span>` : ''}</button>
     ${E.drum ? `<div class="rowline">${presetSel(t, E)}${t.engine === 'drums' ? `<button class="btn sm ${S.sheet && S.sheet.kind === 'kits' ? 'on' : ''}" data-act="kits" aria-label="Kits and presets">KITS</button>` : `<button class="btn sm ${S.sheet && S.sheet.kind === 'srcpick' ? 'on' : ''}" data-act="srcpick" aria-label="Kits and presets">KITS</button>`}</div>` : isWt(t) ? `<div class="rowline wtchips">${['A', 'B'].map(ab => `<button class="btn sm wtchip" data-act="wtpick:${ab}" aria-label="Tables and presets"><i>${ab}</i><span>${WT_ALL[wtTab(t, ab)]}</span></button>`).join('')}</div>` : (t.engine === 'plaits' || E.pick) ? `<div class="rowline">${presetSel(t, E)}</div>` : ''}</div></div>`;
   if (t.engine === 'plaits' && S.pmodes) { h += plaitsModes(t); return h; }
   if (E.drum) {   // v167: the pad's own SWING beside its sound, so the hats can swing on their own
@@ -4192,7 +4195,16 @@ function kitsSheet(sd) {
 }
 const trkTitle = i => { const k = tracks[i], n = k ? k.name : ''; return 'Track ' + (i + 1) + (n && n.toUpperCase() !== 'TRACK ' + (i + 1) ? ' ' + n : ''); };
 function sendToSheet(sd) {
-  const k = tracks[sd.i], cur = k ? k.mix.out || 0 : 0; return ['MASTER', 'BUS A', 'BUS B', 'BUS C', 'BUS D'].map((nm, b) => `<button class="opt ${b === cur ? 'ec' : ''}" style="${b ? `--c:${BUS_COL[b - 1]}` : ''}" data-act="setout:${sd.i}:${b}"><div class="opt-top"><span class="opt-idx">${String(b + 1).padStart(2, '0')}</span><b>${nm}</b>${b === cur ? '<span class="opt-pill">NOW</span>' : ''}</div><span>${b ? (S.buses[b - 1].chain.length ? S.buses[b - 1].chain.length + ' EFFECTS' : 'NO EFFECTS YET') : 'STRAIGHT TO THE MASTER CHAIN'}</span></button>`).join('');
+  const k = tracks[sd.i], cur = k ? k.mix.out || 0 : 0;
+  const ico = b => b
+    ? `<svg class="gt-ico" viewBox="0 0 22 14" aria-hidden="true"><path d="M2 7h9l4-4h5M11 7l4 4h5"/></svg>`
+    : `<svg class="gt-ico" viewBox="0 0 22 14" aria-hidden="true"><path d="M2 7h14M13 3l4 4-4 4"/></svg>`;
+  return `<div class="gdraw-grid">${['MASTER', 'BUS A', 'BUS B', 'BUS C', 'BUS D'].map((nm, b) => {
+    const col = b ? BUS_COL[b - 1] : 'var(--ink)';
+    const nFx = b ? S.buses[b - 1].chain.length : 0;
+    const sub = b === cur ? 'NOW' : b ? (nFx ? nFx + ' FX' : 'DRY') : 'MAIN';
+    return `<button class="btn sm ${b === cur ? 'on' : ''}" style="--gc:${col};border-left:3px solid ${col} !important" data-act="setout:${sd.i}:${b}"><span class="gt-lbl">${ico(b)}<b>${nm}</b></span><small>${sub}</small></button>`;
+  }).join('')}</div>`;
 }
 function kmenuSheet(sd) {
   return typeof scnMenuHtml === 'function' ? scnMenuHtml(sd) : '';
@@ -4266,7 +4278,8 @@ function drawSheet() {
   const bl = sh.querySelector('#bwlist'), bsc = bl ? bl.scrollTop : 0;   // a list the sheet draws again keeps its place
   sh.innerHTML = topKind ? `<div>${sheetHead(sd)}${h}</div>` : `<div>${sheetBar(sd)}${h}</div>`;
   const nl = bsc && sh.querySelector('#bwlist'); if (nl) nl.scrollTop = bsc;
-  if (sd.kind === 'wtpick') wtPickPaint(true);
+  if (sd.kind === 'wtpick' && (typeof PRE_UI === 'undefined' || PRE_UI.tab !== 'presets')) wtPickPaint(true);
+  if (typeof gmChipPaint === 'function') gmChipPaint(sh);
 }
 // the shapes an automation lane can be stamped with, drawn on their buttons
 const LANE_PICS = [['up', 'RAMP UP', '1,11 23,1'], ['dn', 'RAMP DOWN', '1,1 23,11'], ['tri', 'TRIANGLE', '1,11 12,1 23,11'], ['sin', 'SINE', Array.from({ length: 13 }, (_, i) => `${1 + i * 22 / 12},${(6 - 5 * Math.sin(i / 12 * Math.PI * 2)).toFixed(1)}`).join(' ')], ['sqr', 'SQUARE', '1,11 1,1 12,1 12,11 23,11 23,1'], ['rnd', 'RANDOM', '1,7 5,7 5,2 9,2 9,10 13,10 13,4 17,4 17,9 21,9 21,3 23,3']];
@@ -4857,6 +4870,9 @@ document.addEventListener('click', e => {
     case 'pre-savego': { const inp = $('#prename'); preSaveNow(inp ? inp.value : ''); return; }
     case 'pre-load-u': { const it = preUserItems()[+x]; if (it) preApply(it, true); return; }
     case 'pre-load-f': { const id = decodeURIComponent(x || ''), it = preAllFactory().find(p => p.id === id); if (it) preApply(it, true); return; }
+    case 'pre-ren': PRE_UI.renIdx = +x; renderSheet(); { const inp = $('#preren'); if (inp) { inp.focus(); inp.select(); } } return;
+    case 'pre-rengo': { const inp = $('#preren'); preRenNow(+x, inp ? inp.value : ''); return; }
+    case 'pre-rencancel': PRE_UI.renIdx = null; renderSheet(); return;
     case 'srcpick': { const preOnly = isFmAny(t) || t.engine === 'infekt'; if (typeof PRE_UI !== 'undefined') { PRE_UI.tab = preOnly ? 'presets' : 'mode'; PRE_UI.scope = 'eng'; PRE_UI.q = ''; PRE_UI.saving = false; } S.sheet = S.sheet && S.sheet.kind === 'srcpick' ? null : { kind: 'srcpick' }; renderSheet(); return; }
     case 'srcpick-set': { const E = ENGINES[t.engine]; if (E && E.pick) { t.sel[t.engine + ':' + E.pick[0]] = +x; delete t.preset; delete t.presetId; if (isWub(t)) wubDefaults(t); renderAll(); if (S.sheet && S.sheet.kind === 'srcpick') renderSheet(); if (typeof histPush === 'function') histPush(); } return; }
     case 'dots': S.theme.dots = !S.theme.dots; applyTheme(); renderSheet(); return;
@@ -6108,9 +6124,26 @@ const PRE_CURATED = [
   { id: 'f:wub:talk', engine: 'wub', name: 'TALKING FORMANT', cat: 'BASS', wubType: 3, vals: { Wobble: .75, Rate: .57, Color: .62, Drive: .4 }, fx: [['ott', { Depth: .68 }]] },
   { id: 'f:wub:hollow', engine: 'wub', name: 'HOLLOW DONK', cat: 'BASS', wubType: 4, vals: { Wobble: .64, Rate: .68, Timbre: .62, Sub: .6 }, fx: [['drive', { Amt: .32, Mix: .6 }]] },
   { id: 'f:wub:neuro', engine: 'wub', name: 'SCRAPE NEURO', cat: 'BASS', wubType: 5, vals: { Wobble: .78, Rate: .62, Fold: .45, Drive: .52 }, fx: [['ott', { Depth: .72 }], ['drive', { Amt: .4, Mix: .7 }]] },
+  // Sampler / Looper / Mangle / Breaks starters (using built-in banks)
+  { id: 'f:smp:voxchop', engine: 'sampler', name: 'CHOPPED VOCAL', cat: 'SLICES', smpId: 'b-voices-02-farewell', smpKeys: 'slices', smpChop: 8, fx: [['delay', { Time: .38, Fdbk: .35, Mix: .26 }], ['reverb', { Size: .58, Mix: .28 }]] },
+  { id: 'f:smp:typeperc', engine: 'sampler', name: 'TYPEWRITER PERC', cat: '1-SHOT', smpId: 'b-machines-05-typewriter', smpKeys: 'pitch', fx: [['crush', { Bits: .62, Rate: .65, Mix: .35 }], ['reverb', { Size: .42, Mix: .22 }]] },
+  { id: 'f:lp:rainbed', engine: 'looper', name: 'TAPE RAIN BED', cat: 'LOOP', smpId: 'b-field-01-dharamshala-rain', lpBars: 4, filt: { mode: 0, poles: 2, cut: .65, res: .12, env: 0 }, fx: [['chorus', { Depth: .35, Mix: .28 }], ['reverb', { Size: .72, Mix: .34 }]] },
+  { id: 'f:lp:spacewash', engine: 'looper', name: 'SATURN AURORA', cat: 'LOOP', smpId: 'b-space-01-saturn-aurora', lpBars: 4, fx: [['delay', { Time: .48, Fdbk: .42, Mix: .28 }], ['reverb', { Size: .8, Mix: .42 }]] },
+  { id: 'f:mg:cloud', engine: 'mangle', name: 'GRANULAR CLOUD', cat: 'GRAIN', smpId: 'b-space-01-saturn-aurora', vals: { Position: .35, Size: .68, Morph: .55, Speed: .54, Scatter: .32, Spray: .38 }, fx: [['reverb', { Size: .82, Damp: .3, Mix: .44 }]] },
+  { id: 'f:mg:voxshimmer', engine: 'mangle', name: 'VOX SHIMMER', cat: 'GRAIN', smpId: 'b-voices-02-farewell', vals: { Position: .42, Size: .58, Morph: .62, Speed: .5, Pitch: .75, Scatter: .24, Spray: .28 }, fx: [['delay', { Time: .4, Fdbk: .38, Mix: .28 }], ['reverb', { Size: .76, Mix: .38 }]] },
+  { id: 'f:brk:boombap', engine: 'breaks', name: 'DUSTY BOOM BAP', cat: 'BREAK', brkId: 'k-breaks-03-boom-bap-85', fx: [['drive', { Amt: .25, Mix: .55 }], ['comp', { Amount: .45 }]] },
+  { id: 'f:brk:roller', engine: 'breaks', name: '170 ROLLER', cat: 'BREAK', brkId: 'k-breaks-01-170-roller', fx: [['ott', { Depth: .45 }], ['drive', { Amt: .22, Mix: .45 }]] },
+  { id: 'f:brk:darktrap', engine: 'breaks', name: 'DARK TRAP CHOP', cat: 'BREAK', brkId: 'k-breaks-15-dark-trap-140', fx: [['crush', { Bits: .68, Rate: .72, Mix: .28 }], ['comp', { Amount: .5 }]] },
 ];
 function preAllFactory() {
-  const out = PRE_CURATED.map(p => Object.assign({ kind: 'factory' }, p));
+  const out = [];
+  // INIT preset per engine so any track can reset cleanly in 1 tap
+  Object.keys(ENGINES).forEach(k => {
+    if (k === 'fmchip') return;
+    const E = ENGINES[k];
+    out.push({ id: 'f:init:' + k, kind: 'factory', engine: k, fam: preEngFam(k), name: 'INIT ' + E.tag, cat: 'RESET', isInit: true });
+  });
+  PRE_CURATED.forEach(p => out.push(Object.assign({ kind: 'factory' }, p)));
   // FM4 + Genesis/Arcade chip patches
   fmList().forEach(([eng, idx, grp, nm], j) => {
     out.push({ id: 'f:fm:' + j, kind: 'factory', engine: eng, fam: 'fm4', name: String(nm).toUpperCase(), cat: String(grp).toUpperCase(), fmIdx: j });
@@ -6168,9 +6201,18 @@ function preApply(item, keepSheet) {
     const targetEng = item.engine;
     const changed = targetEng !== t.engine;
     t.engine = targetEng;
-    if (changed) { t.vals = {}; t.sel = {}; delete t.kit; if (!keepFxMod) t.xy = {}; }
+    if (changed || item.isInit) {
+      t.vals = {}; t.sel = {}; t.model = 0; delete t.kit;
+      t.filt = { mode: 0, poles: 2, cut: .62, res: .2, env: .3, gain: .8 };
+      t.aenv = dEnv(.05, .4, .7, .2); t.fenv = dEnv(.02, .5, .4, .3);
+      if (ENGINES[targetEng] && ENGINES[targetEng].drum) Object.assign(t.filt, { cut: .97, env: 0, drive: 0, drumOpen: true });
+      if (!keepFxMod) t.xy = {};
+    }
     if (!keepFxMod) preDefaultFxMod(t);
-    if (item.fmIdx !== undefined) {
+    if (item.isInit) {
+      if (targetEng === 'fm4') fmGo(t, 0);
+      else if (targetEng === 'wub') wubDefaults(t);
+    } else if (item.fmIdx !== undefined) {
       fmGo(t, item.fmIdx);
     } else if (item.patchIdx !== undefined) {
       t.sel['infekt:Patch'] = item.patchIdx;
@@ -6187,6 +6229,17 @@ function preApply(item, keepSheet) {
       if (item.filt) Object.assign(t.filt, item.filt);
       if (item.aenv) Object.assign(t.aenv, item.aenv);
       if (item.fenv) Object.assign(t.fenv, item.fenv);
+      if (item.smpId && typeof smpOf === 'function') {
+        const o = smpOf(t), meta = typeof smpMeta === 'function' ? smpMeta(item.smpId) : null;
+        o.id = item.smpId; o.name = meta ? meta.name : item.name;
+        if (item.smpKeys) o.keys = item.smpKeys;
+        if (item.lpBars) o.lpBars = item.lpBars;
+        if (typeof smpGet === 'function') smpGet(item.smpId).then(() => { if (item.smpChop && typeof smpAutoChop === 'function') smpAutoChop(t, item.smpChop); renderPage(''); });
+      }
+      if (item.brkId && typeof brkOf === 'function' && typeof brkLibrary === 'function') {
+        const lib = brkLibrary(), hit = lib.find(x => x.id === item.brkId);
+        if (hit && typeof brkSet === 'function') brkSet(t, 0, hit.id, hit.name, hit.bpm, hit.bars);
+      }
     }
     if (!keepFxMod) {
       if (item.slots) item.slots.forEach((s, idx) => { if (t.slots[idx]) Object.assign(t.slots[idx], s); });
@@ -6195,7 +6248,7 @@ function preApply(item, keepSheet) {
         item.fx.forEach(([type, v]) => { if (FXTYPES[type]) t.chain.push({ id: t.fxid++, type, on: true, v: Object.assign({}, v || {}) }); });
       }
     }
-    t.preset = item.name; t.presetId = item.id;
+    t.preset = item.isInit ? '' : item.name; t.presetId = item.id;
     normEngines([t]); if (typeof smpEngineInit === 'function') smpEngineInit(t);
     syncTrackColor(t);
   }
@@ -6215,6 +6268,16 @@ function preSaveNow(customName) {
   list.push({ id, name: nm.toUpperCase(), engine: t.engine, json: JSON.stringify(preSnapshot(t)) });
   lsSet('gb-presets', list.slice(-64));
   PRE_UI.saving = false;
+  renderAll(); renderSheet();
+}
+function preRenNow(idx, newName) {
+  const list = lsGet('gb-presets', []), nm = (newName || '').trim().toUpperCase();
+  if (list[idx] && nm) {
+    list[idx].name = nm;
+    lsSet('gb-presets', list);
+    if (tr().presetId === list[idx].id) tr().preset = nm;
+  }
+  PRE_UI.renIdx = null;
   renderAll(); renderSheet();
 }
 function presetSave() { preSaveNow(); }
@@ -6243,14 +6306,19 @@ function preFiltered() {
   return { user: preUserItems().filter(match).reverse(), factory: preAllFactory().filter(match), favs };
 }
 function preRowHtml(it, favs, showEng) {
+  if (it.kind === 'user' && PRE_UI.renIdx === it.idx) {
+    return `<div class="pre-savebox" style="margin:4px"><input id="preren" type="text" value="${smpEscK(it.name)}" maxlength="32" autocomplete="off"><button class="btn sm on" data-act="pre-rengo:${it.idx}">OK</button><button class="btn sm" data-act="pre-rencancel">✕</button></div>`;
+  }
   const t = tr(), on = t.presetId === it.id;
   const star = favs.includes(it.id);
   const E = ENGINES[it.engine] || {};
   const col = (typeof engPreview === 'function' ? engPreview(it.engine) : '') || 'var(--ink)';
   const badge = showEng ? `<span class="pre-badge" style="--ec:${col}">${smpEscK(E.tag || it.engine.toUpperCase())}</span>` : '';
+  const wave = (it.fmIdx !== undefined && it.fmIdx < FM4_LIB.length) ? `<canvas class="pre-f4c" data-f4c="${it.fmIdx}" width="84" height="32"></canvas>` : '';
+  const ren = it.kind === 'user' ? `<button class="btn sm pre-ren" data-act="pre-ren:${it.idx}" aria-label="Rename preset">✎</button>` : '';
   const del = it.kind === 'user' ? `<button class="btn sm pre-del ${preSure === it.idx ? 'on' : ''}" data-act="preset-del:${it.idx}" aria-label="Delete preset">${preSure === it.idx ? 'SURE?' : '✕'}</button>` : '';
   const act = it.kind === 'user' ? `pre-load-u:${it.idx}` : `pre-load-f:${encodeURIComponent(it.id)}`;
-  return `<div class="bwr ${on ? 'on' : ''}">${badge}<button class="bwn" data-act="${act}"><span>${smpEscK(it.name)}</span><small>${smpEscK(it.cat || '')}</small></button>${del}<button class="bws ${star ? 'on' : ''}" data-act="pre-star:${encodeURIComponent(it.id)}" aria-label="${star ? 'Remove from favourites' : 'Add to favourites'}">${star ? '★' : '☆'}</button></div>`;
+  return `<div class="bwr ${on ? 'on' : ''}">${badge}${wave}<button class="bwn" data-act="${act}"><span>${smpEscK(it.name)}</span><small>${smpEscK(it.cat || '')}</small></button>${ren}${del}<button class="bws ${star ? 'on' : ''}" data-act="pre-star:${encodeURIComponent(it.id)}" aria-label="${star ? 'Remove from favourites' : 'Add to favourites'}">${star ? '★' : '☆'}</button></div>`;
 }
 function preListHtml() {
   const t = tr(), { user, factory, favs } = preFiltered(), showEng = PRE_UI.scope === 'all';
@@ -6258,11 +6326,8 @@ function preListHtml() {
   if (user.length) h += `<div class="bwsh">USER PRESETS (${user.length})</div>` + user.map(it => preRowHtml(it, favs, showEng)).join('');
   if (factory.length) h += `<div class="bwsh">FACTORY (${factory.length})</div>` + factory.map(it => preRowHtml(it, favs, showEng)).join('');
   if (!h) {
-    const isSmpEng = t.engine === 'sampler' || t.engine === 'looper' || t.engine === 'mangle';
-    const isBrkEng = t.engine === 'breaks';
     const hint = PRE_UI.fav ? 'TAP ★ ON ANY PRESET TO PIN IT HERE'
       : PRE_UI.q ? 'NO PRESETS MATCH "' + smpEscK(PRE_UI.q.toUpperCase()) + '"'
-      : (isSmpEng || isBrkEng) ? 'NO SAVED PRESETS FOR THIS ENGINE YET. TAP + SAVE PRESET ABOVE TO STORE YOUR CURRENT SOUND, FX & MOD.'
       : 'NO PRESETS FOUND';
     h = `<div class="pre-empty">${hint}</div>`;
   }
@@ -6309,6 +6374,24 @@ const b64Of = u8 => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s 
 /* v168: a file carries everything a project needs to sound the same on another phone: your recorded and loaded samples, and (added by
    kits.js and breaks.js) the kits and breaks it plays. Each extra is { key, pack(projects) -> object, unpack(object) }. */
 const PF_PACK = [];
+PF_PACK.push({
+  key: 'presets',
+  pack() {
+    const list = lsGet('gb-presets', []), favs = preFavs();
+    return (list.length || favs.length) ? { list, favs } : {};
+  },
+  unpack(d) {
+    if (!d) return;
+    if (Array.isArray(d.list) && d.list.length) {
+      const cur = lsGet('gb-presets', []), ids = new Set(cur.map(x => x.id || x.name));
+      d.list.forEach(x => { if (x && !ids.has(x.id || x.name)) { cur.push(x); ids.add(x.id || x.name); } });
+      lsSet('gb-presets', cur.slice(-64));
+    }
+    if (Array.isArray(d.favs) && d.favs.length) {
+      lsSet(PRE_FAV_KEY, [...new Set(preFavs().concat(d.favs))]);
+    }
+  }
+});
 // a sound that could not be stored is said, not swallowed
 function pfNotStored(what) { if (typeof indexedDB !== 'undefined') alert(`${what} COULD NOT BE STORED. It will be gone when the app closes. Free some space, or save the project to a file now.`); }
 const b64To = s => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; };
@@ -7898,14 +7981,20 @@ addEventListener('pointerdown', e => {
 }, true);
 addEventListener('input', e => {   // typing refreshes only the list, so the keyboard stays up
   const pq = e.target.closest && e.target.closest('#preq');
-  if (pq) { PRE_UI.q = pq.value; const b = document.getElementById('prebody'); if (b) b.innerHTML = preListHtml(); return; }
+  if (pq) { PRE_UI.q = pq.value; const b = document.getElementById('prebody'); if (b) { b.innerHTML = preListHtml(); if (typeof gmChipPaint === 'function') gmChipPaint(b); } return; }
   const q = e.target.closest && e.target.closest('#bwq'); if (!q) return;
   const ui = bwUi(bwKind()); ui.q = q.value; const b = document.getElementById('bwbody'); if (b) b.innerHTML = bwBody(bwCfg(), ui);
 });
 addEventListener('keydown', e => {
-  const pn = e.target.closest && e.target.closest('#prename'); if (!pn) return;
-  if (e.key === 'Enter') { e.preventDefault(); preSaveNow(pn.value); }
-  else if (e.key === 'Escape') { e.preventDefault(); PRE_UI.saving = false; renderSheet(); }
+  const pn = e.target.closest && e.target.closest('#prename');
+  if (pn) {
+    if (e.key === 'Enter') { e.preventDefault(); preSaveNow(pn.value); }
+    else if (e.key === 'Escape') { e.preventDefault(); PRE_UI.saving = false; renderSheet(); }
+    return;
+  }
+  const pr = e.target.closest && e.target.closest('#preren'); if (!pr) return;
+  if (e.key === 'Enter') { e.preventDefault(); preRenNow(PRE_UI.renIdx, pr.value); }
+  else if (e.key === 'Escape') { e.preventDefault(); PRE_UI.renIdx = null; renderSheet(); }
 });
 addEventListener('pointerdown', e => {   // the A to Z strip: touch or slide along it to jump
   const rail = e.target.closest && e.target.closest('#bwrail'); if (!rail) return; e.preventDefault();
@@ -11224,10 +11313,17 @@ function gbKpOff(i) { if (GB.cache['kpon' + i] === 1) { GB.cache['kpon' + i] = 0
 
 // KITS: a drawer from the bottom. The Drum Sampler's own kits, then yours; the file actions sit apart at the foot
 function kitsHtml(t) {
-  const E = ENGINES.drums, cur = t.kit || null, own = E.pick[1].map((n, i) => `<button class="btn sm ${!cur && selIdx(t, 'Kit') === i ? 'on' : ''}" data-act="kituse:@${i}">${n.toUpperCase()}</button>`).join('');
-  const mine = KITS.list.map(k => `<button class="btn sm ${cur === k.id ? 'on' : ''}" data-act="kituse:${k.id}" title="${smpEscK(k.from)}">${smpEscK(k.name)}</button>`).join('');
-  return `<div class="kits"><div class="lbl" style="margin-top:0">Kits</div><div class="kgrid">${own}</div>${mine ? `<div class="lbl">Yours</div><div class="kgrid">${mine}</div>` : ''}
-    <div class="kfoot"><button class="btn sm" data-act="kitfile">OPEN KIT FILE</button>${cur ? `<button class="btn sm kdel" data-act="kitdel">DELETE ${smpEscK(kitOf(t) ? kitOf(t).name : 'KIT')}</button>` : ''}</div></div>`;
+  const E = ENGINES.drums, cur = t.kit || null;
+  const ico = '<svg class="gt-ico" viewBox="0 0 22 14" aria-hidden="true"><rect x="3" y="2.5" width="6.5" height="4"/><rect x="12.5" y="2.5" width="6.5" height="4"/><rect x="3" y="8" width="6.5" height="4"/><rect x="12.5" y="8" width="6.5" height="4"/></svg>';
+  const own = E.pick[1].map((n, i) => {
+    const on = !cur && selIdx(t, 'Kit') === i;
+    return `<button class="btn sm ${on ? 'on' : ''}" data-act="kituse:@${i}"><span class="gt-lbl">${ico}<b>${n.toUpperCase()}</b></span>${on ? '<small>NOW</small>' : ''}</button>`;
+  }).join('');
+  const mine = KITS.list.map(k => {
+    const on = cur === k.id;
+    return `<button class="btn sm ${on ? 'on' : ''}" data-act="kituse:${k.id}" title="${smpEscK(k.from)}"><span class="gt-lbl">${ico}<b>${smpEscK(k.name.toUpperCase())}</b></span>${on ? '<small>NOW</small>' : ''}</button>`;
+  }).join('');
+  return `<div class="bwact"><button class="btn sm" ${cur ? '' : 'style="grid-column:1/-1"'} data-act="kitfile">+ OPEN KIT FILE</button>${cur ? `<button class="btn sm on" data-act="kitdel">DELETE KIT</button>` : ''}</div><div class="lbl" style="margin-top:0">FACTORY KITS</div><div class="gdraw-grid">${own}</div>${mine ? `<div class="lbl">YOUR KITS</div><div class="gdraw-grid">${mine}</div>` : ''}`;
 }
 document.addEventListener('click', e => {
   const b = e.target.closest && e.target.closest('[data-act]'); if (!b || S.noClick) return;
@@ -11623,9 +11719,9 @@ function gmChipArt(s, o) {
 function gmChipPaint(root) {
   root.querySelectorAll('canvas[data-f4c]').forEach(c => {
     const g = c.getContext && c.getContext('2d'); if (!g) return;
-    const w = f4cycle(+c.dataset.f4c), W = c.width, H = c.height, on = c.closest('.on');
+    const w = f4cycle(+c.dataset.f4c), W = c.width, H = c.height, inRow = !!c.closest('.bwr'), on = !!c.closest('.on');
     g.clearRect(0, 0, W, H); g.beginPath(); w.forEach((v, i) => { const x = i / (w.length - 1) * (W - 4) + 2, yy = H / 2 - v * (H / 2 - 3); if (i) g.lineTo(x, yy); else g.moveTo(x, yy); });
-    g.strokeStyle = on ? '#000' : ((typeof SK !== 'undefined' && SK.ink) || '#cfe'); g.lineWidth = 2.4; g.lineJoin = 'round'; g.stroke();
+    g.strokeStyle = on ? (inRow ? '#fff' : '#000') : ((typeof SK !== 'undefined' && SK.ink) || '#cfe'); g.lineWidth = 2.4; g.lineJoin = 'round'; g.stroke();
   });
 }
 
