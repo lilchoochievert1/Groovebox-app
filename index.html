@@ -3993,18 +3993,69 @@ function renderSheet() {
 }
 /* ============================ the sheets ============================
    One function for each, returning its HTML. SHEETS says which is which; drawSheet() puts it on the screen with BACK and CLOSE. */
+function fxTileIcon(k) {
+  const svg = d => `<svg class="gt-ico" viewBox="0 0 22 14" aria-hidden="true">${d}</svg>`;
+  switch (k) {
+    case 'reverb': return svg('<path d="M3 11V4l5 3v4"/><path d="M11 11V5l4 2v4" opacity=".65"/><path d="M17 11V7l2 1.5V11" opacity=".38"/>');
+    case 'delay': return svg('<circle cx="5" cy="7" r="2.6"/><circle cx="12" cy="7" r="2" opacity=".65"/><circle cx="17.5" cy="7" r="1.4" opacity=".35"/>');
+    case 'beads': return svg('<circle cx="5" cy="9" r="1.5" fill="currentColor"/><circle cx="9.5" cy="4.5" r="2" fill="currentColor"/><circle cx="14.5" cy="8.5" r="1.4" fill="currentColor"/><circle cx="18" cy="4.5" r="1.2" fill="currentColor"/>');
+    case 'repeat': return svg('<path d="M3 10V4h3v6M8 10V4h3v6M13 10V4h3v6M18 10V4h1.5"/>');
+    case 'filter': return svg('<path d="M2 4h8l5 7h5"/>');
+    case 'dj': return svg('<path d="M2 11h4l5-7 5 7h4"/><circle cx="11" cy="4" r="1.3" fill="currentColor"/>');
+    case 'eq': return svg('<path d="M2 8q3-5 6 0t6 0 6 0"/><line x1="2" y1="8" x2="20" y2="8" opacity=".35"/>');
+    case 'chorus': return svg('<path d="M2 7q4.5-4.5 9 0t9 0"/><path d="M2 9q4.5-4.5 9 0t9 0" opacity=".48"/>');
+    case 'drive': return svg('<path d="M2 11c4 0 4-8 9-8s5 8 9 8"/>');
+    case 'ott': return svg('<rect x="3" y="3" width="4" height="8"/><rect x="9" y="5" width="4" height="6"/><rect x="15" y="2" width="4" height="9"/>');
+    case 'comp': return svg('<path d="M3 11l7-7 9-1"/><line x1="10" y1="4" x2="10" y2="11" opacity=".4"/>');
+    case 'duck': return svg('<path d="M2 4c3 0 4 7 7 7s5-7 11-7"/>');
+    case 'crush': return svg('<path d="M2 10h4V4h4v6h4V5h4v5h2"/>');
+    default: return svg('<circle cx="11" cy="7" r="4.5"/>');
+  }
+}
+function engTileIcon(k) {
+  const svg = d => `<svg class="gt-ico" viewBox="0 0 22 14" aria-hidden="true">${d}</svg>`;
+  switch (k) {
+    case 'plaits': return svg('<path d="M2 10l5-7v7l5-7v7l5-7v7"/><circle cx="19" cy="4" r="1.4" fill="currentColor"/>');
+    case 'resonator': return svg('<circle cx="11" cy="7" r="5.5"/><circle cx="11" cy="7" r="2.7"/><circle cx="11" cy="7" r=".9" fill="currentColor"/>');
+    case 'fm4': case 'fmchip': return svg('<circle cx="8" cy="7" r="4"/><circle cx="14" cy="7" r="4"/>');
+    case 'wavetable': return svg('<path d="M2 5q4.5-3.2 9 0t9 0"/><path d="M2 9q4.5-3.2 9 0t9 0" opacity=".55"/>');
+    case 'wub': return svg('<path d="M2 10L5 3l3 7 3-8 3 8 3-6 3 6"/>');
+    case 'infekt': return svg('<path d="M2 10l6-7v7l6-7v7h6"/>');
+    case 'sampler': return svg('<path d="M2 7h3l2-5 2 10 2-7 2 4 2-2h5"/>');
+    case 'looper': return svg('<path d="M5 7a4 4 0 0 1 7-2.5L14 6.5A4 4 0 1 0 17 7"/><path d="M17 7a4 4 0 0 1-7 2.5L8 7.5"/>');
+    case 'mangle': return svg('<circle cx="5" cy="9" r="1.4" fill="currentColor"/><circle cx="9" cy="5" r="1.8" fill="currentColor"/><circle cx="14" cy="8" r="1.4" fill="currentColor"/><circle cx="18" cy="4.5" r="1.2" fill="currentColor"/><line x1="2" y1="12" x2="20" y2="12" opacity=".35"/>');
+    case 'breaks': return svg('<rect x="3" y="3" width="3.5" height="8"/><rect x="8.5" y="5" width="3.5" height="6"/><rect x="14" y="2.5" width="5" height="8.5"/>');
+    case 'analogdrums': return svg('<circle cx="11" cy="7" r="5"/><circle cx="11" cy="7" r="1.7" fill="currentColor"/><line x1="11" y1="12" x2="11" y2="13.5"/>');
+    case 'drums': return svg('<rect x="3" y="2.5" width="6.5" height="4"/><rect x="12.5" y="2.5" width="6.5" height="4"/><rect x="3" y="8" width="6.5" height="4"/><rect x="12.5" y="8" width="6.5" height="4"/>');
+    case 'drumsynth': return svg('<ellipse cx="11" cy="5" rx="6" ry="2.5"/><path d="M5 5v5c0 1.4 2.7 2.5 6 2.5s6-1.1 6-2.5V5"/>');
+    default: return svg('<circle cx="11" cy="7" r="4.5"/>');
+  }
+}
 function fxListSheet(sd) {
-  return Object.entries(FXTYPES).map(([k, T], i) => `<button class="opt" data-act="pick:fx:${k}"><div class="opt-top"><span class="opt-idx">${String(i + 1).padStart(2, '0')}</span><b>${T.label.toUpperCase()}</b></div><span>${T.desc || T.p.map(x => x[0]).join(' / ')}</span></button>`).join('');
+  const TAGS = { reverb: 'SPACE', delay: 'ECHO', beads: 'GRAIN', repeat: 'STUTTER', filter: 'LP/HP', dj: 'SWEEP', eq: '3-BAND', chorus: 'WIDTH', drive: 'SAT', ott: 'SQUASH', comp: 'GLUE', duck: 'SIDE', crush: 'LO-FI' };
+  const CATS = [
+    ['SPACE & TIME', ['reverb', 'delay', 'beads', 'repeat']],
+    ['TONE & MOD', ['filter', 'dj', 'eq', 'chorus']],
+    ['DYNAMICS & DRIVE', ['drive', 'ott', 'comp', 'duck', 'crush']]
+  ];
+  const seen = new Set();
+  const tile = k => {
+    const T = FXTYPES[k]; if (!T) return '';
+    seen.add(k);
+    return `<button class="btn sm" data-act="pick:fx:${k}"><span class="gt-lbl">${fxTileIcon(k)}<b>${T.label.toUpperCase()}</b></span><small>${TAGS[k] || ''}</small></button>`;
+  };
+  const grouped = CATS.map(([title, keys]) => {
+    const html = keys.map(tile).filter(Boolean).join('');
+    return html ? `<div class="lbl">${title}</div><div class="gdraw-grid">${html}</div>` : '';
+  }).join('');
+  const rest = Object.keys(FXTYPES).filter(k => !seen.has(k)).map(tile).filter(Boolean).join('');
+  return grouped + (rest ? `<div class="lbl">MORE</div><div class="gdraw-grid">${rest}</div>` : '');
 }
 function engineListSheet(sd) {
-  const SHORT = {
-    plaits: '24 synth, chord & noise models', resonator: 'Physical strings, bells & chords',
-    fm4: '4-op FM + Genesis & Arcade chips', wavetable: 'Dual morphing wave scanner',
-    wub: 'Tempo-synced wobble & bass', infekt: 'Classic virtual-analog synth',
-    sampler: 'One-shots & 8-macro vocal slices', looper: 'Phase-locked long loops & vocals',
-    mangle: 'Granular scrub & 8 live pads', breaks: '4-strip breakbeat slicer & CHOP',
-    analogdrums: '8-pad synthesized drum voices', drums: '8-pad acoustic & vintage kits',
-    drumsynth: '8-pad deep drum synthesizer'
+  const TAGS = {
+    plaits: '24 MOD', resonator: 'PHYS', fm4: '4-OP', wavetable: 'DUAL',
+    wub: 'BASS', infekt: 'VA', sampler: 'SLICE', looper: 'WARP',
+    mangle: 'GRAIN', breaks: 'CHOP', analogdrums: 'SYNTH', drums: 'KITS', drumsynth: 'DEEP'
   };
   const CATS = [
     ['SYNTHS', ['plaits', 'resonator', 'fm4', 'wavetable', 'wub', 'infekt']],
@@ -4012,19 +4063,23 @@ function engineListSheet(sd) {
     ['DRUMS', ['analogdrums', 'drums', 'breaks', 'drumsynth']]
   ];
   const seen = new Set();
-  const card = k => {
+  const curEng = tr().engine === 'fmchip' ? 'fm4' : tr().engine;
+  const tile = k => {
     const E = ENGINES[k]; if (!E || k === 'fmchip') return '';
     seen.add(k);
-    const lbl = E.label.toUpperCase();
-    const sub = sd.sure === k ? 'TAP AGAIN TO SWAP (CLEARS XY & MOD)' : (SHORT[k] || E.desc);
-    return `<button class="opt ec" style="--c:${engPreview(k)}" data-act="pick:${sd.kind}:${k}"><div class="opt-top"><b>${lbl}</b>${sd.kind === 'engine' && tr().engine === k ? '<span class="opt-pill">NOW</span>' : ''}</div><span>${sub}</span></button>`;
+    const col = engPreview(k);
+    const on = sd.kind === 'engine' && curEng === k;
+    const sure = sd.sure === k;
+    const right = sure ? 'SURE?' : on ? 'NOW' : (TAGS[k] || '');
+    const st = `--gc:${col};border-left:3px solid ${col} !important${sure ? ';border-color:' + col + ' !important' : ''}`;
+    return `<button class="btn sm ${on ? 'on' : ''}" style="${st}" data-act="pick:${sd.kind}:${k}"><span class="gt-lbl">${engTileIcon(k)}<b>${E.label.toUpperCase()}</b></span>${right ? `<small>${right}</small>` : ''}</button>`;
   };
   const grouped = CATS.map(([title, keys]) => {
-    const html = keys.map(card).filter(Boolean).join('');
-    return html ? `<div class="lbl">${title}</div><div class="eng-grid">${html}</div>` : '';
+    const html = keys.map(tile).filter(Boolean).join('');
+    return html ? `<div class="lbl">${title}</div><div class="gdraw-grid">${html}</div>` : '';
   }).join('');
-  const rest = Object.keys(ENGINES).filter(k => k !== 'fmchip' && !seen.has(k)).map(card).filter(Boolean).join('');
-  return grouped + (rest ? `<div class="lbl">MORE</div><div class="eng-grid">${rest}</div>` : '');
+  const rest = Object.keys(ENGINES).filter(k => k !== 'fmchip' && !seen.has(k)).map(tile).filter(Boolean).join('');
+  return grouped + (rest ? `<div class="lbl">MORE</div><div class="gdraw-grid">${rest}</div>` : '');
 }
 function pmodesSheet() {
   const t = tr(), ico = n => typeof gmTileIcon === 'function' ? gmTileIcon('MACRO', n) : '';
