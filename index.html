@@ -429,29 +429,41 @@ body:not(.nodots) .vs .st i, body:not(.nodots) .meter i, body:not(.nodots) .kbar
 .tmenu .btn { width: 34px; height: 21px; padding: 0; font-size: 8px; }
 .slot { display: flex; gap: 4px; align-items: center; margin-bottom: 4px; }
 /* PROJECTS: the open project's name, then every other project as a card. Big enough to hit with a thumb. */
-body #sheet .pjs .btn.sm { height: 34px; font-size: 8px !important; }   /* as tall as the app's other buttons; text a step up from MODERN's 6px */
-.pjs .lbl { margin-top: 14px; }
-.pjs .rowline { margin-bottom: 4px; } .pjs .rowline .btn { flex: 1; min-width: 0; }
+body #sheet .pjs .btn.sm { height: 34px !important; min-height: 34px !important; font-size: 8px !important; letter-spacing: .06em; background: #101412 !important; border: 1px solid var(--line) !important; color: #dbe3de !important; clip-path: none !important; background-image: none !important; box-shadow: none !important; }
+body #sheet .pjs .gdraw-grid .btn { min-height: 46px !important; height: auto !important; font-size: 9.5px !important; padding: 8px 10px !important; }
+body #sheet .pjs .btn.sm.on { background: var(--ink) !important; border-color: var(--ink) !important; color: #000 !important; }
+body #sheet .pjs .btn.sm.pjdel { color: #e06b50 !important; border-color: #6b2d22 !important; background: #1a0c0a !important; }
+body #sheet .pjs .btn.sm.pjdel.on { background: #e06b50 !important; border-color: #e06b50 !important; color: #000 !important; }
+.pjs .lbl { margin-top: 12px; }
+.pjs .rowline { margin-bottom: 6px; gap: 6px; } .pjs .rowline .btn { flex: 1; min-width: 0; }
 .pjs .btn.pjgone { width: 100%; margin-top: 10px; text-align: left; padding: 0 10px; }
-.pjs .rowline.pj2 { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
-.pjcur { display: flex; gap: 4px; align-items: stretch; }
-.pjnm, input.pjfield { flex: 1; min-width: 0; height: 36px; background: transparent; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; color: var(--ink); font: 14px var(--wide, var(--px)); text-transform: uppercase; padding: 0 2px; }
+.pjs .rowline.pj2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.pjhero { background: color-mix(in srgb, var(--ink) 7%, #0b0e0d); border: 1px solid color-mix(in srgb, var(--ink) 45%, var(--line)); border-left: 3px solid var(--ink); padding: 10px 10px 8px; margin-bottom: 8px; }
+.pjcur { display: flex; gap: 6px; align-items: center; }
+.pjnm, input.pjfield { flex: 1; min-width: 0; height: 34px; background: transparent; border: 0; border-bottom: 1px solid color-mix(in srgb, var(--ink) 35%, var(--line)); border-radius: 0; color: var(--ink); font: 13px var(--wide, var(--px)); letter-spacing: .05em; text-transform: uppercase; padding: 0 2px; }
 .pjnm { display: flex; align-items: center; gap: 8px; text-align: left; }
-.pjnm b { font-weight: 400; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .pjnm i { font-style: normal; font-size: 13px; color: var(--ink3); }
+.pjnm b { font-weight: 400; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .pjnm i { font-style: normal; font-size: 12px; color: var(--ink3); }
 input.pjfield:focus { outline: none; border-bottom-color: var(--ink); }
-.pjsaved, .pjlast { display: block; font: 8px var(--wide, var(--px)); color: var(--ink3); margin: 4px 0 8px; } .pjlast { text-align: center; }
-.pjver { border: 1px solid var(--line); padding: 4px 6px 2px; margin-bottom: 6px; }
-.pjver .pjnm, .pjver input.pjfield { width: 100%; font-size: 11px; }
-.pjver small { display: block; font: 8px var(--wide, var(--px)); color: var(--ink3); margin: 4px 0 6px; }
-.pjcard { display: flex; gap: 4px; margin-bottom: 4px; align-items: stretch; }
-.pjmain { flex: 1; min-width: 0; min-height: 46px; text-align: left; background: #000; border: 1px solid var(--line); padding: 8px; color: var(--ink2); display: flex; flex-direction: column; justify-content: center; gap: 4px; }
-.pjmain b { font: 11px var(--wide, var(--px)); font-weight: 400; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.pjmain small { font: 8px var(--wide, var(--px)); color: var(--ink3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.pjstrip { display: flex; gap: 2px; height: 4px; } .pjstrip i { flex: 0 0 14px; }
-body #sheet .pjs .btn.sm.pjmore { flex: 0 0 40px; height: auto; min-height: 34px; font-size: 14px !important; }
+.pjmeta { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 6px 0 8px; }
+.pjsaved, .pjlast { display: block; font: 7.5px var(--wide, var(--px)); letter-spacing: .06em; color: var(--ink2); margin: 0; } .pjlast { text-align: center; margin-top: 6px; color: var(--ink3); }
+.pjpill { display: inline-flex; align-items: center; font: 7px var(--wide, var(--px)); letter-spacing: .08em; padding: 2px 6px; border: 1px solid color-mix(in srgb, var(--ink) 55%, var(--line)); color: var(--ink); background: rgba(0, 0, 0, .35); white-space: nowrap; }
+.pjver { background: #0b0e0d; border: 1px solid var(--line); border-left: 3px solid color-mix(in srgb, var(--ink) 55%, var(--line)); padding: 8px 10px 4px; margin-bottom: 6px; }
+.pjver .pjnm, .pjver input.pjfield { width: 100%; font-size: 11px; height: 30px; }
+.pjver small { display: block; font: 7.5px var(--wide, var(--px)); letter-spacing: .05em; color: var(--ink3); margin: 5px 0 8px; }
+.pjcard { display: flex; gap: 5px; margin-bottom: 6px; align-items: stretch; }
+.pjmain { flex: 1; min-width: 0; min-height: 52px; text-align: left; background: #0b0e0d; border: 1px solid var(--line); border-left: 3px solid var(--line); padding: 8px 10px; color: #dbe3de; display: flex; flex-direction: column; justify-content: center; gap: 4px; }
+.pjmain:active { background: var(--ink); border-color: var(--ink); color: #000; }
+.pjmain:active small { color: #000; opacity: .78; }
+.pjmain b { font: 10px var(--wide, var(--px)); letter-spacing: .05em; font-weight: 400; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pjmain small { font: 7.5px var(--wide, var(--px)); letter-spacing: .04em; color: var(--ink3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pjstrip { display: flex; gap: 3px; height: 4px; margin-top: 1px; } .pjstrip i { flex: 0 0 14px; border-radius: 1px; }
+body #sheet .pjs .btn.sm.pjmore { flex: 0 0 38px; height: auto !important; min-height: 34px !important; font-size: 14px !important; }
 input.hapov { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; opacity: 0; z-index: 2; cursor: inherit; }   /* the iPhone's tick: an invisible switch over a button */
 .pjcard.ed { margin-bottom: 0; } .pjcard.ed .pjmain, .pjcard.ed .pjmore { border-bottom-color: transparent !important; }
-.pjdraw { border: 1px solid var(--line); border-top: 0; margin: 0 0 6px; padding: 6px; background: color-mix(in srgb, var(--ink) 4%, #000); } .pjdraw .lbl { margin-top: 8px; }   /* slides out from under its project card */
+.pjdraw { border: 1px solid var(--line); border-top: 0; margin: 0 0 6px; padding: 8px; background: #080b0a; } .pjdraw .lbl { margin-top: 8px; }   /* slides out from under its project card */
+.pjhero .pjdraw { border-top: 1px solid var(--line); margin: 8px 0 0; }
+.set-foot { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; padding: 7px 10px; background: #080b0a; border: 1px solid var(--line); font: 7.5px var(--wide, var(--px)); letter-spacing: .08em; color: var(--ink3); }
+.set-foot b { color: var(--ink); font-weight: 400; }
 .slot .nm { flex: 1; font: 10px var(--px); color: var(--ink2); min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .hdr .t1 { font-size: 16px; } .hdr .bpm { font-size: 10px; } .hdr .bpm button { font-size: 10px; padding: 0 3px; }
 
@@ -4184,9 +4196,32 @@ ${kv('Tonnetz strum', opt('ab:strum:off', 'HIDE', T.strum === 'off') + opt('ab:s
     audio: `<div class="kv-b">${kv('Master output', opt('lim:on', 'LIMITER', T.lim !== 'off') + opt('lim:off', 'SOFT CLIP', T.lim === 'off'))}<div class="kv-row"><label>CPU</label><span class="hint" id="cpuset" style="margin:0;color:var(--ink)">CPU --</span></div></div>`,
     diag: `<div class="lbl" style="margin-top:0">Undo log</div><div class="hint" style="margin:2px 0">${typeof undoLogText === 'function' ? undoLogText() : ''}</div><div class="lbl">Late notes</div><div class="hint" style="margin:2px 0">${typeof lateText === 'function' ? lateText() : ''}</div><div class="lbl">Page stalls</div><div class="hint" style="margin:2px 0">${typeof lagText === 'function' ? lagText() : ''}</div>`
   };
-  if (!sec || !BODY[sec]) h = `<div class="rowline" style="margin:0 0 8px"><button class="btn sm grow" data-act="undo">UNDO</button><button class="btn sm grow" data-act="redo">REDO</button></div>
-      <button class="opt ec" style="--c:var(--ink)" data-act="sheet:proj"><div class="opt-top"><b>PROJECTS</b>${typeof pjCurName === 'function' && pjCurName() ? `<span class="opt-pill">${pjCurName().replace(/[<&]/g, '').toUpperCase()}</span>` : ''}</div><span>YOUR SONGS, THEIR VERSIONS, FILES</span></button>` + SECS.map(([k, l, d, val], i) => `<button class="opt" data-act="setsec:${k}"><div class="opt-top"><span class="opt-idx">${String(i + 1).padStart(2, '0')}</span><b>${l}</b>${val ? `<span class="opt-pill">${val}</span>` : ''}</div><span>${d}</span></button>`).join('') + `<div class="hint" id="gbver" style="margin:8px 0 0">VERSION ${typeof GB_VERSION !== 'undefined' ? GB_VERSION : 'DEV'}</div>`;
-  else h = '<div class="setbody">' + BODY[sec] + '</div>';
+  const setTileIcon = k => {
+    const svg = d => `<svg class="gt-ico" viewBox="0 0 22 14" aria-hidden="true">${d}</svg>`;
+    switch (k) {
+      case 'proj': return svg('<path d="M2 4h6l2 2h10v6H2z"/>');
+      case 'look': return svg('<circle cx="11" cy="7" r="4.5"/><circle cx="11" cy="7" r="1.5" fill="currentColor"/>');
+      case 'layout': return svg('<rect x="2.5" y="2.5" width="7" height="9"/><rect x="12.5" y="2.5" width="7" height="4"/><rect x="12.5" y="8" width="7" height="3.5"/>');
+      case 'haptics': return svg('<path d="M5 4v6M8.5 2.5v9M13.5 2.5v9M17 4v6"/>');
+      case 'nav': return svg('<path d="M4 7h14M13 3l5 4-5 4"/>');
+      case 'perf': return svg('<rect x="3" y="2.5" width="16" height="9"/><circle cx="13" cy="6" r="1.6" fill="currentColor"/><path d="M3 6h16M13 2.5v9" opacity=".35"/>');
+      case 'seq': return svg('<rect x="2.5" y="4" width="3.2" height="6" fill="currentColor"/><rect x="7.5" y="4" width="3.2" height="6"/><rect x="12.5" y="4" width="3.2" height="6" fill="currentColor"/><rect x="17.5" y="4" width="2.5" height="6"/>');
+      case 'midi': return svg('<circle cx="11" cy="7" r="5"/><circle cx="8" cy="6" r=".9" fill="currentColor"/><circle cx="11" cy="4.5" r=".9" fill="currentColor"/><circle cx="14" cy="6" r=".9" fill="currentColor"/>');
+      case 'audio': return svg('<path d="M2 7h3l2-4 3 8 3-6 2 2h5"/>');
+      case 'about': return svg('<circle cx="11" cy="7" r="5"/><path d="M11 6.5v3.2"/><circle cx="11" cy="4.4" r=".7" fill="currentColor"/>');
+      case 'diag': return svg('<path d="M2 10h4l2-6 3 7 2-4h7"/>');
+      default: return svg('<circle cx="11" cy="7" r="4.5"/>');
+    }
+  };
+  if (!sec || !BODY[sec]) {
+    const curPj = typeof pjCurName === 'function' && pjCurName() ? pjCurName().replace(/[<&]/g, '').toUpperCase() : '';
+    const pjMeta = `${tracks.length} TRK · ${S.bpm} BPM · ${NOTE[S.root]} ${S.scale.toUpperCase().slice(0, 3)}`;
+    h = `<div class="bwact"><button class="btn sm" data-act="undo">↶ UNDO</button><button class="btn sm" data-act="redo">↷ REDO</button></div>
+      <button class="opt ec" style="--c:var(--ink);margin-top:0;margin-bottom:8px" data-act="sheet:proj"><div class="opt-top">${setTileIcon('proj')}<b>PROJECTS</b>${curPj ? `<span class="opt-pill">${curPj}</span>` : ''}</div><span>${pjMeta} · SONGS, VERSIONS, FILES</span></button>
+      <div class="lbl" style="margin-top:4px">SYSTEM &amp; PREFERENCES</div>
+      <div class="gdraw-grid">${SECS.map(([k, l, , val]) => `<button class="btn sm" data-act="setsec:${k}"><span class="gt-lbl">${setTileIcon(k)}<b>${l === 'MIDI CONTROLLER' ? 'MIDI' : l === 'DIAGNOSTICS' ? 'DIAG' : l === 'NAVIGATION' ? 'NAV' : l === 'PERFORMANCE' ? 'PERFORM' : l}</b></span>${val ? `<small>${val}</small>` : ''}</button>`).join('')}</div>
+      <div class="set-foot" id="gbver"><span>GROOVEBOX</span><b>${typeof GB_VERSION !== 'undefined' ? GB_VERSION.toUpperCase() : 'DEV'}</b></div>`;
+  } else h = '<div class="setbody">' + BODY[sec] + '</div>';
   return h;
 }
 function sampleSheet(sd) {
@@ -5260,7 +5295,7 @@ requestAnimationFrame(frame);
 </script>
 <script src="gb-wasm.js"></script>
 <script>
-const GB_VERSION = "v216";
+const GB_VERSION = "v217";
 /* ============================ real sound: Plaits + drum kit compiled to WebAssembly ============================
    The same C++ as the Android app's engine (Mutable Instruments Plaits, MIT) runs here in an AudioWorklet.
    Keys, the sequencer, and every knob on the screen drive it. The old oscillator blip stays as a fallback. */
@@ -7423,13 +7458,13 @@ function pjNameHtml(kind, id, name) {
 }
 const pjFind = (kind, id) => kind === 'ver' ? PJ.cur && PJ.cur.versions.find(v => v.id === id) : PJ.list.find(p => p.id === id);
 const pjRow = (cls, ...btns) => `<div class="rowline ${cls}">${btns.join('')}</div>`;
-const pjDrawer = (q, open) => `<div class="gmdraw pjdraw">${pjRow(open ? '' : 'pj2', open ? '' : pjBtn(`pj-ren:${q.id}:p`, 'RENAME'), pjBtn(`pj-dup:${q.id}`, 'DUPLICATE'), pjBtn(`pj-export:${q.id}`, 'SAVE TO FILE'), pjBtn(`pj-del:${q.id}`, 'DELETE'))}</div>`;
+const pjDrawer = (q, open) => `<div class="gmdraw pjdraw">${pjRow(open ? '' : 'pj2', open ? '' : pjBtn(`pj-ren:${q.id}:p`, 'RENAME'), pjBtn(`pj-dup:${q.id}`, 'DUPLICATE'), pjBtn(`pj-export:${q.id}`, 'SAVE TO FILE'), pjBtn(`pj-del:${q.id}`, 'DELETE', 'pjdel'))}</div>`;
 const pjMoreBtn = q => `<button class="btn sm pjmore ${PJ.edit === q.id ? 'on' : ''}" data-act="pj-edit:${q.id}" aria-label="More for ${pjEsc(q.name)}">⋯</button>`;
 function pjHeadHtml(p) {   // the open project: its name, its versions, a new one
   const saved = PJ.unsaved || PJ.noDb ? 'NOT SAVED' : 'SAVED ' + pjWhen(p.updated);
-  return `<div class="pjcur">${pjNameHtml('p', p.id, p.name)}${pjMoreBtn(p)}</div><small class="pjsaved">OPEN NOW · ${saved}</small>`
-    + (PJ.edit === p.id ? pjDrawer(p, true) : '')
-    + pjRow('', pjBtn('pj-vers', `VERSIONS (${p.versions.length})`), pjBtn('pj-new', 'NEW PROJECT'));
+  return `<div class="pjhero"><div class="pjcur">${pjNameHtml('p', p.id, p.name)}${pjMoreBtn(p)}</div><div class="pjmeta"><span class="pjpill">OPEN NOW</span><small class="pjsaved">${saved}</small></div>${pjStrip(tracks.map(t => t.color))}`
+    + (PJ.edit === p.id ? pjDrawer(p, true) : '') + `</div>`
+    + pjRow('pj2', pjBtn('pj-vers', `VERSIONS (${p.versions.length})`), pjBtn('pj-new', '+ NEW PROJECT'));
 }
 function pjCardHtml(q) {   // one of the other projects
   const s = q.sum || {}, renaming = PJ.ren && PJ.ren.id === q.id;
@@ -7440,18 +7475,23 @@ function pjCardHtml(q) {   // one of the other projects
 }
 function pjVersionHtml(v) {
   return `<div class="pjver">${pjNameHtml('ver', v.id, v.name)}<small>${pjDate(v.at)}</small>`
-    + pjRow('', pjBtn(`pj-vback:${v.id}`, 'RESTORE'), pjBtn(`pj-vnew:${v.id}`, 'OPEN COPY'), pjBtn(`pj-vdel:${v.id}`, PJ.sure === v.id ? 'SURE?' : 'DELETE', PJ.sure === v.id ? 'on' : '')) + `</div>`;
+    + pjRow('', pjBtn(`pj-vback:${v.id}`, 'RESTORE'), pjBtn(`pj-vnew:${v.id}`, 'OPEN COPY'), pjBtn(`pj-vdel:${v.id}`, PJ.sure === v.id ? 'SURE?' : 'DELETE', 'pjdel' + (PJ.sure === v.id ? ' on' : ''))) + `</div>`;
 }
 function pjVersionsHtml(p) {   // the versions of the open project, on their own
-  return pjRow('', pjBtn('pj-ver', 'SAVE VERSION', 'on'))
+  return pjRow('', pjBtn('pj-ver', '+ SAVE VERSION', 'on'))
     + `<div class="lbl">Versions of ${pjEsc(p.name)}</div>`
     + (p.versions.map(pjVersionHtml).join('') || `<div class="hint">NONE YET</div>`);
 }
 function pjFilesHtml() {
   const backed = pjLastBackup() ? 'LAST BACKUP ' + pjWhen(pjLastBackup()) : 'NO BACKUP YET';
-  return `<div class="lbl">Files</div>` + pjRow('pj2', pjBtn('proj-import', 'OPEN FILE'), pjBtn(`pj-export:${PJ.cur.id}`, 'SAVE THIS ONE'))
-    + pjRow('pj2', pjBtn('bnc_open', 'BOUNCE WAV'), pjBtn('pj-backup', 'BACK UP ALL', pjBackupDue() ? 'on' : ''))
-    + `<small class="pjlast">${backed}</small>`;
+  const ico = d => `<svg class="gt-ico" viewBox="0 0 22 14" aria-hidden="true">${d}</svg>`;
+  const tile = (act, label, tag, d, on) => `<button class="btn sm ${on ? 'on' : ''}" data-act="${act}"><span class="gt-lbl">${ico(d)}<b>${label}</b></span>${tag ? `<small>${tag}</small>` : ''}</button>`;
+  return `<div class="lbl">Files &amp; Backup</div><div class="gdraw-grid">`
+    + tile('proj-import', 'OPEN FILE', 'JSON', '<path d="M2 4h6l2 2h10v6H2z"/>', false)
+    + tile(`pj-export:${PJ.cur.id}`, 'SAVE THIS', 'FILE', '<path d="M11 2v7M7.5 6.5L11 10l3.5-3.5M3 12h16"/>', false)
+    + tile('bnc_open', 'BOUNCE', 'WAV', '<path d="M2 7h3l2-4 3 8 3-6 2 2h5"/>', false)
+    + tile('pj-backup', 'BACK UP ALL', pjBackupDue() ? 'DUE' : 'ALL', '<rect x="3" y="2.5" width="16" height="4"/><rect x="3" y="8" width="16" height="4"/>', pjBackupDue())
+    + `</div><small class="pjlast">${backed}</small>`;
 }
 function pjDeletedHtml() {
   const gone = PJ.list.filter(q => q.deleted).sort((a, b) => b.deleted - a.deleted);

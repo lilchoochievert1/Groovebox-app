@@ -2,6 +2,12 @@
 
 All notable changes to **Groovebox** are documented here.
 
+## [v217] - 2026-12-23
+### Settings & Projects Sheet Polish
+- **SETTINGS home:** Upgraded to a compact 2-column `.gdraw-grid` hardware tile deck with dedicated vector icons (`setTileIcon`) and live value badges (`SCANLINE`, `PAIRED`, `STRONG`, `1/16`, `LIMIT`), paired with a `.bwact` `↶ UNDO / ↷ REDO` bar, an accent hero `PROJECTS` card showing track count / BPM / key, and a `.set-foot` version bar.
+- **PROJECTS sheet:** Upgraded the active project into a recessed `.pjhero` card with `OPEN NOW` badge and live track-color strip, modernized all buttons & project/version cards to flat hardware-bezel surfaces with danger-styled `DELETE` buttons (`.pjdel`), and upgraded the `Files & Backup` actions (`OPEN FILE`, `SAVE THIS`, `BOUNCE`, `BACK UP ALL`) to a 2×2 `.gdraw-grid` tile deck with vector icons.
+- Bumped `GB_VERSION` to `"v217"` and `sw.js` cache key to `'gb-v217'`.
+
 ## [v216] - 2026-12-23
 ### Preset Auto-Audition & Header Polish
 - Added an optional `PREVIEW` toggle (ON by default, persisted in `gb-pre-aud`) in the `PRESETS` sheet bar so tapping any preset while transport is stopped immediately auditions the sound without closing the drawer:
