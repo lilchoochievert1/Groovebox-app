@@ -2,6 +2,13 @@
 
 All notable changes to **Groovebox** are documented here.
 
+## [v221] - 2026-12-23
+### Live World Radio Sampler — Stream & CORS Fix
+- **Replaced curated streams** (`RAD_CURATED`) after SomaFM returned `403 Forbidden` on `GET` requests with 12 verified CORS-open HTTPS MP3 stations: **NTS 1**, **NTS 2**, **FIP Radio / Groove / Jazz / World / Electro / Hip-Hop**, **France Culture**, **Radio Paradise**, **UK Bass Radio**, and **Yojosuknam LoFi**.
+- **Decoupled listening from recording:** Live playback now uses a plain `Audio` element (works reliably across iOS Safari & non-CORS streams without Web Audio hijacking), while `● REC TO SAMPLER` captures live MP3 chunks directly via `fetch(..., { mode: 'cors' })` + `ReadableStream`, trims to the first MPEG sync frame, and decodes via `smpDecode`.
+- **Service Worker (`sw.js`) fix:** Bypassed SW interception for cross-origin non-font requests, audio destinations, and range requests so live radio streams connect directly.
+- Bumped `GB_VERSION` to `"v221"` and `sw.js` cache key to `'gb-v221'`.
+
 ## [v220] - 2026-12-23
 ### Live World Radio Sampler
 - **New `RADIO` tab in the Sample sheet (`BROWSE | RADIO | EDIT | PRESETS`)** for `Sampler`, `Looper`, and `Mangle` tracks:
