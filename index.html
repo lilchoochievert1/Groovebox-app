@@ -1228,6 +1228,7 @@ body { --ink3: var(--ink2); }
 .gdraw-grid .btn.on .gt-ico { stroke: #000; opacity: 1; }
 /* ---- v210: Sample Browser Clear 3-Level Hierarchy ---- */
 #sheet .bwtabs { margin-bottom: 8px; }
+#sheet .bwtabs.t3 { grid-template-columns: repeat(3, 1fr); }
 #sheet .bwact { display: grid !important; grid-template-columns: 1fr 1fr; gap: 6px; margin: 0 0 8px !important; padding: 0 !important; border: 0 !important; }
 #sheet .bwact .btn { height: 34px !important; min-height: 34px !important; font-size: 8.5px !important; letter-spacing: .06em; background: #121715 !important; border: 1px solid color-mix(in srgb, var(--ink) 42%, var(--line)) !important; color: #e2eae5 !important; border-bottom-style: solid !important; clip-path: none !important; background-image: none !important; box-shadow: none !important; }
 #sheet .bwact .btn.on { background: var(--rec, #d96b6b) !important; color: #000 !important; border-color: var(--rec, #d96b6b) !important; }
@@ -2959,14 +2960,20 @@ function envSliders(t, compact, hOverride, env) {
   const hh = compact ? (hOverride || 92) : 84, nm = (c, f) => compact ? c : f; return `<div class="sliders">${vslider(nm('A', 'Attack'), () => a.a, v => { a.a = v; }, { fmt: ms, def: .05, h: hh })}${vslider(nm('D', 'Decay'), () => a.d, v => { a.d = v; }, { fmt: ms, def: .4, h: hh })}${vslider(nm('S', 'Sustain'), () => a.s, v => { a.s = v; }, { def: .7, h: hh, fmt: v => compact ? String(Math.round(v * 100)) : Math.round(v * 100) + '%' })}${vslider(nm('R', 'Release'), () => a.r, v => { a.r = v; }, { fmt: ms, def: .2, h: hh })}</div>`;
 }
 function presetSel(t, E) {
-  let o;
-  if (E.drum) o = Array.from({ length: padCount(t) }, (_, i) => `<option value="${i}" ${i === S.pad ? 'selected' : ''}>${i + 1} ${smpEscK(padNm(t, i))}</option>`).join('');
-  else if (t.engine === 'plaits') return `<button class="btn sm grow presetsel ${S.pmodes ? 'on' : ''}" data-act="pmodes" aria-label="Show all modes">MODES</button>`;
-  else if (isFmAny(t)) { const L = fmList(), cur = fmPos(t), g = [...new Set(L.map(r => r[2]))]; o = g.map(gn => `<optgroup label="${gn}">${L.map((r, j) => [r, j]).filter(([r]) => r[2] === gn).map(([r, j]) => `<option value="${j}" ${cur === j ? 'selected' : ''}>${r[3]}</option>`).join('')}</optgroup>`).join(''); }
-  else if (E.pick) o = E.pick[1].map((n, i) => `<option value="${i}" ${selIdx(t, E.pick[0]) === i ? 'selected' : ''}>${n}</option>`).join('');
-  else return '';
-  const lbl = E.drum ? 'PADS' : E.pick ? E.pick[0].toUpperCase().replace(/ .*/, '') + (E.pick[0].endsWith('h') ? 'ES' : 'S') : 'LIST';
-  return `<select class="btn sm grow presetsel" data-preset aria-label="${lbl[0] + lbl.slice(1).toLowerCase()}"><option value="" selected hidden>${E.drum ? lbl : ((o.match(/ selected>([^<]*)</) || [])[1] || lbl).toUpperCase()}</option>${o.replace(/ selected/g, ' data-cur')}</select>`;
+  if (E.drum) {
+    const o = Array.from({ length: padCount(t) }, (_, i) => `<option value="${i}" ${i === S.pad ? 'selected' : ''}>${i + 1} ${smpEscK(padNm(t, i))}</option>`).join('');
+    return `<select class="btn sm grow presetsel" data-preset aria-label="Pads"><option value="" selected hidden>PADS</option>${o.replace(/ selected/g, ' data-cur')}</select>`;
+  }
+  if (t.engine === 'plaits') return `<button class="btn sm grow presetsel ${S.sheet && S.sheet.kind === 'pmodes' ? 'on' : ''}" data-act="pmodes" aria-label="Modes and presets">MODES \u25BE</button>`;
+  if (isFmAny(t)) {
+    const L = fmList(), cur = fmPos(t), nm = (t.preset || (L[cur] && L[cur][3]) || 'PATCHES').toUpperCase();
+    return `<button class="btn sm grow presetsel ${S.sheet && S.sheet.kind === 'srcpick' ? 'on' : ''}" data-act="srcpick" aria-label="FM presets">${smpEscK(nm)} \u25BE</button>`;
+  }
+  if (E.pick) {
+    const nm = (E.pick[1][selIdx(t, E.pick[0])] || E.pick[0]).toUpperCase();
+    return `<button class="btn sm grow presetsel ${S.sheet && S.sheet.kind === 'srcpick' ? 'on' : ''}" data-act="srcpick" aria-label="${E.pick[0]} and presets">${smpEscK(nm)} \u25BE</button>`;
+  }
+  return '';
 }
 const twoTools = () => !!S.dockOpen && S.order.length >= 2;
 function wtChipMix(v) {   // the A and B table buttons brighten and dim with MIX, so the louder table stands out
@@ -3014,8 +3021,8 @@ function synthPageSrc(t) {
     : isWt(t) ? 'PRESETS' : E.pick ? E.pick[0].toUpperCase() + ': ' + E.pick[1][selIdx(t, E.pick[0])].toUpperCase() : E.tag;
   const stepKey = t.engine === 'plaits' ? 'model' : 'pick';
   let h = `<div class="srchead2"><canvas class="scope" id="scope" data-act="scopemode" aria-label="Scope, tap to switch to spectrum"></canvas><div class="srcname">
-    <button class="engbtn" data-act="sheet:engine" aria-label="Presets and engine"><b>${big}</b>${sub ? `<span>${sub}  &gt;</span>` : ''}</button>
-    ${E.drum ? `<div class="rowline">${presetSel(t, E)}${t.engine === 'drums' ? `<button class="btn sm ${S.sheet && S.sheet.kind === 'kits' ? 'on' : ''}" data-act="kits" aria-label="Pick a kit">KITS</button>` : ''}</div>` : isWt(t) ? `<div class="rowline wtchips">${['A', 'B'].map(ab => `<button class="btn sm wtchip" data-act="wtpick:${ab}" aria-label="Pick table ${ab}"><i>${ab}</i><span>${WT_ALL[wtTab(t, ab)]}</span></button>`).join('')}</div>` : (t.engine === 'plaits' || E.pick) ? `<div class="rowline">${presetSel(t, E)}</div>` : ''}</div></div>`;
+    <button class="engbtn" data-act="sheet:engine" aria-label="Change engine"><b>${big}</b>${sub ? `<span>${sub}  &gt;</span>` : ''}</button>
+    ${E.drum ? `<div class="rowline">${presetSel(t, E)}${t.engine === 'drums' ? `<button class="btn sm ${S.sheet && S.sheet.kind === 'kits' ? 'on' : ''}" data-act="kits" aria-label="Kits and presets">KITS</button>` : `<button class="btn sm ${S.sheet && S.sheet.kind === 'srcpick' ? 'on' : ''}" data-act="srcpick" aria-label="Kits and presets">KITS</button>`}</div>` : isWt(t) ? `<div class="rowline wtchips">${['A', 'B'].map(ab => `<button class="btn sm wtchip" data-act="wtpick:${ab}" aria-label="Tables and presets"><i>${ab}</i><span>${WT_ALL[wtTab(t, ab)]}</span></button>`).join('')}</div>` : (t.engine === 'plaits' || E.pick) ? `<div class="rowline">${presetSel(t, E)}</div>` : ''}</div></div>`;
   if (t.engine === 'plaits' && S.pmodes) { h += plaitsModes(t); return h; }
   if (E.drum) {   // v167: the pad's own SWING beside its sound, so the hats can swing on their own
     const pk = padNm(t, S.pad) + ' Swing', sk = 'drums#' + S.pad + ':PSwing';
@@ -3954,20 +3961,21 @@ function sheetCrumb(sd) {
   const k = sd.kind;
   if (k === 'fx') return '<span>FX //</span><b>ADD EFFECT</b>';
   if (k === 'add') return '<span>TRACK //</span><b>ADD TRACK</b>';
-  if (k === 'engine') return `<span>TRK ${S.track + 1} //</span><b>${typeof PRE_UI !== 'undefined' && PRE_UI.tab === 'engine' ? 'ENGINE' : 'PRESETS'}</b>`;
+  if (k === 'engine') return `<span>TRK ${S.track + 1} //</span><b>ENGINE</b>`;
   if (k === 'scale') return '<span>PLAY //</span><b>SCALE &amp; KEY</b>';
   if (k === 'pat') return '<span>SEQ //</span><b>PATTERN</b>';
-  if (k === 'kits') return '<span>DRUMS //</span><b>KITS</b>';
+  if (k === 'kits') return `<span>DRUMS //</span><b>${typeof PRE_UI !== 'undefined' && PRE_UI.tab === 'presets' ? 'PRESETS' : 'KITS'}</b>`;
   if (k === 'bounce') return '<span>EXPORT //</span><b>BOUNCE WAV</b>';
   if (k === 'clipm') return `<span>TRK ${sd.i + 1} //</span><b>CLIP ${sd.s + 1}</b>`;
   if (k === 'scn') return `<span>SESS //</span><b>SCENE ${sd.s + 1}</b>`;
   if (k === 'trk') return `<span>SESS //</span><b>${trkTitle(sd.i).toUpperCase()}</b>`;
   if (k === 'out') return `<span>${trkTitle(sd.i).toUpperCase()} //</span><b>SEND TO</b>`;
-  if (k === 'wtpick') return '<span>WAVETABLE //</span><b>PICK TABLE</b>';
+  if (k === 'wtpick') return `<span>WAVETABLE //</span><b>${typeof PRE_UI !== 'undefined' && PRE_UI.tab === 'presets' ? 'PRESETS' : 'TABLES'}</b>`;
   if (k === 'wtwarp' || k === 'f4warp') return '<span>WARP //</span><b>MODE</b>';
   if (k === 'macro') return '<span>PERF //</span><b>MACRO</b>';
   if (k === 'cap') return '<span>REC //</span><b>CAPTURE</b>';
-  if (k === 'pmodes') return '<span>MACRO //</span><b>MODES</b>';
+  if (k === 'pmodes') return `<span>MACRO //</span><b>${typeof PRE_UI !== 'undefined' && PRE_UI.tab === 'presets' ? 'PRESETS' : 'MODES'}</b>`;
+  if (k === 'srcpick') { const E = ENGINES[tr().engine]; const pre = typeof PRE_UI !== 'undefined' && PRE_UI.tab === 'presets'; return `<span>${E.label.toUpperCase()} //</span><b>${pre ? 'PRESETS' : (E.pick ? E.pick[0].toUpperCase() + (E.pick[0].endsWith('h') ? 'ES' : 'S') : 'PRESETS')}</b>`; }
   if (k === 'smpdrop') return `<span>PICK //</span><b>${{ mode: 'SAMPLE MODE', bars: 'LOOP LENGTH', chop: 'AUTO CHOP' }[sd.pop] || 'OPTIONS'}</b>`;
   return '';
 }
@@ -4083,9 +4091,10 @@ function engineListSheet(sd) {
 }
 function pmodesSheet() {
   const t = tr(), ico = n => typeof gmTileIcon === 'function' ? gmTileIcon('MACRO', n) : '';
-  return [['green', 'GREEN · PITCHED VOICES', 8], ['orange', 'ORANGE · VARIANTS', 0], ['red', 'RED · NOISE & PERC', 16]].map(([g, l, o]) =>
+  const body = [['green', 'GREEN · PITCHED VOICES', 8], ['orange', 'ORANGE · VARIANTS', 0], ['red', 'RED · NOISE & PERC', 16]].map(([g, l, o]) =>
     `<div class="lbl" style="color:${PGC[g]}">${l}</div><div class="gdraw-grid">${PLAITS.slice(o, o + 8).map((n, i) => `<button class="btn sm ${t.model === o + i ? 'on' : ''}" style="--gc:${PGC[g]};border-left:3px solid ${PGC[g]} !important" data-act="pmode:${o + i}"><span class="gt-lbl">${ico(n)}<b>${n.toUpperCase()}</b></span>${t.model === o + i ? '<small>NOW</small>' : ''}</button>`).join('')}</div>`
   ).join('');
+  return typeof srcTabWrap === 'function' ? srcTabWrap('MODES', body) : body;
 }
 function keySheet(sd) {
   return `<div class="lbl" style="margin-top:0">Root</div><div class="chips">${NOTE.map((n, i) => `<button class="btn sm ${S.root === i ? 'on' : ''}" data-act="root:${i}">${n}</button>`).join('')}</div><div class="lbl">Scale</div><div class="chips">${Object.keys(SCALES).map(n => `<button class="btn sm ${S.scale === n ? 'on' : ''}" style="flex-basis:30%" data-act="scale:${n}">${n.toUpperCase()}</button>`).join('')}</div>`;
@@ -4178,7 +4187,8 @@ function patSheet(sd) {
   return patHtml(tr());
 }
 function kitsSheet(sd) {
-  return typeof kitsHtml === 'function' ? kitsHtml(tr()) : '';
+  const body = typeof kitsHtml === 'function' ? kitsHtml(tr()) : '';
+  return typeof srcTabWrap === 'function' ? srcTabWrap('KITS', body) : body;
 }
 const trkTitle = i => { const k = tracks[i], n = k ? k.name : ''; return 'Track ' + (i + 1) + (n && n.toUpperCase() !== 'TRACK ' + (i + 1) ? ' ' + n : ''); };
 function sendToSheet(sd) {
@@ -4191,7 +4201,8 @@ function capplySheet(sd) {
   return typeof clipApplyHtml === 'function' ? clipApplyHtml(sd) : '';
 }
 function wtpickSheet(sd) {
-  return wtPickHtml(sd);
+  const body = wtPickHtml(sd);
+  return typeof srcTabWrap === 'function' ? srcTabWrap('TABLES', body) : body;
 }
 function haplabSheet(sd) {
   return typeof haplabHtml === 'function' ? haplabHtml() : '';
@@ -4220,7 +4231,7 @@ function trackSheet(sd) {
 const SHEETS = {
   fx: fxListSheet,
   add: engineListSheet,
-  engine: sd => typeof soundSheet === 'function' ? soundSheet(sd) : engineListSheet(sd),
+  engine: engineListSheet,
   scale: keySheet,
   cap: capSheet,
   f4warp: f4warpSheet,
@@ -4242,6 +4253,7 @@ const SHEETS = {
   scn: sceneSheet,
   trk: trackSheet,
   pmodes: pmodesSheet,
+  srcpick: sd => typeof srcPickSheet === 'function' ? srcPickSheet(sd) : '',
   smpdrop: sd => typeof smpDropSheet === 'function' ? smpDropSheet(sd) : '',
 };
 function drawSheet() {
@@ -4727,7 +4739,7 @@ document.addEventListener('click', e => {
       if (typeof histPush === 'function') histPush(); S.sheet = null; renderSheet(); renderAll(); return;
     }
     case 'deltrack': { hapFeel('del'); const i = +x; if (tracks.length > 1) { const to = tracks.map((t, k) => k < i ? k : k > i ? k - 1 : undefined); tracks.splice(i, 1); retrack(to, true); } S.sheet = null; renderAll(); return; }
-    case 'sheet': if (x === 'close' && S.sheet && S.sheet.kind === 'cap' && typeof capFinish === 'function') { capFinish(false); return; } if (x === 'engine' && typeof PRE_UI !== 'undefined') { PRE_UI.tab = y || 'presets'; PRE_UI.scope = 'eng'; PRE_UI.q = ''; PRE_UI.saving = false; } S.sheet = x === 'close' ? null : { kind: x }; renderSheet(); return;
+    case 'sheet': if (x === 'close' && S.sheet && S.sheet.kind === 'cap' && typeof capFinish === 'function') { capFinish(false); return; } if ((x === 'sample' || x === 'breaks') && typeof PRE_UI !== 'undefined') { PRE_UI.tab = 'mode'; PRE_UI.scope = 'eng'; PRE_UI.q = ''; PRE_UI.saving = false; } S.sheet = x === 'close' ? null : { kind: x }; renderSheet(); return;
     case 'hap_reset': S.theme.hms = {}; S.theme.hwhen = 'press'; applyTheme(); renderSheet(); return;
     case 'hwhen': S.theme.hwhen = x; applyTheme(); renderSheet(); return;
     case 'hk_reset': S.theme.hk = {}; applyTheme(); renderSheet(); return;
@@ -4745,7 +4757,7 @@ document.addEventListener('click', e => {
       else if (x === 'model') { const g0 = Math.floor(t.model / 8) * 8; t.model = g0 + ((t.model - g0 + dir + 8) % 8); syncTrackColor(t); } else if (isFmAny(t)) { fmGo(t, fmPos(t) + dir); renderAll(); return; } else { const E = ENGINES[t.engine], n = E.pick[1].length; t.sel[t.engine + ':' + E.pick[0]] = (selIdx(t, E.pick[0]) + dir + n) % n; if (isWub(t)) wubDefaults(t); }
       renderHeader(); renderPage(''); return;
     }
-    case 'wtpick': S.sheet = { kind: 'wtpick' }; renderSheet(); return;
+    case 'wtpick': if (typeof PRE_UI !== 'undefined') { PRE_UI.tab = 'mode'; PRE_UI.scope = 'eng'; PRE_UI.q = ''; PRE_UI.saving = false; } S.sheet = { kind: 'wtpick' }; renderSheet(); return;
     case 'wtset': { t.sel['wavetable:Table ' + x] = +y; const sl = ['A', 'B'].map(ab => { const c = $('#wtcar' + ab); return c ? c.scrollLeft : 0; }); renderSheet(); ['A', 'B'].forEach((ab, k) => { const c = $('#wtcar' + ab); if (c) c.scrollLeft = sl[k]; }); renderHeader(); renderPage(''); return; }
     case 'wtwarp': t.sel['wavetable:Warp'] = +x; S.sheet = null; renderSheet(); renderPage(''); return;
     case 'f4warp': t.sel['fm4:' + ((S.sheet && S.sheet.which) || 'Warp')] = +x; S.sheet = null; renderSheet(); renderPage(''); return;
@@ -4835,7 +4847,7 @@ document.addEventListener('click', e => {
     case 'trkpre-load': S.track = +x; presetLoad(+y); S.preOpen = false; S.sheet = null; renderAll(); return;
     case 'preset-load': presetLoad(+x); return;
     case 'preset-del': presetSureDel(+x); return;
-    case 'pre-tab': PRE_UI.tab = x === 'engine' ? 'engine' : 'presets'; PRE_UI.saving = false; renderSheet(); return;
+    case 'pre-tab': PRE_UI.tab = x === 'presets' ? 'presets' : 'mode'; PRE_UI.saving = false; if (PRE_UI.tab === 'mode' && S.sheet && typeof srcSheetKindFor === 'function') S.sheet = { kind: srcSheetKindFor(tr()) }; renderSheet(); return;
     case 'pre-scope': PRE_UI.scope = x === 'all' ? 'all' : 'eng'; renderSheet(); return;
     case 'pre-keep': PRE_UI.keepFxMod = !PRE_UI.keepFxMod; renderSheet(); return;
     case 'pre-fav': PRE_UI.fav = !PRE_UI.fav; renderSheet(); return;
@@ -4845,6 +4857,8 @@ document.addEventListener('click', e => {
     case 'pre-savego': { const inp = $('#prename'); preSaveNow(inp ? inp.value : ''); return; }
     case 'pre-load-u': { const it = preUserItems()[+x]; if (it) preApply(it, true); return; }
     case 'pre-load-f': { const id = decodeURIComponent(x || ''), it = preAllFactory().find(p => p.id === id); if (it) preApply(it, true); return; }
+    case 'srcpick': { const preOnly = isFmAny(t) || t.engine === 'infekt'; if (typeof PRE_UI !== 'undefined') { PRE_UI.tab = preOnly ? 'presets' : 'mode'; PRE_UI.scope = 'eng'; PRE_UI.q = ''; PRE_UI.saving = false; } S.sheet = S.sheet && S.sheet.kind === 'srcpick' ? null : { kind: 'srcpick' }; renderSheet(); return; }
+    case 'srcpick-set': { const E = ENGINES[t.engine]; if (E && E.pick) { t.sel[t.engine + ':' + E.pick[0]] = +x; delete t.preset; delete t.presetId; if (isWub(t)) wubDefaults(t); renderAll(); if (S.sheet && S.sheet.kind === 'srcpick') renderSheet(); if (typeof histPush === 'function') histPush(); } return; }
     case 'dots': S.theme.dots = !S.theme.dots; applyTheme(); renderSheet(); return;
     case 'fold': S.fold = !S.fold; renderDock(); return;
     case 'view-oct': t.view += (+x) * 12; renderDock(); return;
@@ -4868,7 +4882,7 @@ document.addEventListener('click', e => {
     case 'lens': S.lens = S.lens === 'vel' ? 'chance' : S.lens === 'chance' ? 'note' : 'vel'; renderDock(); return;
     case 'lane-clear': { const clip = t.clips[curClipIdx(t)]; if (clip) { delete clip.auto[x]; if (clip.aoff) delete clip.aoff[x]; if (clip.arng) delete clip.arng[x]; } S.laneMenu = null; renderDock(); if (typeof histPush === 'function') histPush(); return; }
     case 'lane-menu': S.laneMenu = null; renderDock(); return;
-    case 'pmodes': S.sheet = S.sheet && S.sheet.kind === 'pmodes' ? null : { kind: 'pmodes' }; renderSheet(); return;
+    case 'pmodes': if (typeof PRE_UI !== 'undefined') { PRE_UI.tab = 'mode'; PRE_UI.scope = 'eng'; PRE_UI.q = ''; PRE_UI.saving = false; } S.sheet = S.sheet && S.sheet.kind === 'pmodes' ? null : { kind: 'pmodes' }; renderSheet(); return;
     case 'kbank': S.kbank = +x; S.pad = S.kbank * 8 + (S.pad % 8); renderAll(); return;
     case 'pmode': t.model = +x; if (S.sheet && S.sheet.kind === 'pmodes') S.sheet = null; syncTrackColor(t); renderAll(); if (typeof histPush === 'function') histPush(); return;
     case 'lane-nudge0': { const clip = t.clips[curClipIdx(t)]; if (clip && clip.aoff) delete clip.aoff[x]; S.laneMenu = null; renderDock(); if (typeof histPush === 'function') histPush(); return; }
@@ -6187,6 +6201,10 @@ function preApply(item, keepSheet) {
   }
   if (savedFxMod) Object.assign(t, savedFxMod);
   if (!keepSheet) S.sheet = null;
+  else if (S.sheet && ['wtpick', 'pmodes', 'kits', 'srcpick', 'sample', 'breaks'].includes(S.sheet.kind)) {
+    const nk = srcSheetKindFor(t);
+    if (S.sheet.kind !== nk) { S.sheet = { kind: nk }; PRE_UI.tab = 'presets'; if (nk === 'sample' || nk === 'breaks') bwUi(nk).tab = 'presets'; }
+  }
   renderAll(); if (keepSheet) renderSheet(); histPush();
 }
 function preSaveNow(customName) {
@@ -6248,16 +6266,10 @@ function preListHtml() {
       : 'NO PRESETS FOUND';
     h = `<div class="pre-empty">${hint}</div>`;
   }
-  const extra = (PRE_UI.scope !== 'all' && (t.engine === 'sampler' || t.engine === 'looper' || t.engine === 'mangle'))
-    ? `<div style="margin-top:8px"><button class="btn sm" style="width:100%" data-act="sheet:sample">OPEN SAMPLE LIBRARY &rsaquo;</button></div>`
-    : (PRE_UI.scope !== 'all' && t.engine === 'breaks')
-    ? `<div style="margin-top:8px"><button class="btn sm" style="width:100%" data-act="sheet:breaks">OPEN BREAKS LIBRARY &rsaquo;</button></div>` : '';
-  return `<div class="bwlw"><div class="bwlist" id="bwlist">${h}</div></div>${extra}`;
+  return `<div class="bwlw"><div class="bwlist" id="bwlist">${h}</div></div>`;
 }
-function soundSheet(sd) {
-  const t = tr(), E = ENGINES[t.engine], tab = PRE_UI.tab || 'presets';
-  const tabs = `<div class="bwtabs"><button class="btn sm ${tab === 'presets' ? 'on' : ''}" data-act="pre-tab:presets">PRESETS</button><button class="btn sm ${tab === 'engine' ? 'on' : ''}" data-act="pre-tab:engine">ENGINE</button></div>`;
-  if (tab === 'engine') return tabs + engineListSheet(sd);
+function prePanelHtml() {
+  const t = tr(), E = ENGINES[t.engine];
   const defName = t.preset || (t.name + ' ' + E.tag);
   const saveRow = PRE_UI.saving
     ? `<div class="pre-savebox"><input id="prename" type="text" value="${smpEscK(defName)}" placeholder="PRESET NAME" maxlength="32" autocomplete="off"><button class="btn sm on" data-act="pre-savego">SAVE</button><button class="btn sm" data-act="pre-savecancel">✕</button></div>`
@@ -6265,7 +6277,28 @@ function soundSheet(sd) {
   const engLbl = (isFmAny(t) ? 'FM' : E.label).toUpperCase();
   const bar = `<div class="pre-bar"><button class="btn sm ${PRE_UI.scope !== 'all' ? 'on' : ''}" data-act="pre-scope:eng">${smpEscK(engLbl)}</button><button class="btn sm ${PRE_UI.scope === 'all' ? 'on' : ''}" data-act="pre-scope:all">ALL</button><button class="btn sm pre-keep ${PRE_UI.keepFxMod ? 'on' : ''}" data-act="pre-keep" aria-label="Keep current FX and modulation when loading presets">KEEP FX+MOD</button></div>`;
   const find = `<div class="bwfind"><input class="bwq" id="preq" type="search" placeholder="${PRE_UI.fav ? 'SEARCH FAVOURITES' : 'SEARCH PRESETS'}" value="${smpEscK(PRE_UI.q)}" autocomplete="off" autocapitalize="off" aria-label="Search presets"><button class="btn sm bwfav ${PRE_UI.fav ? 'on' : ''}" data-act="pre-fav" aria-label="Favourites">&#9733;</button></div>`;
-  return tabs + bar + saveRow + find + `<div id="prebody">${preListHtml()}</div>`;
+  return bar + saveRow + find + `<div id="prebody">${preListHtml()}</div>`;
+}
+function srcTabWrap(modeLabel, modeHtml) {
+  const pre = PRE_UI.tab === 'presets';
+  const tabs = `<div class="bwtabs"><button class="btn sm ${!pre ? 'on' : ''}" data-act="pre-tab:mode">${smpEscK(modeLabel)}</button><button class="btn sm ${pre ? 'on' : ''}" data-act="pre-tab:presets">PRESETS</button></div>`;
+  return tabs + (pre ? prePanelHtml() : modeHtml);
+}
+function srcSheetKindFor(t) {
+  if (isWt(t)) return 'wtpick';
+  if (t.engine === 'plaits') return 'pmodes';
+  if (t.engine === 'drums') return 'kits';
+  if (t.engine === 'breaks') return 'breaks';
+  if (t.engine === 'sampler' || t.engine === 'looper' || t.engine === 'mangle') return 'sample';
+  return 'srcpick';
+}
+function srcPickSheet() {
+  const t = tr(), E = ENGINES[t.engine];
+  if (isFmAny(t) || t.engine === 'infekt' || !E || !E.pick) return prePanelHtml();
+  const cur = selIdx(t, E.pick[0]), ico = n => typeof gmTileIcon === 'function' ? gmTileIcon(E.label, n) : '';
+  const grid = `<div class="gdraw-grid">${E.pick[1].map((n, i) => `<button class="btn sm ${cur === i ? 'on' : ''}" data-act="srcpick-set:${i}"><span class="gt-lbl">${ico(n)}<b>${smpEscK(n.toUpperCase())}</b></span>${cur === i ? '<small>NOW</small>' : ''}</button>`).join('')}</div>`;
+  const lbl = E.pick[0].toUpperCase() + (E.pick[0].endsWith('h') ? 'ES' : 'S');
+  return srcTabWrap(lbl, grid);
 }
 /* ---- project files: a project you keep yourself, outside the browser ----
    Saved projects live in this browser's storage, which belongs to the page's address. Each offline file (groovebox-<commit>.html) is a
@@ -7831,7 +7864,7 @@ function bwBrowserHtml(cfg, ui) {
   const fav = ui.src === 'fav';
   return `<div class="bwfind"><input class="bwq" id="bwq" type="search" placeholder="${fav ? 'SEARCH FAVOURITES' : 'SEARCH SOUNDS'}" value="${smpEsc(ui.q)}" autocomplete="off" autocapitalize="off" aria-label="Search sounds"><button class="btn sm bwfav ${fav ? 'on' : ''}" data-act="smpbwsrc:${fav ? 'lib' : 'fav'}" aria-label="Favourites and recent">&#9733;</button></div><div id="bwbody">${bwBody(cfg, ui)}</div>`;
 }
-const bwTabs = (kind, ui) => `<div class="bwtabs"><button class="btn sm ${ui.tab === 'browse' ? 'on' : ''}" data-act="smpbwtab:browse">BROWSE</button><button class="btn sm ${ui.tab === 'edit' ? 'on' : ''}" data-act="smpbwtab:edit">EDIT</button></div>`;
+const bwTabs = (kind, ui) => `<div class="bwtabs t3"><button class="btn sm ${ui.tab === 'browse' ? 'on' : ''}" data-act="smpbwtab:browse">BROWSE</button><button class="btn sm ${ui.tab === 'edit' ? 'on' : ''}" data-act="smpbwtab:edit">EDIT</button><button class="btn sm ${ui.tab === 'presets' ? 'on' : ''}" data-act="smpbwtab:presets">PRESETS</button></div>`;
 function bwAct(act, x) {
   const ui = bwUi(bwKind());
   switch (act) {
@@ -7895,6 +7928,7 @@ const bwSetRow = (label, btns) => `<div class="bwrow"><span>${label}</span><div 
 function sampleSheetHtml() {
   const t = tr(), o = smpOf(t), meta = smpMeta(o.id), ui = bwUi('sample');
   const msg = SMP_MSG ? `<div class="hint" style="margin-top:4px;color:var(--rec)">${smpEsc(SMP_MSG)}</div>` : '';
+  if (ui.tab === 'presets') return bwTabs('sample', ui) + (typeof prePanelHtml === 'function' ? prePanelHtml() : '');
   if (ui.tab !== 'edit') {
     const mic = SMP_MIC ? `<button class="btn sm on" data-act="smpmic">■ STOP REC</button>` : `<button class="btn sm" data-act="smpmic">● MIC REC</button>`;
     return bwTabs('sample', ui) + `<div class="bwact"><button class="btn sm" data-act="smpfile">+ IMPORT FILE</button>${mic}<input type="file" id="smpfileinput" accept="audio/*" hidden></div>` + bwBrowserHtml(bwCfgSample(t, o), ui) + msg;
@@ -8352,6 +8386,7 @@ function brkSheetHtml() {
   const t = tr(), o = brkOf(t), slot = Math.min(S.brkSlot || 0, BRK_SLOTS - 1), lib = brkLibrary(), bars = S.brkBars || 2, ui = bwUi('breaks');
   const cur = o.slots[slot], credit = cur && lib.find(x => x.id === cur.id);
   const msg = SMP_MSG ? `<div class="hint" style="margin-top:4px;color:var(--rec)">${smpEsc(SMP_MSG)}</div>` : '';
+  if (ui.tab === 'presets') return bwTabs('breaks', ui) + (typeof prePanelHtml === 'function' ? prePanelHtml() : '');
   if (ui.tab !== 'edit') {
     const slots = o.slots.slice(0, BRK_SLOTS).map((sl, i) => `<button class="btn sm ${i === slot ? 'on' : ''} ${sl ? '' : 'nil'}" data-act="brkslot:${i}"><i>${i + 1}</i><span>${sl ? smpEsc(sl.name) : 'EMPTY'}</span></button>`).join('');
     return bwTabs('breaks', ui) + `<div class="bwslots">${slots}</div><div class="bwact"><button class="btn sm" data-act="brkfile">+ IMPORT...</button>${BRKU.list.length ? '<button class="btn sm" data-act="brkudel">REMOVE MINE</button>' : ''}${cur ? '<button class="btn sm bwclr" data-act="brkclear">CLEAR SLOT</button>' : ''}<input type="file" id="brkfileinput" accept="audio/*,.gbbreaks,application/octet-stream" hidden></div>`
@@ -11197,7 +11232,7 @@ function kitsHtml(t) {
 document.addEventListener('click', e => {
   const b = e.target.closest && e.target.closest('[data-act]'); if (!b || S.noClick) return;
   const [a, ...rest] = b.dataset.act.split(':'), x = rest.join(':'), t = tr();
-  if (a === 'kits') { e.stopImmediatePropagation(); S.sheet = S.sheet && S.sheet.kind === 'kits' ? null : { kind: 'kits' }; renderSheet(); }
+  if (a === 'kits') { e.stopImmediatePropagation(); if (typeof PRE_UI !== 'undefined') { PRE_UI.tab = 'mode'; PRE_UI.scope = 'eng'; PRE_UI.q = ''; PRE_UI.saving = false; } S.sheet = S.sheet && S.sheet.kind === 'kits' ? null : { kind: 'kits' }; renderSheet(); }
   else if (a === 'kituse') { e.stopImmediatePropagation(); if (x[0] === '@') { t.sel['drums:Kit'] = +x.slice(1); kitUse(t, null); } else kitUse(t, x); renderAll(); if (S.sheet && S.sheet.kind === 'kits') renderSheet(); }
   else if (a === 'kitfile') { e.stopImmediatePropagation(); kitPickFile(); }
   else if (a === 'kitdel') {
