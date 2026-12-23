@@ -13,6 +13,11 @@
 - **v210** — `.gdraw-grid` hardware tile visual language & Look Lab refinements
 
 ## Up Next
+- **Punch-In Performance FX (Perform page)** — PO-33 / SP-404 style 12–16 pad momentary & latched live FX grid (1/4–1/16 Stutter / Sophie-style Beat Repeat, HP/LP Sweep, Reverb Wash, Freeze, Crush, Drive, Dub Echo, Tape/Mute Drop)
+- **Live World Radio Sampler** — CORS-safe global radio tuner (Radio Browser + curated recordable streams) inside the Sample Browser with `RANDOM STATION` → `REC TO SAMPLER / LOOPER / MANGLE`
+- **Fast Offline DSP Stem Extractor** — In-browser Mid/Side + band/transient stem isolation (`BASS`, `VOCALS/MID`, `SIDES`, `DRUMS`) inside the Sample Editor
+- **FM & Metallic Percussion Expansion** — Monomachine / Sophie-inspired metallic FM drum presets, per-voice FM/ring-mod tone shaping & resonant ring delay
+- **Practice Mode (Piano & Rhythm Drills)** — Optional scrolling chord / note / rhythm trainer using Groovebox's built-in keys, pads, and synth engines
 - Sync with local `roadmap.md` once pushed/shared
 - Standalone `.gbpresets` preset pack export/import
 - Further modularization of `index.html` (CSS / presets / banks) if needed
