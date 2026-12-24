@@ -92,6 +92,12 @@ canvas.graph { height: 70px; } canvas.scope { height: 64px; } canvas.lanecv { he
 .wtt { flex: 0 0 104px; scroll-snap-align: center; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 4px; border: 1px solid var(--line); background: none; color: var(--ink2); }
 .wtt canvas { width: 96px; height: 59px; } .wtt b { font: 9px var(--px); color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 96px; } .wtt span { font: 8px var(--px); color: var(--ink3); }
 .wtt.on { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); } .wtgrp { margin: 0 0 6px; }
+.wt-bar { flex-wrap: nowrap; }
+.wt-bar .wt-osc { flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 5px; justify-content: flex-start; overflow: hidden; }
+.wt-bar .wt-osc i { font-style: normal; opacity: .7; flex: 0 0 auto; }
+.wt-bar .wt-osc span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wt-bar .wt-step { flex: 0 0 32px; width: 32px; padding: 0 !important; text-align: center; }
+.wt-mini { flex: 0 0 auto; width: 52px; height: 26px; margin-right: 8px; opacity: .95; }
 #catrain { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 9999; touch-action: none; } #catpeek { position: fixed; bottom: calc(6px + env(safe-area-inset-bottom)); z-index: 9998; pointer-events: none; image-rendering: pixelated; }
 .hdr .cathead { grid-column: 2; grid-row: 1; justify-self: end; width: 22px; height: 22px; image-rendering: pixelated; }
 .knobs { display: grid; grid-template-columns: repeat(4, 1fr); justify-items: center; padding-top: 12px; row-gap: 2px; }
@@ -1627,7 +1633,18 @@ const splitVal = txt => { const m = /^([-+]?[\d.]+)\s*(.*)$/.exec(String(txt)); 
 const WT_AKWF = ['BLEND', 'PERFECT', 'SAW BRIGHT', 'SQUARE', 'E.ORGAN', 'E.PIANO', 'CLAVINET', 'CELLO', 'VOICE', 'FM SYNTH', 'CHIP', 'VGAME', 'DISTORTED', 'HAND DRAWN', 'GRANULAR', 'OVERTONE', 'SYMMETRIC', 'FLUTE', 'VIOLIN', 'SIN HARM'];
 const WT_PROC = ['SAW-SQUARE', 'PULSE WIDTH', 'SINE-SAW', 'VOWELS', 'COMB', 'BELLS', 'SWEEP', 'DRAWBARS'];
 const WT_USER = ['MY SINE-SAW', 'MY SINE-SQR', 'MY ODD-EVEN', 'MY HARM BUILD', 'MY TILT', 'MY COMB', 'MY PWM', 'MY FM SWEEP', 'MY FORMANT', 'MY VOWELS', 'MY SAW COMB', 'MY RND MORPH'];
-const WT_ALL = WT_PROC.concat(WT_AKWF, WT_USER);   // the engine's 40 tables: 8 built, 20 AKWF, 12 from the project's own wavetool
+const WT_EXTRA = ['BASIC SHAPES', 'MODULAR18', 'FFT ADD 2NDS', 'FM FREAK', 'HARM MORPH', '4088'];
+const WT_ALL = WT_PROC.concat(WT_AKWF, WT_USER, WT_EXTRA);   // 46 tables: 8 built, 20 AKWF, 12 drawn, 6 procedural additions
+const WT_WASM_N = WT_PROC.length + WT_AKWF.length + WT_USER.length;   // 40 tables compiled into WASM
+const WT_FOLDERS = ['ANALOG', 'DIGITAL', 'KEYS', 'STRINGS', 'VOX'];
+const WT_CAT = [
+  'ANALOG', 'ANALOG', 'ANALOG', 'VOX', 'DIGITAL', 'KEYS', 'DIGITAL', 'KEYS',
+  'VOX', 'VOX', 'ANALOG', 'ANALOG', 'KEYS', 'KEYS', 'KEYS', 'STRINGS', 'VOX', 'DIGITAL', 'DIGITAL', 'DIGITAL', 'ANALOG', 'VOX', 'VOX', 'DIGITAL', 'VOX', 'STRINGS', 'STRINGS', 'DIGITAL',
+  'ANALOG', 'ANALOG', 'DIGITAL', 'DIGITAL', 'DIGITAL', 'DIGITAL', 'ANALOG', 'DIGITAL', 'VOX', 'VOX', 'DIGITAL', 'VOX',
+  'ANALOG', 'ANALOG', 'DIGITAL', 'DIGITAL', 'DIGITAL', 'ANALOG',
+];
+const wtFolderOf = i => WT_CAT[i] || 'DIGITAL';
+const wtSrcOf = i => i < 8 ? 'BUILT' : i < 8 + WT_AKWF.length ? 'AKWF' : i < WT_WASM_N ? 'DRAWN' : 'SYNTH';
 /* Wub's types, in menu order. id is the engine's type; k is each type's sweet spot, which picking the type sets. Timbre and Color are each type's two tone knobs. */
 const WUB_TYPES = [
   { name: 'Growl', id: 1, k: { Timbre: .6, Color: .4, Cutoff: .55, Reso: .3, Drive: .45 } },
@@ -3074,30 +3091,84 @@ function wtChipMix(v) {   // the A and B table buttons brighten and dim with MIX
 }
 // how many knobs the source page shows, for the engines where open tools change it (0: all of them, always)
 const srcCount = t => isWt(t) || isFmAny(t) ? (twoTools() ? 8 : 12) : t.engine === 'mangle' ? (twoTools() ? 4 : 8) : 0;
-/* the table picker: a carousel of every table, drawn as its frames stacked back to front. Tap one to hear it (the sheet stays open), A/B switch which oscillator you are picking for */
-const WT_GROUPS = () => [['BUILT', 0], ['ADVENTURE KID', 8], ['DRAWN', 8 + WT_AKWF.length]];
-const wtOrder = () => { const a = 8 + WT_AKWF.length; return [...Array(WT_AKWF.length).keys()].map(i => i + 8).concat([...Array(8).keys()], [...Array(WT_ALL.length - a).keys()].map(i => i + a)); };   // the carousel starts with Adventure Kid, then the built tables, then the drawn ones
+/* the wavetable browser: integrated with the folder / search / favourites pattern so you can scan all tables fast */
+const WT_FAV_KEY = 'gb-wt-favs';
+const WT_UI = { ab: 'A', cat: '', q: '', fav: false };
+function wtFavs() { return typeof lsGet === 'function' ? lsGet(WT_FAV_KEY, []) : []; }
+function wtStar(idx) {
+  const id = +idx, f = wtFavs(), k = f.indexOf(id);
+  if (k >= 0) f.splice(k, 1); else f.push(id);
+  if (typeof lsSet === 'function') lsSet(WT_FAV_KEY, f);
+  const b = document.getElementById('wtbody');
+  if (b) { b.innerHTML = wtListHtml(); wtPickPaint(false); } else renderSheet();
+}
+function wtFiltered() {
+  const q = (WT_UI.q || '').trim().toLowerCase(), cat = WT_UI.cat || '', favs = WT_UI.fav ? new Set(wtFavs()) : null;
+  const out = [];
+  for (let i = 0; i < WT_ALL.length; i++) {
+    const folder = wtFolderOf(i);
+    if (cat && folder !== cat) continue;
+    if (favs && !favs.has(i)) continue;
+    if (q) {
+      const hay = (WT_ALL[i] + ' ' + folder + ' ' + wtSrcOf(i)).toLowerCase();
+      if (!hay.includes(q)) continue;
+    }
+    out.push(i);
+  }
+  return out;
+}
+function wtAudition(t) {
+  if (!S.playing && typeof gbNote === 'function') {
+    if (typeof gbSync === 'function') gbSync();
+    gbNote(t, 48, 0.32, 0.85);
+  }
+}
+function wtListHtml() {
+  const t = tr(), ab = WT_UI.ab === 'B' ? 'B' : 'A', other = ab === 'A' ? 'B' : 'A';
+  const cur = wtTab(t, ab), curOther = wtTab(t, other), favs = new Set(wtFavs()), list = wtFiltered();
+  if (!list.length) {
+    const hint = WT_UI.fav ? 'TAP ★ ON ANY WAVETABLE TO PIN IT HERE'
+      : WT_UI.cat ? 'NO WAVETABLES IN "' + smpEscK(WT_UI.cat) + '"'
+      : WT_UI.q ? 'NO WAVETABLES MATCH "' + smpEscK(WT_UI.q.toUpperCase()) + '"'
+      : 'NO WAVETABLES FOUND';
+    return `<div class="bwlw"><div class="bwlist" id="wtlist"><div class="pre-empty">${hint}</div></div></div>`;
+  }
+  const rows = list.map(i => {
+    const on = i === cur, star = favs.has(i);
+    const sub = wtFolderOf(i) + ' · ' + wtSrcOf(i) + (i === curOther ? ' · OSC ' + other : '');
+    return `<div class="bwr ${on ? 'on' : ''}" data-wti="${i}"><canvas class="wt-mini" width="76" height="36" data-i="${i}"></canvas><button class="bwn" data-act="wtset:${ab}:${i}"><span>${smpEscK(WT_ALL[i])}</span><small>${smpEscK(sub)}</small></button><button class="bws ${star ? 'on' : ''}" data-act="wt-star:${i}" aria-label="${star ? 'Remove from favourites' : 'Add to favourites'}">${star ? '★' : '☆'}</button></div>`;
+  }).join('');
+  return `<div class="bwlw"><div class="bwlist" id="wtlist"><div class="bwsh">OSC ${ab} WAVETABLES (${list.length})</div>${rows}</div></div>`;
+}
 function wtPickHtml(sd) {
-  const t = tr(), grp = i => WT_GROUPS().filter(g => g[1] <= i).pop()[0];
-  const car = ab => { const cur = wtTab(t, ab); return `<div class="lbl wtcl">TABLE ${ab}<span>${WT_ALL[cur]}</span></div><div class="wtcar" id="wtcar${ab}">${wtOrder().map(i => `<button class="wtt ${i === cur ? 'on' : ''}" data-act="wtset:${ab}:${i}" data-i="${i}"><canvas width="104" height="64"></canvas><b>${WT_ALL[i]}</b><span>${grp(i)}</span></button>`).join('')}</div>`; };
-  return car('A') + car('B') ;
+  const t = tr(), ab = WT_UI.ab === 'B' ? 'B' : 'A';
+  const bar = `<div class="pre-bar wt-bar">${['A', 'B'].map(k => `<button class="btn sm wt-osc ${ab === k ? 'on' : ''}" data-act="wt-ab:${k}"><i>${k}</i><span>${smpEscK(WT_ALL[wtTab(t, k)])}</span></button>`).join('')}<button class="btn sm wt-step" data-act="wtstep:-1" aria-label="Previous wavetable">&#9664;</button><button class="btn sm wt-step" data-act="wtstep:1" aria-label="Next wavetable">&#9654;</button></div>`;
+  const find = `<div class="bwfind"><input class="bwq" id="wtq" type="search" placeholder="${WT_UI.fav ? 'SEARCH FAVOURITES' : 'SEARCH WAVETABLES'}" value="${smpEscK(WT_UI.q)}" autocomplete="off" autocapitalize="off" aria-label="Search wavetables"><button class="btn sm bwfav ${WT_UI.fav ? 'on' : ''}" data-act="wt-fav" aria-label="Favourites">&#9733;</button></div>`;
+  const curCat = WT_UI.cat || '';
+  const tags = `<div class="pre-tags"><button class="btn sm ${!curCat ? 'on' : ''}" data-act="wt-cat:">ALL</button>${WT_FOLDERS.map(f => `<button class="btn sm ${curCat === f ? 'on' : ''}" data-act="wt-cat:${encodeURIComponent(f)}">${smpEscK(f)}</button>`).join('')}</div>`;
+  return bar + find + tags + `<div id="wtbody">${wtListHtml()}</div>`;
 }
 function wtPickPaint(scroll) {
   let miss = false;
-  ['A', 'B'].forEach(ab => {
-    const car = $('#wtcar' + ab); if (!car) return;
-    car.querySelectorAll('.wtt').forEach(b => {
-      const c = b.querySelector('canvas'), g = c.getContext('2d'), bank = +b.dataset.i, W = c.width, H = c.height, N = 6; g.clearRect(0, 0, W, H); g.strokeStyle = SK.ink;
-      for (let r = N - 1; r >= 0; r--) {   // back rows up and to the right, front row bold
-        const fr = wtFrame(bank, r / (N - 1)); if (!fr) { miss = true; continue; }
-        const ox = r * 4, oy = H - 14 - r * 6, w = W - 6 - (N - 1) * 4; g.globalAlpha = r === 0 ? 1 : .22 + .08 * (N - r); g.lineWidth = r === 0 ? 2 : 1; g.beginPath();
-        for (let k = 0; k <= 64; k++) { const y = oy - fr[k % 64] * 11; k ? g.lineTo(3 + ox + k / 64 * w, y) : g.moveTo(3 + ox, y); } g.stroke();
-      }
-      g.globalAlpha = 1;
-    });
-    if (scroll) { const on = car.querySelector('.wtt.on'); if (on) car.scrollLeft = on.offsetLeft - (car.clientWidth - on.offsetWidth) / 2; }
+  const list = document.getElementById('wtlist'); if (!list) return;
+  list.querySelectorAll('canvas.wt-mini').forEach(c => {
+    const g = c.getContext('2d'), bank = +c.dataset.i, W = c.width, H = c.height, N = 4;
+    if (!g) return;
+    g.clearRect(0, 0, W, H); g.strokeStyle = SK.ink;
+    for (let r = N - 1; r >= 0; r--) {
+      const fr = wtFrame(bank, r / (N - 1)); if (!fr) { miss = true; continue; }
+      const ox = r * 3, oy = H - 9 - r * 4, w = W - 6 - (N - 1) * 3;
+      g.globalAlpha = r === 0 ? 1 : .24 + .1 * (N - r); g.lineWidth = r === 0 ? 1.8 : 1; g.beginPath();
+      for (let k = 0; k <= 64; k++) { const y = oy - fr[k % 64] * 7.5; k ? g.lineTo(3 + ox + k / 64 * w, y) : g.moveTo(3 + ox, y); }
+      g.stroke();
+    }
+    g.globalAlpha = 1;
   });
-  if (miss) setTimeout(() => { if (S.sheet && S.sheet.kind === 'wtpick') wtPickPaint(false); }, 400);   // the frames load a moment after the page
+  if (scroll) {
+    const on = list.querySelector('.bwr.on');
+    if (on) list.scrollTop = Math.max(0, on.offsetTop - (list.clientHeight - on.offsetHeight) / 2);
+  }
+  if (miss) setTimeout(() => { if (S.sheet && S.sheet.kind === 'wtpick') wtPickPaint(false); }, 400);
 }
 function pageSrc(t) {
   if (HAS.chop && isBrk(t)) return chopPageSrc(t);   // Breaks: CHOP
@@ -4892,8 +4963,26 @@ document.addEventListener('click', e => {
       else if (x === 'model') { const g0 = Math.floor(t.model / 8) * 8; t.model = g0 + ((t.model - g0 + dir + 8) % 8); syncTrackColor(t); } else if (isFmAny(t)) { fmGo(t, fmPos(t) + dir); renderAll(); return; } else { const E = ENGINES[t.engine], n = E.pick[1].length; t.sel[t.engine + ':' + E.pick[0]] = (selIdx(t, E.pick[0]) + dir + n) % n; if (isWub(t)) wubDefaults(t); }
       renderHeader(); renderPage(''); return;
     }
-    case 'wtpick': if (typeof PRE_UI !== 'undefined') { PRE_UI.tab = 'mode'; PRE_UI.scope = 'eng'; PRE_UI.q = ''; PRE_UI.saving = false; } S.sheet = { kind: 'wtpick' }; renderSheet(); return;
-    case 'wtset': { t.sel['wavetable:Table ' + x] = +y; const sl = ['A', 'B'].map(ab => { const c = $('#wtcar' + ab); return c ? c.scrollLeft : 0; }); renderSheet(); ['A', 'B'].forEach((ab, k) => { const c = $('#wtcar' + ab); if (c) c.scrollLeft = sl[k]; }); renderHeader(); renderPage(''); return; }
+    case 'wtpick': if (typeof PRE_UI !== 'undefined') { PRE_UI.tab = 'mode'; PRE_UI.scope = 'eng'; PRE_UI.q = ''; PRE_UI.saving = false; } WT_UI.ab = x === 'B' ? 'B' : 'A'; S.sheet = { kind: 'wtpick' }; renderSheet(); return;
+    case 'wt-ab': WT_UI.ab = x === 'B' ? 'B' : 'A'; renderSheet(); return;
+    case 'wt-cat': { const tg = decodeURIComponent(x || ''); WT_UI.cat = WT_UI.cat === tg ? '' : tg; renderSheet(); return; }
+    case 'wt-fav': WT_UI.fav = !WT_UI.fav; renderSheet(); return;
+    case 'wt-star': wtStar(+x); return;
+    case 'wtstep': {
+      const ab = WT_UI.ab === 'B' ? 'B' : 'A', list = wtFiltered();
+      if (!list.length) return;
+      const cur = wtTab(t, ab), idx = list.indexOf(cur), dir = +x >= 0 ? 1 : -1;
+      const next = idx < 0 ? (dir > 0 ? list[0] : list[list.length - 1]) : list[(idx + dir + list.length) % list.length];
+      t.sel['wavetable:Table ' + ab] = next;
+      renderSheet(); renderHeader(); renderPage(''); wtAudition(t); return;
+    }
+    case 'wtset': {
+      t.sel['wavetable:Table ' + x] = +y;
+      const list = document.getElementById('wtlist'), st = list ? list.scrollTop : 0;
+      renderSheet();
+      const list2 = document.getElementById('wtlist'); if (list2) list2.scrollTop = st;
+      renderHeader(); renderPage(''); wtAudition(t); return;
+    }
     case 'wtwarp': t.sel['wavetable:Warp'] = +x; S.sheet = null; renderSheet(); renderPage(''); return;
     case 'f4warp': t.sel['fm4:' + ((S.sheet && S.sheet.which) || 'Warp')] = +x; S.sheet = null; renderSheet(); renderPage(''); return;
     case 'scopemode': S.scopeMode = S.scopeMode === 'scope' ? 'spectrum' : 'scope'; renderPage(''); return;
@@ -5377,7 +5466,7 @@ requestAnimationFrame(frame);
 </script>
 <script src="gb-wasm.js"></script>
 <script>
-const GB_VERSION = "v224";
+const GB_VERSION = "v225";
 /* ============================ real sound: Plaits + drum kit compiled to WebAssembly ============================
    The same C++ as the Android app's engine (Mutable Instruments Plaits, MIT) runs here in an AudioWorklet.
    Keys, the sequencer, and every knob on the screen drive it. The old oscillator blip stays as a fallback. */
@@ -5489,13 +5578,246 @@ function gbKpMk(sr) {
   };
   return K;
 }
+/* Procedural wavetables (indices 40..45) + dual-wavetable audio-thread synth (engine 8 via gb_ext_buf).
+   Runs only when a Wavetable track selects one of the 6 procedural tables on Osc A or B; existing 0..39 WASM tables run natively. */
+function gbSwtTables() {
+  const F = 64, N = 256, TP = 2 * Math.PI;
+  const norm = a => {
+    let m = 0; for (let i = 0; i < N; i++) m += a[i]; m /= N;
+    let pk = 1e-6; for (let i = 0; i < N; i++) { a[i] -= m; const v = a[i] < 0 ? -a[i] : a[i]; if (v > pk) pk = v; }
+    for (let i = 0; i < N; i++) a[i] /= pk;
+    return a;
+  };
+  const mk = fn => {
+    const out = [];
+    for (let f = 0; f < F; f++) {
+      const a = new Float32Array(N), t = f / (F - 1);
+      fn(a, t, f);
+      out.push(norm(a));
+    }
+    return out;
+  };
+  // 0: BASIC SHAPES (Sine -> Triangle -> Saw -> Square -> Narrow Pulse)
+  const basic = mk((a, t) => {
+    const seg = t * 4, k = Math.min(3, Math.floor(seg)), u = seg - k;
+    for (let i = 0; i < N; i++) {
+      const ph = (i / N) * TP;
+      let s0 = 0, s1 = 0, s2 = 0, s3 = 0, s4 = 0;
+      s0 = Math.sin(ph);
+      for (let h = 1; h <= 23; h += 2) { const sg = ((h - 1) >> 1) & 1 ? -1 : 1; s1 += (sg / (h * h)) * Math.sin(h * ph); }
+      for (let h = 1; h <= 28; h++) { const w = Math.cos((h - 1) / 28 * Math.PI * .5); s2 += (w / h) * Math.sin(h * ph); }
+      for (let h = 1; h <= 27; h += 2) { const w = Math.cos((h - 1) / 27 * Math.PI * .5); s3 += (w / h) * Math.sin(h * ph); }
+      for (let h = 1; h <= 28; h++) { const w = Math.cos((h - 1) / 28 * Math.PI * .5); s4 += (w * Math.sin(Math.PI * h * 0.14) / h) * Math.cos(h * ph); }
+      const shapes = [s0, s1 * 1.23, s2 * 0.64, s3 * 1.15, s4 * 1.45];
+      a[i] = shapes[k] * (1 - u) + shapes[k + 1] * u;
+    }
+  });
+  // 1: MODULAR18 (West-Coast wavefolded analog saw/tri + resonant modular teeth)
+  const mod18 = mk((a, t) => {
+    const drv = 1.0 + t * 4.4, asym = 0.18 + t * 0.45, ring = t * 0.65;
+    for (let i = 0; i < N; i++) {
+      const ph = (i / N) * TP;
+      let base = Math.sin(ph) * (1 - 0.35 * t) + 0.45 * Math.sin(2 * ph + 0.3) + 0.25 * Math.sin(3 * ph - 0.4);
+      for (let h = 4; h <= 14; h++) base += ((h & 1 ? 0.5 : 0.28) / h) * Math.sin(h * ph + t * h * 0.25);
+      const folded = Math.sin(base * drv + asym * Math.sin(2 * ph) + ring * Math.sin(5 * ph - t * 2.4));
+      const teeth = Math.sin(ph) * (0.45 + 0.55 * Math.cos(3 * ph + t * 4.2));
+      a[i] = folded * 0.78 + teeth * 0.28 * (0.3 + 0.7 * t);
+    }
+  });
+  // 2: FFT ADD 2NDS (Additive octave / 2nd-harmonic spectral buildup)
+  const fft2 = mk((a, t) => {
+    const octs = [1, 2, 4, 8, 16, 32], pairs = [3, 6, 12, 24];
+    for (let i = 0; i < N; i++) {
+      const ph = (i / N) * TP;
+      let y = Math.sin(ph);
+      for (let j = 1; j < octs.length; j++) {
+        const h = octs[j], on = Math.max(0, Math.min(1, t * 5.2 - (j - 1) * 0.85));
+        y += (on / Math.pow(h, 0.42)) * Math.sin(h * ph + j * 0.2 * t);
+      }
+      for (let j = 0; j < pairs.length; j++) {
+        const h = pairs[j], on = Math.max(0, Math.min(1, t * 4.6 - j * 0.9 - 0.35));
+        y += (on * 0.55 / Math.pow(h, 0.5)) * Math.sin(h * ph);
+      }
+      a[i] = y;
+    }
+  });
+  // 3: FM FREAK (Multi-ratio FM modulation sweep with feedback grit)
+  const fmf = mk((a, t) => {
+    const idx1 = 0.25 + t * 5.2, idx2 = t * t * 2.6, fb = 0.15 + t * 0.75;
+    const r1 = t < 0.33 ? 2 : t < 0.66 ? 3 : 5;
+    const r2 = t < 0.5 ? 4 : 7;
+    for (let i = 0; i < N; i++) {
+      const ph = (i / N) * TP;
+      const m1 = Math.sin(r1 * ph + fb * Math.sin(r1 * ph));
+      const m2 = Math.sin(r2 * ph + 0.4 * Math.sin(2 * ph));
+      a[i] = Math.sin(ph + idx1 * m1 + idx2 * m2);
+    }
+  });
+  // 4: HARM MORPH (Smooth traversal across the harmonic series)
+  const hmorph = mk((a, t) => {
+    const center = 1 + t * 18, bw = 1.6 + t * 2.8, fund = 1 / (1 + t * 2.2);
+    for (let i = 0; i < N; i++) {
+      const ph = (i / N) * TP;
+      let y = fund * Math.sin(ph);
+      for (let h = 2; h <= 28; h++) {
+        const d = (h - center) / bw;
+        const env = Math.exp(-0.5 * d * d) * (0.65 + 0.35 * Math.cos(h * (0.35 + t * 1.3)));
+        y += (env / Math.pow(h, 0.28)) * Math.sin(h * ph);
+      }
+      a[i] = y;
+    }
+  });
+  // 5: 4088 (Warm asymmetric CEM/analog hybrid saw-pulse morph with resonant saturation)
+  const w4088 = mk((a, t) => {
+    const sat = 1.15 + t * 2.5, bias = 0.16 * t;
+    for (let i = 0; i < N; i++) {
+      const ph = (i / N) * TP;
+      let x = Math.sin(ph) + 0.58 * Math.sin(2 * ph + 0.32 + t * 0.4);
+      for (let h = 3; h <= 22; h++) {
+        const notch = Math.cos(h * (0.2 + t * 0.68));
+        const res = Math.exp(-Math.pow((h - (3 + t * 9)) / 3.2, 2)) * 0.48;
+        x += ((notch * 0.72 + res) / Math.pow(h, 0.82)) * Math.sin(h * ph + 0.12 * h * t);
+      }
+      a[i] = Math.tanh(sat * x + bias) - Math.tanh(bias);
+    }
+  });
+  return [basic, mod18, fft2, fmf, hmorph, w4088];
+}
+function gbSwtMk(sr) {
+  const TABLES = gbSwtTables(), F = 64, N = 256, WASM_N = 40;
+  const S = { on: {}, par: {}, envCfg: {}, v: [], idle: {}, lfo: 0, wc: {} };
+  const defPar = () => [40, 0, 45, 0, 0.5, 0.5, 0.5, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0.6, 0.45, 0, 0.5];
+  const getWasm = (x, bank) => {
+    if (S.wc[bank]) return S.wc[bank];
+    if (!x || !x.gb_wt_frame) return null;
+    const arr = [];
+    for (let f = 0; f < 32; f++) {
+      const ptr = x.gb_wt_frame(bank, f / 31, 64);
+      arr.push(new Float32Array(x.memory.buffer, ptr, 64).slice());
+    }
+    S.wc[bank] = arr;
+    return arr;
+  };
+  const readTab = (x, bank, pos, ph) => {
+    const p = pos < 0 ? 0 : pos > 1 ? 1 : pos;
+    let phi = ph - Math.floor(ph);
+    if (bank >= WASM_N) {
+      const tab = TABLES[bank - WASM_N] || TABLES[0];
+      const fp = p * (F - 1), f0 = fp | 0, f1 = f0 < F - 1 ? f0 + 1 : F - 1, ff = fp - f0;
+      const sp = phi * N, s0 = sp | 0, s1 = (s0 + 1) & (N - 1), sf = sp - s0;
+      const a0 = tab[f0], a1 = tab[f1];
+      const v0 = a0[s0] + (a0[s1] - a0[s0]) * sf;
+      const v1 = a1[s0] + (a1[s1] - a1[s0]) * sf;
+      return v0 + (v1 - v0) * ff;
+    }
+    const tab = getWasm(x, bank);
+    if (!tab) return Math.sin(phi * 2 * Math.PI);
+    const fp = p * 31, f0 = fp | 0, f1 = f0 < 31 ? f0 + 1 : 31, ff = fp - f0;
+    const sp = phi * 64, s0 = sp | 0, s1 = (s0 + 1) & 63, sf = sp - s0;
+    const a0 = tab[f0], a1 = tab[f1];
+    const v0 = a0[s0] + (a0[s1] - a0[s0]) * sf;
+    const v1 = a1[s0] + (a1[s1] - a1[s0]) * sf;
+    return v0 + (v1 - v0) * ff;
+  };
+  const envSec = (v, minS, maxS) => minS * Math.pow(maxS / minS, Math.max(0, Math.min(1, v)));
+  S.setOn = function (t, on, x) {
+    S.on[t] = on ? 1 : 0;
+    if (!on) { S.v = S.v.filter(q => q.t !== t); S.idle[t] = 0; if (x) x.gb_ext_on(t, 0); }
+  };
+  S.set = function (t, id, v) { (S.par[t] || (S.par[t] = defPar()))[id] = v; };
+  S.env = function (t, a, d, s, r, c) { S.envCfg[t] = { a, d, s, r, c }; };
+  S.note = function (t, n, vel, g) {
+    if (!S.on[t]) return;
+    S.idle[t] = 0;
+    const same = S.v.filter(q => q.t === t);
+    if (same.length >= 6) {
+      const idx = S.v.indexOf(same[0]);
+      if (idx >= 0) S.v.splice(idx, 1);
+    }
+    const freq = 440 * Math.pow(2, (n - 69) / 12);
+    S.v.push({
+      t, n, freq, vel: Math.max(0.05, vel || 0.9), left: g > 0 ? g : 0,
+      phA: [0, 0.33, 0.67], phB: [0, 0.27, 0.71], phSub: 0,
+      st: 0, env: 0, menv: 1, mhold: 0, drift: (Math.random() - 0.5) * 2
+    });
+  };
+  S.off = function (t, n) {
+    for (let i = 0; i < S.v.length; i++) {
+      const q = S.v[i];
+      if (q.t === t && q.n === n && q.st < 3) q.st = 3;
+    }
+  };
+  S.run = function (x) {
+    S.lfo += 128 / sr;
+    for (const key in S.on) {
+      const t = +key; if (!S.on[t]) continue;
+      const d = new Float32Array(x.memory.buffer, x.gb_ext_buf(t), 128);
+      for (let i = 0; i < 128; i++) d[i] = 0;
+      const p = S.par[t] || defPar(), ec = S.envCfg[t] || { a: 0.02, d: 0.35, s: 0.7, r: 0.25, c: 0.7 };
+      const tA = Math.round(p[0]), tB = Math.round(p[2]), mix = p[4];
+      const semi = Math.round((p[6] - 0.5) * 48), det = (p[5] - 0.5) * 100;
+      const bRatio = Math.pow(2, (semi + det / 100) / 12);
+      const fmAmt = p[11] * 0.48, fmtAmt = p[7] * 3.0, subAmt = p[8] * 0.55, noiAmt = p[9] * 0.25;
+      const uni = p[10], fold = p[12], scan = p[13], drift = p[14];
+      const mDepth = (p[19] - 0.5) * 2, mDecay = Math.exp(-1 / (envSec(p[17], 0.03, 3.0) * sr));
+      const mHoldS = p[18] * 0.6 * sr;
+      const aInc = 1 / (envSec(ec.a, 0.002, 2.5) * sr);
+      const dMul = Math.exp(-1 / (envSec(ec.d, 0.015, 4.0) * sr));
+      const rMul = Math.exp(-1 / (envSec(ec.r, 0.015, 5.0) * sr));
+      const sus = Math.max(0, Math.min(1, ec.s));
+      const scanMod = scan > 0.005 ? Math.sin(S.lfo * (0.25 + scan * 5.0) * 2 * Math.PI) * scan * 0.35 : 0;
+      const nUni = uni > 0.02 ? 3 : 1, uGain = nUni === 3 ? 0.58 : 1;
+      const uDet = nUni === 3 ? [1 - uni * 0.014, 1, 1 + uni * 0.014] : [1];
+      let any = false;
+      for (let j = S.v.length - 1; j >= 0; j--) {
+        const q = S.v[j]; if (q.t !== t) continue;
+        any = true;
+        const drf = 1 + q.drift * drift * 0.006 * Math.sin(S.lfo * 1.7 + q.n);
+        const fA = q.freq * drf / sr, fB = fA * bRatio, fSub = fA * 0.5;
+        for (let i = 0; i < 128; i++) {
+          if (q.left > 0) { q.left--; if (q.left === 0 && q.st < 3) q.st = 3; }
+          if (q.st === 0) { q.env += aInc; if (q.env >= 1) { q.env = 1; q.st = 1; } }
+          else if (q.st === 1) { q.env = sus + (q.env - sus) * dMul; if (Math.abs(q.env - sus) < 1e-4) { q.env = sus; q.st = 2; } }
+          else if (q.st === 3) { q.env *= rMul; if (q.env < 1e-4) { q.env = 0; q.st = 4; break; } }
+          if (q.mhold < mHoldS) q.mhold++; else q.menv *= mDecay;
+          const posA = p[1] + scanMod + mDepth * q.menv * 0.45;
+          const posB = p[3] - scanMod + mDepth * q.menv * 0.45;
+          let sum = 0;
+          for (let u = 0; u < nUni; u++) {
+            const du = uDet[u];
+            q.phB[u] += fB * du; if (q.phB[u] >= 1) q.phB[u] -= Math.floor(q.phB[u]);
+            q.phA[u] += fA * du; if (q.phA[u] >= 1) q.phA[u] -= Math.floor(q.phA[u]);
+            const pB = fmtAmt > 0.01 ? Math.min(0.9999, q.phB[u] * (1 + fmtAmt)) : q.phB[u];
+            const sB = readTab(x, tB, posB, pB);
+            const phMod = q.phA[u] + fmAmt * sB;
+            const pA = fmtAmt > 0.01 ? Math.min(0.9999, (phMod - Math.floor(phMod)) * (1 + fmtAmt)) : phMod;
+            const sA = readTab(x, tA, posA, pA);
+            sum += (sA * (1 - mix) + sB * mix) * uGain;
+          }
+          q.phSub += fSub; if (q.phSub >= 1) q.phSub -= 1;
+          if (subAmt > 0.001) sum += Math.sin(q.phSub * 2 * Math.PI) * subAmt;
+          if (noiAmt > 0.001) sum += (Math.random() * 2 - 1) * noiAmt;
+          if (fold > 0.01) sum = Math.sin(sum * (1 + fold * 3.2)) * 0.85 + Math.tanh(sum * (1 + fold * 2)) * 0.25;
+          d[i] += sum * q.env * q.vel * 0.42;
+        }
+        if (q.st === 4) S.v.splice(j, 1);
+      }
+      S.idle[t] = any ? 0 : (S.idle[t] || 0) + 1;
+      x.gb_ext_on(t, S.idle[t] < 300 ? 1 : 0);
+    }
+  };
+  return S;
+}
+/* END_GB_SWT */
 const GB_WORKLET = [
 "" + gbHandle,
+"" + gbSwtTables,
 "const GBINF = (" + gbInfMk.toString() + ")(sampleRate);",
 "const GBDS = (" + gbDsMk.toString() + ")(sampleRate);",
 "const GBKP = (" + gbKpMk.toString() + ")(sampleRate);",
+"const GBSWT = (" + gbSwtMk.toString() + ")(sampleRate);",
 "class GBProc extends AudioWorkletProcessor {",
-"  constructor() { super(); this.ok = false; this.inf = GBINF; this.ds = GBDS; this.kp = GBKP; this.mask = 255; this.sel = 0; this.n = 0; this.q = []; this.bnc = false; this.bL = []; this.bR = []; this.port.onmessage = e => this.msg(e.data); }",
+"  constructor() { super(); this.ok = false; this.inf = GBINF; this.ds = GBDS; this.kp = GBKP; this.swt = GBSWT; this.mask = 255; this.sel = 0; this.n = 0; this.q = []; this.bnc = false; this.bL = []; this.bR = []; this.port.onmessage = e => this.msg(e.data); }",
 "  msg(d) {",
 "    if (d.wasm) { WebAssembly.instantiate(d.wasm, { env: { emscripten_notify_memory_growth: function () {} }, wasi_snapshot_preview1: { fd_close: function () { return 0; }, fd_write: function () { return 0; }, fd_seek: function () { return 0; } } }).then(r => { this.x = r.instance.exports; this.x._initialize(); this.x.gb_init(sampleRate); this.ok = true; this.port.postMessage({ ready: true }); }).catch(e => this.port.postMessage({ error: String(e) })); return; }",
 "    if (d.k === 'infw') { GBINF.setMod(d.iw); return; }",
@@ -5511,7 +5833,7 @@ const GB_WORKLET = [
 "    if (!this.ok) return true;",
 "    const x = this.x, horizon = currentFrame + 128;",
 "    while (this.q.length && this.q[0].f < horizon) { const e = this.q.shift(); x.gb_at(Math.max(0, e.f - currentFrame)); this.apply(e.d); x.gb_at(-1); }   // each note lands on its own sample inside the block",
-"    const ct = Date.now(); GBINF.run(x); GBDS.run(x); GBKP.run(x); x.gb_render(this.mask); this.ca = (this.ca || 0) + (Date.now() - ct); this.cn = (this.cn || 0) + 1;   // InfeKt included: it is audio-thread time too",
+"    const ct = Date.now(); GBINF.run(x); GBDS.run(x); GBKP.run(x); GBSWT.run(x); x.gb_render(this.mask); this.ca = (this.ca || 0) + (Date.now() - ct); this.cn = (this.cn || 0) + 1;   // InfeKt included: it is audio-thread time too",
 "    const o = outputs[0], buf = x.memory.buffer, L = new Float32Array(buf, x.gb_out_l(), 128), R = new Float32Array(buf, x.gb_out_r(), 128);",
 "    o[0].set(L); if (o[1]) o[1].set(R);",
 "    if (this.bnc && this.bL.length < 112500) { this.bL.push(L.slice()); this.bR.push(R.slice()); }",
@@ -5543,8 +5865,8 @@ function gbChip(msg, bad) {
 /* Fallback for pages opened straight from a file (blob: worklet scripts are refused there): the same engine, run on the main thread. */
 function gbHandle(x, st, d) {
   switch (d.k) {
-    case 'note': if (d.bo && x.gb_bk_ops) x.gb_bk_ops(d.t, d.bo[0], d.bo[1], d.bo[2], d.bo[3], d.bo[4], d.bo[5]); if (st.inf && st.inf.want[d.t]) st.inf.note(d.t, d.n, d.v, d.g); else x.gb_note_on(d.t, d.n, d.v, d.g); break;
-    case 'off': if (st.inf && st.inf.want[d.t]) st.inf.off(d.t, d.n); else x.gb_note_off(d.t, d.n); break;
+    case 'note': if (d.bo && x.gb_bk_ops) x.gb_bk_ops(d.t, d.bo[0], d.bo[1], d.bo[2], d.bo[3], d.bo[4], d.bo[5]); if (st.inf && st.inf.want[d.t]) st.inf.note(d.t, d.n, d.v, d.g); else { if (st.swt && st.swt.on[d.t]) st.swt.note(d.t, d.n, d.v, d.g); x.gb_note_on(d.t, d.n, d.v, d.g); } break;
+    case 'off': if (st.inf && st.inf.want[d.t]) st.inf.off(d.t, d.n); else { if (st.swt && st.swt.on[d.t]) st.swt.off(d.t, d.n); x.gb_note_off(d.t, d.n); } break;
     case 'infw': st.inf.setMod(d.iw); break;
     case 'vi': st.inf.on(d.t, d.on, x); break;
     case 'dsw': st.ds.setMod(d.dw); break;
@@ -5555,6 +5877,9 @@ function gbHandle(x, st, d) {
     case 'kpload': st.kp.load(d.t, d.p, d.d, d.r, d.ch); break;
     case 'kpp': st.kp.set(d.t, d.p, d.w, d.v); break;
     case 'kphit': st.kp.hit(d.t, d.p, d.v); if (d.p < 8) x.gb_pad_mark(d.t, d.p); break;
+    case 'swton': if (st.swt) st.swt.setOn(d.t, d.on, x); break;
+    case 'swtp': if (st.swt) st.swt.set(d.t, d.id, d.v); break;
+    case 'swtenv': if (st.swt) st.swt.env(d.t, d.a, d.d, d.s, d.r, d.c); break;
     case 'padkey': x.gb_pad_key(d.t, d.on); break;
     case 'vload': st.inf.load(d.t, d.p); break;
     case 'vset': st.inf.set(d.t, d.b, d.v); break;
@@ -5606,12 +5931,12 @@ function gbWasmBytes() { const bin = atob(GB_WASM), buf = new Uint8Array(bin.len
 function gbFallback(ac) {
   return WebAssembly.instantiate(gbWasmBytes(), { env: { emscripten_notify_memory_growth: () => {} }, wasi_snapshot_preview1: { fd_close: () => 0, fd_write: () => 0, fd_seek: () => 0 } }).then(r => {
     const x = r.instance.exports; x._initialize(); x.gb_init(ac.sampleRate);
-    const st = { mask: 255, sel: 0, n: 0, bnc: false, bL: [], bR: [], inf: gbInfMk(ac.sampleRate), ds: gbDsMk(ac.sampleRate), kp: gbKpMk(ac.sampleRate) };
+    const st = { mask: 255, sel: 0, n: 0, bnc: false, bL: [], bR: [], inf: gbInfMk(ac.sampleRate), ds: gbDsMk(ac.sampleRate), kp: gbKpMk(ac.sampleRate), swt: gbSwtMk(ac.sampleRate) };
     const sp = ac.createScriptProcessor(512, 1, 2);
     sp.onaudioprocess = e => {
       const oL = e.outputBuffer.getChannelData(0), oR = e.outputBuffer.getChannelData(1), n = oL.length;
       for (let off = 0; off < n; off += 128) {
-        st.inf.run(x); st.ds.run(x); st.kp.run(x);
+        st.inf.run(x); st.ds.run(x); st.kp.run(x); st.swt.run(x);
         const c0 = performance.now(); x.gb_render(st.mask); st.ca = (st.ca || 0) + performance.now() - c0; st.cb = (st.cb || 0) + 1; if (st.cb >= 300) { const v = st.ca / (st.cb * 128 / ac.sampleRate * 1000); GB.cpu = GB.cpu == null ? v : GB.cpu * .5 + v * .5; st.ca = 0; st.cb = 0; }
         const buf = x.memory.buffer, bL = new Float32Array(buf, x.gb_out_l(), 128), bR = new Float32Array(buf, x.gb_out_r(), 128);
         oL.set(bL, off); oR.set(bR, off);
@@ -5699,13 +6024,31 @@ const GB_ENV = ['a', 'd', 's', 'r'];
 const GB_FX_ID = { reverb: 1, delay: 2, crush: 3, eq: 4, drive: 5, chorus: 6, beads: 7, filter: 8, repeat: 9, duck: 10, dj: 11, ott: 12, comp: 13 };
 /* the web engine has Plaits and the drum kit. The other mock engines play a Plaits model chosen by their pick menu, as stand-ins. */
 const GB_STANDIN = { sampler: [11, 15, 10, 6, 19], granular: [18, 18, 11, 17, 13, 15, 20] };
-/* wavetable tracks: the macros and the table pick go to the engine as raw settings (tables are numbers, the rest 0..1) */
+/* wavetable tracks: indices 0..39 run natively on WASM (engine 3); indices 40+ run on the JS dual-wavetable synth via engine 8 */
+function gbSwtOff(i) {
+  if (GB.cache['swton' + i]) { GB.cache['swton' + i] = 0; gbSend({ k: 'swton', t: i, on: 0 }); }
+}
 function gbWtSync(t, i, tm, putK) {
   const v = n => clamp01(val(t, n) + modOf(t, n, tm)), n = WT_ALL.length - 1;
-  const set = (id, x) => putK('wt' + i + '.' + id, { k: 'wtp', t: i, id, v: x }, x);
-  set(0, Math.min(n, wtTab(t, 'A'))); set(2, Math.min(n, wtTab(t, 'B')));
-  [[1, 'Pos A'], [3, 'Pos B'], [4, 'Mix'], [5, 'Detune'], [6, 'Semi'], [7, 'Formant'], [8, 'Sub'], [9, 'Noise'], [10, 'Unison'], [11, 'FM'], [12, 'Fold'], [13, 'Scan'], [14, 'Drift'],
-   [15, 'Bright'], [16, 'Snap'], [17, 'Length'], [18, 'Hold'], [19, 'Depth']].forEach(([id, nm]) => set(id, v(nm)));
+  const tA = Math.min(n, wtTab(t, 'A')), tB = Math.min(n, wtTab(t, 'B'));
+  const ext = tA >= WT_WASM_N || tB >= WT_WASM_N;
+  const params = [[1, 'Pos A'], [3, 'Pos B'], [4, 'Mix'], [5, 'Detune'], [6, 'Semi'], [7, 'Formant'], [8, 'Sub'], [9, 'Noise'], [10, 'Unison'], [11, 'FM'], [12, 'Fold'], [13, 'Scan'], [14, 'Drift'],
+    [15, 'Bright'], [16, 'Snap'], [17, 'Length'], [18, 'Hold'], [19, 'Depth']];
+  if (ext) {
+    if (GB.eng[i] !== 8) { GB.eng[i] = 8; gbSend({ k: 'eng', t: i, e: 8 }); }
+    if (!GB.cache['swton' + i]) { GB.cache['swton' + i] = 1; gbSend({ k: 'swton', t: i, on: 1 }); }
+    const set = (id, x) => putK('swt' + i + '.' + id, { k: 'swtp', t: i, id, v: x }, x);
+    set(0, tA); set(2, tB);
+    params.forEach(([id, nm]) => set(id, v(nm)));
+    const ae = t.aenv || {}, ek = `${ae.a ?? .02}|${ae.d ?? .35}|${ae.s ?? .7}|${ae.r ?? .25}|${ae.curve ?? .7}`;
+    if (GB.cache['swte' + i] !== ek) { GB.cache['swte' + i] = ek; gbSend({ k: 'swtenv', t: i, a: ae.a ?? .02, d: ae.d ?? .35, s: ae.s ?? .7, r: ae.r ?? .25, c: ae.curve ?? .7 }); }
+  } else {
+    gbSwtOff(i);
+    if (GB.eng[i] !== 3) { GB.eng[i] = 3; gbSend({ k: 'eng', t: i, e: 3 }); }
+    const set = (id, x) => putK('wt' + i + '.' + id, { k: 'wtp', t: i, id, v: x }, x);
+    set(0, tA); set(2, tB);
+    params.forEach(([id, nm]) => set(id, v(nm)));
+  }
 }
 function gbPadOwnSwing(ti, pad) { const t = tracks[ti]; return t ? (t.vals['drums#' + pad + ':PSwing'] || 0) * .5 : 0; }   // a pad's own SWING (v167): 0 to half a 16th late on the off-beats (75%)
 function gbPadSwing(ti, pad) { const t = tracks[ti]; if (!t) return 1; const v = t.vals['drums#' + pad + ':Swing']; return v === undefined ? PAD_SWING_DEF[pad] : v; }   // how much of the swing a drum pad takes
@@ -5732,10 +6075,10 @@ function gbSync() {
     const E = ENGINES[t.engine], kitT = typeof isKit === 'function' && isKit(t), drum = !!E.drum && !E.ext && !kitT;   // an external drum engine (the Drum Synth) is a drum kit on the page but a source (engine 8) in the engine
     if (GB.drums[i] !== drum) { GB.drums[i] = drum; gbSend({ k: 'drum', t: i, d: drum ? 1 : 0 }); }
     { const pk = !!E.drum && (!!E.ext || kitT) ? 1 : 0; if (GB.cache['pk' + i] !== pk) { GB.cache['pk' + i] = pk; gbSend({ k: 'padkey', t: i, on: pk }); } }   // the Drum Synth: Duck keys on its pad hits, as on a drum kit
-    if (isWt(t)) { if (GB.eng[i] !== 3) { GB.eng[i] = 3; gbSend({ k: 'eng', t: i, e: 3 }); } }
-    else if (isSmp(t) || isBrk(t) || isWub(t) || isF4(t) || isRg(t) || isInf(t) || E.ext || kitT) { /* their own sync functions set the engine */ }
+    if (isWt(t) || isSmp(t) || isBrk(t) || isWub(t) || isF4(t) || isRg(t) || isInf(t) || E.ext || kitT) { /* their own sync functions set the engine */ }
     else if (!isFm(t) && GB.eng[i] !== 0) { GB.eng[i] = 0; gbSend({ k: 'eng', t: i, e: 0 }); }
     // eng !== 0 above, not truthy: after a reorder the cache is empty and the slot may still run another engine (Breaks played Plaits' notes)
+    if (!isWt(t)) gbSwtOff(i);
     if (!isInf(t) && typeof gbInfOff === 'function') gbInfOff(i);
     if (!E.ext && typeof gbDsOff === 'function') gbDsOff(i);
     if (!kitT && typeof gbKpOff === 'function') gbKpOff(i);
@@ -5918,7 +6261,7 @@ const gbArm = t => { if (S.playing && t.play < 0 && t.queue === undefined && t.c
 
 
 /* wavetable frames for the macro glyphs: a second instance on the main thread reads the real waves, so a Position macro can draw the wave it is scanning */
-let gbvState = 0, GBV = null; const wtFrames = new Map();
+let gbvState = 0, GBV = null, wtExtraTabs = null; const wtFrames = new Map();
 function gbvInit() {
   if (gbvState) return; gbvState = 1;
   WebAssembly.instantiate(gbWasmBytes(), { env: { emscripten_notify_memory_growth: () => {} }, wasi_snapshot_preview1: { fd_close: () => 0, fd_write: () => 0, fd_seek: () => 0 } })
@@ -5926,6 +6269,14 @@ function gbvInit() {
 }
 function wtFrame(bank, pos) {
   const q = Math.round(clamp01(pos) * 30), k = bank * 64 + q; let f = wtFrames.get(k); if (f) return f;
+  if (bank >= WT_WASM_N) {
+    if (!wtExtraTabs) wtExtraTabs = gbSwtTables();
+    const tab = wtExtraTabs[bank - WT_WASM_N];
+    if (!tab) return null;
+    const fi = Math.min(tab.length - 1, Math.round((q / 30) * (tab.length - 1))), src = tab[fi], out = new Float32Array(64);
+    for (let i = 0; i < 64; i++) out[i] = src[(i * 4) & 255];
+    wtFrames.set(k, out); return out;
+  }
   if (!GBV) { gbvInit(); return null; }
   const p = GBV.gb_wt_frame(bank, q / 30, 64); f = new Float32Array(GBV.memory.buffer, p, 64).slice(); wtFrames.set(k, f); return f;
 }
@@ -6318,6 +6669,10 @@ const PRE_CURATED = [
   { id: 'f:wt:brasslead', engine: 'wavetable', name: 'BRASSY LEAD', cat: 'LEAD', sel: { 'wavetable:Table A': 0, 'wavetable:Table B': 1 }, vals: { 'Pos A': .15, 'Pos B': .45, Mix: .45, Detune: .6, Unison: .55, Drift: .18 }, filt: { mode: 0, poles: 2, cut: .64, res: .22, env: .48 }, aenv: dEnv(.06, .35, .75, .24), fenv: dEnv(.08, .4, .45, .22), fx: [['delay', { Time: .42, Fdbk: .32, Mix: .22 }]] },
   { id: 'f:wt:bellpluck', engine: 'wavetable', name: 'BELL PLUCK', cat: 'PLUCK', sel: { 'wavetable:Table A': 4, 'wavetable:Table B': 5 }, vals: { 'Pos A': .6, 'Pos B': .4, Mix: .5, FM: .28, Detune: .54 }, filt: { mode: 0, poles: 2, cut: .72, res: .2, env: .45 }, aenv: dEnv(.005, .36, .0, .28), fenv: dEnv(.005, .28, .05, .2), fx: [['delay', { Time: .38, Fdbk: .38, Mix: .26 }], ['reverb', { Size: .62, Mix: .3 }]] },
   { id: 'f:wt:tapekeys', engine: 'wavetable', name: 'TAPE KEYS', cat: 'KEYS', sel: { 'wavetable:Table A': 1, 'wavetable:Table B': 2 }, vals: { 'Pos A': .28, 'Pos B': .52, Mix: .42, Detune: .55, Drift: .42, Noise: .08 }, filt: { mode: 0, poles: 2, cut: .52, res: .15, env: .28 }, aenv: dEnv(.015, .48, .45, .32), fx: [['chorus', { Rate: .22, Depth: .4, Mix: .3 }], ['reverb', { Size: .48, Damp: .55, Mix: .22 }]] },
+  { id: 'f:wt:4088', engine: 'wavetable', name: '4088 ANALOG BASS', cat: 'BASS', sel: { 'wavetable:Table A': 45, 'wavetable:Table B': 40 }, vals: { 'Pos A': .42, 'Pos B': .5, Mix: .25, Detune: .53, Sub: .58, Fold: .18, Unison: .3 }, filt: { mode: 4, poles: 4, cut: .44, res: .34, env: .48 }, aenv: dEnv(.008, .34, .55, .16), fenv: dEnv(.008, .3, .18, .15), fx: [['drive', { Amt: .28, Tone: .52, Mix: .65 }]] },
+  { id: 'f:wt:fmfreak', engine: 'wavetable', name: 'FM FREAK GROWL', cat: 'BASS', sel: { 'wavetable:Table A': 43, 'wavetable:Table B': 41 }, vals: { 'Pos A': .55, 'Pos B': .4, Mix: .35, FM: .38, Sub: .65, Fold: .32, Scan: .24 }, filt: { mode: 4, poles: 4, cut: .48, res: .46, env: .42 }, aenv: dEnv(.01, .38, .68, .18), fenv: dEnv(.01, .35, .2, .16), fx: [['ott', { Depth: .5 }], ['drive', { Amt: .26, Mix: .65 }]] },
+  { id: 'f:wt:mod18lead', engine: 'wavetable', name: 'MODULAR18 LEAD', cat: 'LEAD', sel: { 'wavetable:Table A': 41, 'wavetable:Table B': 45 }, vals: { 'Pos A': .48, 'Pos B': .3, Mix: .4, Detune: .58, Unison: .52, Drift: .22, Fold: .15 }, filt: { mode: 0, poles: 2, cut: .68, res: .24, env: .4 }, aenv: dEnv(.03, .36, .75, .22), fx: [['delay', { Time: .4, Fdbk: .32, Mix: .24 }]] },
+  { id: 'f:wt:fftpad', engine: 'wavetable', name: 'FFT SHIMMER PAD', cat: 'PAD', sel: { 'wavetable:Table A': 42, 'wavetable:Table B': 44 }, vals: { 'Pos A': .55, 'Pos B': .45, Mix: .5, Detune: .62, Unison: .65, Scan: .28, Drift: .2 }, filt: { mode: 0, poles: 2, cut: .64, res: .16, env: .2 }, aenv: dEnv(.38, .6, .78, .58), fx: [['chorus', { Rate: .22, Depth: .45, Mix: .36 }], ['reverb', { Size: .76, Damp: .32, Mix: .42 }]] },
   // Macro (Plaits)
   { id: 'f:pl:anabass', engine: 'plaits', name: 'ANALOG BASS', cat: 'BASS', model: 8, vals: { Harmonics: .28, Timbre: .42, Morph: .35, Decay: .45, LPG: .3 }, filt: { mode: 4, poles: 4, cut: .42, res: .35, env: .52 }, aenv: dEnv(.01, .3, .45, .14), fx: [['drive', { Amt: .28, Mix: .65 }]] },
   { id: 'f:pl:superchord', engine: 'plaits', name: 'SUPER CHORD', cat: 'CHORD', model: 14, vals: { Harmonics: .45, Timbre: .58, Morph: .52, Decay: .65 }, filt: { mode: 0, poles: 2, cut: .62, res: .18, env: .25 }, aenv: dEnv(.18, .55, .72, .48), fx: [['chorus', { Depth: .45, Mix: .35 }], ['reverb', { Size: .74, Mix: .38 }]] },
@@ -6614,8 +6969,8 @@ const PF_PACK = [];
 PF_PACK.push({
   key: 'presets',
   pack() {
-    const list = lsGet('gb-presets', []), favs = preFavs();
-    return (list.length || favs.length) ? { list, favs } : {};
+    const list = lsGet('gb-presets', []), favs = preFavs(), wtF = typeof wtFavs === 'function' ? wtFavs() : [];
+    return (list.length || favs.length || wtF.length) ? { list, favs, wtFavs: wtF } : {};
   },
   unpack(d) {
     if (!d) return;
@@ -6626,6 +6981,9 @@ PF_PACK.push({
     }
     if (Array.isArray(d.favs) && d.favs.length) {
       lsSet(PRE_FAV_KEY, [...new Set(preFavs().concat(d.favs))]);
+    }
+    if (Array.isArray(d.wtFavs) && d.wtFavs.length && typeof wtFavs === 'function') {
+      lsSet(WT_FAV_KEY, [...new Set(wtFavs().concat(d.wtFavs))]);
     }
   }
 });
@@ -8234,6 +8592,8 @@ addEventListener('pointerdown', e => {
   addEventListener('pointermove', mv); addEventListener('pointerup', up); addEventListener('pointercancel', up);
 }, true);
 addEventListener('input', e => {   // typing refreshes only the list, so the keyboard stays up
+  const wq = e.target.closest && e.target.closest('#wtq');
+  if (wq) { WT_UI.q = wq.value; const b = document.getElementById('wtbody'); if (b) { b.innerHTML = wtListHtml(); wtPickPaint(false); } return; }
   const pq = e.target.closest && e.target.closest('#preq');
   if (pq) { PRE_UI.q = pq.value; const b = document.getElementById('prebody'); if (b) { b.innerHTML = preListHtml(); if (typeof gmChipPaint === 'function') gmChipPaint(b); } return; }
   const q = e.target.closest && e.target.closest('#bwq'); if (!q) return;

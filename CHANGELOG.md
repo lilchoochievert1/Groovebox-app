@@ -2,6 +2,14 @@
 
 All notable changes to **Groovebox** are documented here.
 
+## [v225] - 2026-12-24
+### Expanded Wavetables & Folder Browser
+- **6 new procedural multi-frame wavetables (`WT_EXTRA`, indices 40–45):** Added `BASIC SHAPES`, `MODULAR18`, `FFT ADD 2NDS`, `FM FREAK`, `HARM MORPH`, and `4088` powered by a pure-JS AudioWorklet dual-wavetable synth (`gbSwtMk`) routed through `gb_ext_buf`, keeping existing `0..39` WASM tables and saved projects 100% intact.
+- **Integrated Wavetable Folder Browser:** Replaced the flat two-carousel picker with a unified folder/search/favourites browser matching the `PRESETS` tab — sonic folder pills (`ALL | ANALOG | DIGITAL | KEYS | STRINGS | VOX`), live search (`#wtq`), ★ favourites (`gb-wt-favs`, backed up in `PF_PACK`), `OSC A / OSC B` switcher, `◀ / ▶` quick step scanning with instant audition, and live stacked-frame waveform previews.
+- **4 new curated Wavetable presets:** `4088 ANALOG BASS`, `FM FREAK GROWL`, `MODULAR18 LEAD`, and `FFT SHIMMER PAD`.
+- Added zero-dependency Node 22 unit tests in `tests/wavetable.test.mjs`.
+- Bumped `GB_VERSION` to `"v225"` and `sw.js` cache key to `'gb-v225'`.
+
 ## [v224] - 2026-12-23
 ### Hexagonal Harmonic Table (`HEX`) Play Surface
 - **New `HEX` mode in `PLAY` (`GRID | KEYS | CHORD | TONNETZ | HEX`):** Isomorphic Harmonic Table lattice where straight up = Perfect 5th (`+7`), up-right = Major 3rd (`+4`), and down-right = Minor 3rd (`-3`) — tight 3-hex triad clusters and identical finger shapes in every key.
