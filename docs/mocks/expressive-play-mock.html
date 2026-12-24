@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+<title>Groovebox — Expressive Slide + Hex Harmonic Table</title>
+<script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+<style>
+  :root { --background:#0b0f0d; --card:#121815; --border:#24302a; --foreground:#e6eee9; --muted-foreground:#8fa197; --primary:#6fe3a1; --primary-foreground:#06110b; }
+  canvas { touch-action: none; display: block; user-select: none; -webkit-user-select: none; }
+  .pill.active {
+    background: var(--primary);
+    color: var(--primary-foreground);
+    border-color: var(--primary);
+  }
+</style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased min-h-screen p-3 sm:p-5">
+  <div class="max-w-4xl mx-auto space-y-3">
+
+    <!-- Top Control Bar -->
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-lg p-3 space-y-2.5">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <div class="text-xs font-mono uppercase tracking-wider text-[var(--muted-foreground)]">GROOVEBOX // EXPRESSIVE PLAY SURFACES</div>
+          <h1 class="text-base font-semibold tracking-tight">Slide Surface + Hex Harmonic Table</h1>
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5 font-mono text-xs">
+          <button id="droneBtn" class="pill px-2.5 py-1.5 rounded border border-[var(--border)] bg-[var(--background)] cursor-pointer">◌ KEY DRONE</button>
+          <select id="keySel" class="bg-[var(--background)] border border-[var(--border)] rounded px-2 py-1.5 text-[var(--foreground)]"></select>
+          <select id="scaleSel" class="bg-[var(--background)] border border-[var(--border)] rounded px-2 py-1.5 text-[var(--foreground)]"></select>
+          <div class="flex items-center border border-[var(--border)] rounded bg-[var(--background)]">
+            <button id="octDn" class="px-2 py-1.5 hover:text-[var(--primary)] cursor-pointer">-</button>
+            <span id="octVal" class="px-1.5 tabular-nums">OCT 3</span>
+            <button id="octUp" class="px-2 py-1.5 hover:text-[var(--primary)] cursor-pointer">+</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Surface Switch + Voice + Slide Feel -->
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--border)] font-mono text-xs">
+        <div class="flex items-center gap-1.5">
+          <button data-mode="slide" class="mode-btn pill active px-3 py-1.5 rounded border border-[var(--border)] bg-[var(--background)] font-semibold cursor-pointer">1. SLIDE SURFACE</button>
+          <button data-mode="hex" class="mode-btn pill px-3 py-1.5 rounded border border-[var(--border)] bg-[var(--background)] font-semibold cursor-pointer">2. HEX HARMONIC</button>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="text-[var(--muted-foreground)]">VOICE:</span>
+          <button data-voice="lead" class="voice-btn pill active px-2 py-1 rounded border border-[var(--border)] bg-[var(--background)] cursor-pointer">LEAD</button>
+          <button data-voice="cello" class="voice-btn pill px-2 py-1 rounded border border-[var(--border)] bg-[var(--background)] cursor-pointer">BOWED</button>
+          <button data-voice="harp" class="voice-btn pill px-2 py-1 rounded border border-[var(--border)] bg-[var(--background)] cursor-pointer">PLUCK</button>
+          <button data-voice="rhodes" class="voice-btn pill px-2 py-1 rounded border border-[var(--border)] bg-[var(--background)] cursor-pointer">KEYS</button>
+        </div>
+      </div>
+
+      <!-- Expression / Glide / Haptic Strip -->
+      <div class="flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="text-[var(--muted-foreground)]">DRAG:</span>
+          <button data-glide="snap" class="glide-btn pill active px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--background)] cursor-pointer">SNAP GLIDE</button>
+          <button data-glide="free" class="glide-btn pill px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--background)] cursor-pointer">FRETLESS</button>
+          <button data-glide="step" class="glide-btn pill px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--background)] cursor-pointer">STRUM / STEP</button>
+          <span class="text-[var(--muted-foreground)] ml-1.5">HAPTIC:</span>
+          <button data-hap="bubble" class="hap-btn pill active px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--background)] cursor-pointer">BUBBLE</button>
+          <button data-hap="tick" class="hap-btn pill px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--background)] cursor-pointer">TICK</button>
+          <button data-hap="off" class="hap-btn pill px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--background)] cursor-pointer">OFF</button>
+        </div>
+        <div class="flex items-center gap-3 text-[var(--muted-foreground)]">
+          <span id="liveReadout" class="text-[var(--primary)] font-semibold min-w-[115px] text-right">TOUCH TO PLAY</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main Playable Canvas -->
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-lg p-2.5 space-y-2">
+      <div class="w-full rounded border border-[var(--border)] overflow-hidden bg-[var(--background)]">
+        <canvas id="playCanvas" class="w-full" style="height: 360px;"></canvas>
+      </div>
+      <div id="hintBar" class="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--muted-foreground)] px-1">
+        <span><strong class="text-[var(--foreground)]">Slide Surface:</strong> Drag horizontally to bend/glide between scale notes · Drag vertically to open filter &amp; swell vibrato · Multi-touch supported.</span>
+        <span class="font-mono">ROWS = 4THS</span>
+      </div>
+    </div>
+
+  </div>
+
+<script>
+const NOTES = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
+const SCALES = {
+  Minor:    [0, 2, 3, 5, 7, 8, 10],
+  Dorian:   [0, 2, 3, 5, 7, 9, 10],
+  PentMin:  [0, 3, 5, 7, 10],
+  Major:    [0, 2, 4, 5, 7, 9, 11],
+  Lydian:   [0, 2, 4, 6, 7, 9, 11],
+  Chromatic:[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
+};
+
+const ST = {
+  mode: 'slide',   // 'slide' | 'hex'
+  voice: 'lead',   // 'lead' | 'cello' | 'harp' | 'rhodes'
+  glide: 'snap',   // 'snap' | 'free' | 'step'
+  hap: 'bubble',   // 'bubble' | 'tick' | 'off'
+  root: 9,         // A
+  scale: 'Minor',
+  oct: 3,
+  droneOn: false,
+  touches: new Map(), // pointerId -> { x, y, midi, yNorm, voiceObj, cellKey, trail: [] }
+  flashes: [],        // { x, y, at } visual pop ripples on border cross
+};
+
+// ---- Groovebox BUBBLE + TICK Haptics (Android vibrate + iOS Safari switch tick) ----
+let _iosTickAt = 0, _hapPopAt = 0, _hapBubAt = 0;
+function iosTick() {
+  const now = performance.now(); if (now - _iosTickAt < 28) return; _iosTickAt = now;
+  try {
+    const l = document.createElement('label'), i = document.createElement('input');
+    l.setAttribute('aria-hidden', 'true'); l.style.display = 'none'; i.type = 'checkbox'; i.setAttribute('switch', ''); l.appendChild(i);
+    document.head.appendChild(l); l.click(); l.remove();
+  } catch (e) {}
+}
+function hapNote() {
+  if (ST.hap === 'off') return;
+  if (navigator.vibrate) { try { navigator.vibrate(24); } catch (e) {} return; }
+  iosTick();
+}
+function hapBubble(p) {
+  if (ST.hap !== 'bubble' || p <= 0.04) return;
+  const now = performance.now();
+  if (now - _hapPopAt < 140) return;
+  const q = Math.min(1, p), t = q * q;
+  const gap = navigator.vibrate ? (80 - 66 * t) : (160 - 120 * t);
+  if (now - _hapBubAt < gap) return;
+  _hapBubAt = now;
+  if (!navigator.vibrate) { if (q > 0.25) iosTick(); return; }
+  try { navigator.vibrate(Math.round(12 + 26 * t)); } catch (e) {}
+}
+function hapPop() {
+  if (ST.hap === 'off') return;
+  _hapPopAt = performance.now();
+  if (ST.hap === 'tick') { hapNote(); return; }
+  if (!navigator.vibrate) { iosTick(); return; }
+  try { navigator.vibrate(0); setTimeout(() => { try { navigator.vibrate(30); } catch (e) {} }, 26); } catch (e) {}
+}
+
+// ---- Web Audio MPE-Style Poly Synth ----
+let AC = null, MASTER = null, REVERB = null, DRONE = null;
+const midiHz = m => 440 * Math.pow(2, (m - 69) / 12);
+
+function ensureAudio() {
+  if (AC) { if (AC.state === 'suspended') AC.resume(); return; }
+  AC = new (window.AudioContext || window.webkitAudioContext)();
+  MASTER = AC.createGain();
+  MASTER.gain.value = 0.72;
+
+  // Lush algorithmic impulse reverb for expressive feel
+  const irLen = AC.sampleRate * 1.8;
+  const ir = AC.createBuffer(2, irLen, AC.sampleRate);
+  for (let ch = 0; ch < 2; ch++) {
+    const d = ir.getChannelData(ch);
+    for (let i = 0; i < irLen; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / irLen, 2.6);
+  }
+  REVERB = AC.createConvolver();
+  REVERB.buffer = ir;
+  const revWet = AC.createGain(); revWet.gain.value = 0.28;
+  MASTER.connect(AC.destination);
+  MASTER.connect(REVERB);
+  REVERB.connect(revWet);
+  revWet.connect(AC.destination);
+}
+
+function toggleDrone() {
+  ensureAudio();
+  ST.droneOn = !ST.droneOn;
+  document.getElementById('droneBtn').classList.toggle('active', ST.droneOn);
+  if (DRONE) {
+    const now = AC.currentTime;
+    DRONE.g.gain.cancelScheduledValues(now);
+    DRONE.g.gain.setTargetAtTime(0.0001, now, 0.12);
+    const old = DRONE;
+    setTimeout(() => old.oscs.forEach(o => { try { o.stop(); } catch (e) {} }), 600);
+    DRONE = null;
+  }
+  if (!ST.droneOn) return;
+  const now = AC.currentTime;
+  const g = AC.createGain(), flt = AC.createBiquadFilter();
+  flt.type = 'lowpass'; flt.frequency.value = 580; flt.Q.value = 1.2;
+  g.gain.setValueAtTime(0.0001, now);
+  g.gain.linearRampToValueAtTime(0.11, now + 0.5);
+  flt.connect(g); g.connect(MASTER);
+  const base = 36 + ST.root;
+  const notes = [base, base + 7, base + 12, base + (SCALES[ST.scale].includes(3) ? 15 : 16)];
+  const oscs = notes.map((m, i) => {
+    const o = AC.createOscillator();
+    o.type = i < 2 ? 'sawtooth' : 'triangle';
+    o.frequency.value = midiHz(m) * (1 + (i - 1.5) * 0.0025);
+    o.connect(flt); o.start(now);
+    return o;
+  });
+  DRONE = { oscs, g, flt };
+}
+
+function startVoice(midi, yNorm) {
+  ensureAudio();
+  const now = AC.currentTime;
+  const osc1 = AC.createOscillator(), osc2 = AC.createOscillator();
+  const lfo = AC.createOscillator(), lfoGain = AC.createGain();
+  const flt = AC.createBiquadFilter(), g = AC.createGain(), g2 = AC.createGain();
+
+  const hz = midiHz(midi);
+  osc1.frequency.setValueAtTime(hz, now);
+  osc2.frequency.setValueAtTime(hz * (ST.voice === 'rhodes' ? 2 : ST.voice === 'harp' ? 3 : 0.5), now);
+
+  if (ST.voice === 'lead') {
+    osc1.type = 'sawtooth'; osc2.type = 'triangle'; g2.gain.value = 0.4;
+    flt.Q.value = 3.2;
+  } else if (ST.voice === 'cello') {
+    osc1.type = 'sawtooth'; osc2.type = 'sawtooth'; g2.gain.value = 0.25;
+    osc2.detune.value = 7; flt.Q.value = 2.0;
+  } else if (ST.voice === 'harp') {
+    osc1.type = 'triangle'; osc2.type = 'sine'; g2.gain.value = 0.35;
+    flt.Q.value = 1.5;
+  } else {
+    osc1.type = 'triangle'; osc2.type = 'sine'; g2.gain.value = 0.28;
+    flt.Q.value = 0.8;
+  }
+
+  // Vibrato LFO scaled by Y expression
+  lfo.frequency.value = ST.voice === 'cello' ? 5.6 : 5.2;
+  lfoGain.gain.setValueAtTime(yNorm * yNorm * (ST.voice === 'cello' ? 28 : 16), now);
+  lfo.connect(lfoGain);
+  lfoGain.connect(osc1.detune);
+  lfoGain.connect(osc2.detune);
+
+  flt.type = 'lowpass';
+  const cut = 320 + Math.pow(yNorm, 1.5) * 4200;
+  flt.frequency.setValueAtTime(cut, now);
+
+  osc1.connect(flt); osc2.connect(g2); g2.connect(flt); flt.connect(g); g.connect(MASTER);
+
+  const atk = ST.voice === 'cello' ? 0.08 : ST.voice === 'harp' ? 0.006 : 0.015;
+  const peak = ST.voice === 'harp' ? 0.26 : 0.2;
+  g.gain.setValueAtTime(0.0001, now);
+  g.gain.linearRampToValueAtTime(peak, now + atk);
+  if (ST.voice === 'harp' || ST.voice === 'rhodes') {
+    g.gain.exponentialRampToValueAtTime(ST.voice === 'harp' ? 0.03 : 0.08, now + 0.55);
+  }
+
+  osc1.start(now); osc2.start(now); lfo.start(now);
+  return { osc1, osc2, lfo, lfoGain, flt, g, midi };
+}
+
+function updateVoice(v, midi, yNorm, repluck = false) {
+  if (!v || !AC) return;
+  const now = AC.currentTime;
+  const hz = midiHz(midi);
+  const tc = ST.glide === 'free' ? 0.012 : 0.028;
+  v.osc1.frequency.setTargetAtTime(hz, now, tc);
+  const mult = ST.voice === 'rhodes' ? 2 : ST.voice === 'harp' ? 3 : 0.5;
+  v.osc2.frequency.setTargetAtTime(hz * mult, now, tc);
+  v.flt.frequency.setTargetAtTime(320 + Math.pow(yNorm, 1.5) * 4400, now, 0.02);
+  v.lfoGain.gain.setTargetAtTime(yNorm * yNorm * (ST.voice === 'cello' ? 32 : 18), now, 0.03);
+  if (repluck && (ST.voice === 'harp' || ST.voice === 'rhodes')) {
+    v.g.gain.cancelScheduledValues(now);
+    v.g.gain.setValueAtTime(Math.max(0.04, v.g.gain.value), now);
+    v.g.gain.linearRampToValueAtTime(0.24, now + 0.01);
+    v.g.gain.exponentialRampToValueAtTime(0.04, now + 0.5);
+  }
+  v.midi = midi;
+}
+
+function stopVoice(v) {
+  if (!v || !AC) return;
+  const now = AC.currentTime;
+  const rel = ST.voice === 'cello' ? 0.22 : ST.voice === 'harp' ? 0.45 : 0.16;
+  v.g.gain.cancelScheduledValues(now);
+  v.g.gain.setTargetAtTime(0.0001, now, rel * 0.35);
+  setTimeout(() => {
+    try { v.osc1.stop(); v.osc2.stop(); v.lfo.stop(); } catch (e) {}
+  }, rel * 1800 + 120);
+}
+
+// ---- Surface 1: Expressive Slide Grid Geometry ----
+function slideCols() { return SCALES[ST.scale].length <= 5 ? 8 : 9; }
+const SLIDE_ROWS = 4;
+
+function slideNoteAt(rowFromBottom, colIdx) {
+  const sc = SCALES[ST.scale], len = sc.length;
+  const rowStep = len >= 10 ? 5 : len >= 7 ? 3 : 2; // musical 4ths-like stacking
+  const deg = colIdx + rowFromBottom * rowStep;
+  const octShift = Math.floor(deg / len);
+  const iv = sc[((deg % len) + len) % len];
+  return (ST.oct + 1) * 12 + ST.root + iv + octShift * 12;
+}
+
+function slideSamplePoint(w, h, x, y) {
+  const cols = slideCols();
+  const cw = w / cols, rh = h / SLIDE_ROWS;
+  const rowFromTop = Math.max(0, Math.min(SLIDE_ROWS - 1, Math.floor(y / rh)));
+  const rowFromBottom = SLIDE_ROWS - 1 - rowFromTop;
+  // Continuous column coordinate centered on cell centers
+  const colF = (x / cw) - 0.5;
+  const c0 = Math.max(0, Math.min(cols - 1, Math.floor(colF)));
+  const c1 = Math.max(0, Math.min(cols - 1, c0 + 1));
+  let frac = Math.max(0, Math.min(1, colF - c0));
+
+  // Snap curve: flat plateau around note centers, smooth bend across borders
+  if (ST.glide === 'snap') {
+    if (frac < 0.28) frac = 0;
+    else if (frac > 0.72) frac = 1;
+    else frac = (frac - 0.28) / 0.44;
+  } else if (ST.glide === 'step') {
+    frac = frac < 0.5 ? 0 : 1;
+  }
+
+  const m0 = slideNoteAt(rowFromBottom, c0);
+  const m1 = slideNoteAt(rowFromBottom, c1);
+  const midi = m0 + (m1 - m0) * frac;
+  // Y expression: bottom of row = 0.08, top of row = 1.0
+  const localY = 1 - Math.max(0, Math.min(1, (y - rowFromTop * rh) / rh));
+  const yNorm = Math.max(0.08, Math.min(1, localY));
+  const col = Math.max(0, Math.min(cols - 1, Math.round(colF)));
+  // Edge proximity (0 at note center -> 1 at left/right border) for BUBBLE tension
+  const cellCenterX = (col + 0.5) * cw;
+  const edgeP = Math.min(1, Math.abs(x - cellCenterX) / (cw * 0.5));
+  const cellKey = `s:${rowFromBottom}:${col}`;
+  return { midi, yNorm, cellKey, rowFromBottom, col, edgeP };
+}
+
+// ---- Surface 2: Hexagonal Harmonic Table Geometry ----
+// Axial hex coords (q, r):
+//   q step (+1, 0) = +4 semitones (Major 3rd, up-right)
+//   r step (0, -1) = +7 semitones (Perfect 5th, straight up)
+//   So (+1, +1) = -3 semitones (Minor 3rd) -> major & minor triads are tight 3-hex clusters!
+function hexLayout(w, h) {
+  const R = Math.max(26, Math.min(36, Math.min(w / 15.5, h / 11)));
+  const dx = R * 1.5;
+  const dy = R * Math.sqrt(3);
+  const cx = w * 0.5, cy = h * 0.54;
+  const hexes = [];
+  for (let q = -5; q <= 5; q++) {
+    for (let r = -4; r <= 4; r++) {
+      const x = cx + q * dx;
+      const y = cy + (r + q * 0.5) * dy;
+      if (x < -R * 0.6 || x > w + R * 0.6 || y < -R * 0.6 || y > h + R * 0.6) continue;
+      // Harmonic Table intervals: straight up (r - 1) = +7, up-right (q + 1, r - 1) = +4, down-right (q + 1, r) = -3
+      const semi = -r * 7 - q * 3;
+      const midi = (ST.oct + 1) * 12 + ST.root + semi;
+      if (midi < 24 || midi > 108) continue;
+      const rel = ((midi - ST.root) % 12 + 12) % 12;
+      const inScale = SCALES[ST.scale].includes(rel);
+      hexes.push({ q, r, x, y, R, midi, inScale, isRoot: rel === 0, key: `h:${q},${r}` });
+    }
+  }
+  return { R, hexes };
+}
+
+function hexSamplePoint(w, h, x, y) {
+  const { R, hexes } = hexLayout(w, h);
+  let best = null, bd = 1e9;
+  for (const hx of hexes) {
+    const d = Math.hypot(x - hx.x, y - hx.y);
+    if (d < bd) { bd = d; best = hx; }
+  }
+  if (!best) return null;
+  // Y position inside the hex controls filter/vibrato
+  const localY = Math.max(0.08, Math.min(1, 0.5 + (best.y - y) / (R * 1.6)));
+  // Edge proximity (0 at hex center -> 1 at hex ridge) for BUBBLE tension
+  const edgeP = Math.min(1, bd / (R * 0.866));
+  // In FRETLESS mode, blend pitch smoothly toward nearest neighbor hex
+  let midi = best.midi;
+  if (ST.glide === 'free' && bd > R * 0.32) {
+    let second = null, sd = 1e9;
+    for (const hx of hexes) {
+      if (hx === best) continue;
+      const d = Math.hypot(x - hx.x, y - hx.y);
+      if (d < sd) { sd = d; second = hx; }
+    }
+    if (second && sd < R * 1.9) {
+      const t = Math.max(0, Math.min(0.5, (bd - R * 0.32) / (bd + sd)));
+      midi = best.midi + (second.midi - best.midi) * t;
+    }
+  }
+  return { midi, yNorm: localY, cellKey: best.key, hex: best, edgeP };
+}
+
+// ---- Drawing ----
+function cssVar(name, fb) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fb; }
+
+function draw() {
+  const cv = document.getElementById('playCanvas');
+  if (!cv || !cv.clientWidth) return;
+  const dpr = window.devicePixelRatio || 1;
+  cv.width = cv.clientWidth * dpr; cv.height = cv.clientHeight * dpr;
+  const g = cv.getContext('2d');
+  g.scale(dpr, dpr);
+  const w = cv.clientWidth, h = cv.clientHeight;
+  const fg = cssVar('--foreground', '#e5e7eb');
+  const muted = cssVar('--muted-foreground', '#9ca3af');
+  const border = cssVar('--border', '#374151');
+  const prim = cssVar('--primary', '#38bdf8');
+  const primFg = cssVar('--primary-foreground', '#000');
+
+  g.clearRect(0, 0, w, h);
+
+  if (ST.mode === 'slide') {
+    const cols = slideCols(), cw = w / cols, rh = h / SLIDE_ROWS;
+    g.font = '600 12px ui-monospace, SFMono-Regular, monospace';
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+
+    for (let rTop = 0; rTop < SLIDE_ROWS; rTop++) {
+      const rBot = SLIDE_ROWS - 1 - rTop;
+      for (let c = 0; c < cols; c++) {
+        const midi = slideNoteAt(rBot, c);
+        const pc = ((midi % 12) + 12) % 12;
+        const isRoot = pc === ST.root;
+        const x = c * cw, y = rTop * rh;
+        const active = [...ST.touches.values()].find(t => t.rowFromBottom === rBot && t.col === c);
+
+        // Cell fill
+        g.fillStyle = active ? prim : isRoot ? prim : fg;
+        g.globalAlpha = active ? 0.32 + active.yNorm * 0.45 : isRoot ? 0.16 : 0.04;
+        g.fillRect(x + 1.5, y + 1.5, cw - 3, rh - 3);
+        g.globalAlpha = 1;
+
+        // Cell border
+        g.strokeStyle = active || isRoot ? prim : border;
+        g.lineWidth = active ? 2 : 1;
+        g.strokeRect(x + 1.5, y + 1.5, cw - 3, rh - 3);
+
+        // Pitch-center guide tick
+        g.strokeStyle = isRoot ? prim : border;
+        g.globalAlpha = 0.35;
+        g.beginPath(); g.moveTo(x + cw / 2, y + 8); g.lineTo(x + cw / 2, y + rh - 8); g.stroke();
+        g.globalAlpha = 1;
+
+        // Note label
+        g.fillStyle = active ? fg : isRoot ? prim : muted;
+        g.fillText(NOTES[pc] + (Math.floor(midi / 12) - 1), x + cw / 2, y + rh / 2);
+      }
+    }
+  } else {
+    const { hexes } = hexLayout(w, h);
+    g.font = '600 11px ui-monospace, SFMono-Regular, monospace';
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    const activeKeys = new Map();
+    for (const t of ST.touches.values()) activeKeys.set(t.cellKey, t);
+
+    for (const hx of hexes) {
+      const act = activeKeys.get(hx.key);
+      g.beginPath();
+      for (let k = 0; k < 6; k++) {
+        const a = (Math.PI / 3) * k;
+        const px = hx.x + (hx.R - 1.5) * Math.cos(a);
+        const py = hx.y + (hx.R - 1.5) * Math.sin(a);
+        if (k === 0) g.moveTo(px, py); else g.lineTo(px, py);
+      }
+      g.closePath();
+
+      g.fillStyle = act ? prim : hx.isRoot ? prim : hx.inScale ? fg : muted;
+      g.globalAlpha = act ? 0.4 + act.yNorm * 0.5 : hx.isRoot ? 0.24 : hx.inScale ? 0.09 : 0.025;
+      g.fill();
+      g.globalAlpha = 1;
+
+      g.strokeStyle = act || hx.isRoot ? prim : border;
+      g.globalAlpha = act || hx.inScale ? 0.9 : 0.35;
+      g.lineWidth = act ? 2 : 1;
+      g.stroke();
+      g.globalAlpha = 1;
+
+      g.fillStyle = act ? primFg : hx.isRoot ? prim : hx.inScale ? fg : muted;
+      g.globalAlpha = act || hx.inScale ? 1 : 0.45;
+      g.fillText(NOTES[((hx.midi % 12) + 12) % 12] + (Math.floor(hx.midi / 12) - 1), hx.x, hx.y);
+      g.globalAlpha = 1;
+    }
+  }
+
+  // Visual haptic pop ripples on border crossings
+  const now = performance.now();
+  ST.flashes = ST.flashes.filter(fl => now - fl.at < 260);
+  for (const fl of ST.flashes) {
+    const p = (now - fl.at) / 260;
+    g.strokeStyle = prim;
+    g.lineWidth = 2.5 * (1 - p);
+    g.globalAlpha = 0.85 * (1 - p);
+    g.beginPath(); g.arc(fl.x, fl.y, 10 + p * 26, 0, Math.PI * 2); g.stroke();
+    g.globalAlpha = 1;
+  }
+
+  // Draw active touch trails + expression rings
+  for (const t of ST.touches.values()) {
+    if (t.trail.length > 1) {
+      g.strokeStyle = prim; g.lineWidth = 3; g.globalAlpha = 0.55;
+      g.beginPath();
+      t.trail.forEach(([tx, ty], i) => i ? g.lineTo(tx, ty) : g.moveTo(tx, ty));
+      g.stroke();
+      g.globalAlpha = 1;
+    }
+    const rad = 12 + t.yNorm * 14;
+    g.strokeStyle = prim; g.lineWidth = 2;
+    g.beginPath(); g.arc(t.x, t.y, rad, 0, Math.PI * 2); g.stroke();
+    g.fillStyle = prim; g.globalAlpha = 0.25; g.fill(); g.globalAlpha = 1;
+  }
+
+  if (ST.flashes.length) requestAnimationFrame(draw);
+}
+
+function updateReadout() {
+  const el = document.getElementById('liveReadout');
+  if (!ST.touches.size) { el.textContent = 'TOUCH TO PLAY'; return; }
+  const first = [...ST.touches.values()][ST.touches.size - 1];
+  const rounded = Math.round(first.midi);
+  const cents = Math.round((first.midi - rounded) * 100);
+  const sign = cents > 2 ? `+${cents}¢` : cents < -2 ? `${cents}¢` : '';
+  el.textContent = `${NOTES[((rounded % 12) + 12) % 12]}${Math.floor(rounded / 12) - 1} ${sign} · Y ${Math.round(first.yNorm * 100)}%`;
+}
+
+// ---- Multi-touch Pointer Handling ----
+(function bindPlay() {
+  const cv = document.getElementById('playCanvas');
+  const sample = ev => {
+    const r = cv.getBoundingClientRect();
+    const x = Math.max(0, Math.min(r.width, ev.clientX - r.left));
+    const y = Math.max(0, Math.min(r.height, ev.clientY - r.top));
+    const res = ST.mode === 'slide' ? slideSamplePoint(r.width, r.height, x, y) : hexSamplePoint(r.width, r.height, x, y);
+    return res ? { ...res, x, y } : null;
+  };
+
+  cv.addEventListener('pointerdown', ev => {
+    ev.preventDefault();
+    cv.setPointerCapture(ev.pointerId);
+    const p = sample(ev); if (!p) return;
+    hapNote();
+    const v = startVoice(p.midi, p.yNorm);
+    ST.flashes.push({ x: p.x, y: p.y, at: performance.now() });
+    ST.touches.set(ev.pointerId, { ...p, voiceObj: v, trail: [[p.x, p.y]] });
+    updateReadout(); draw();
+  });
+
+  cv.addEventListener('pointermove', ev => {
+    const cur = ST.touches.get(ev.pointerId); if (!cur) return;
+    const p = sample(ev); if (!p) return;
+    const changedCell = p.cellKey !== cur.cellKey;
+    if (changedCell) {
+      hapPop();
+      ST.flashes.push({ x: p.x, y: p.y, at: performance.now() });
+      // In STRUM / STEP mode (or PLUCK/KEYS on Hex), let the old note ring and trigger a fresh note!
+      if (ST.glide === 'step' || (ST.mode === 'hex' && (ST.voice === 'harp' || ST.voice === 'rhodes'))) {
+        stopVoice(cur.voiceObj);
+        cur.voiceObj = startVoice(p.midi, p.yNorm);
+      } else {
+        updateVoice(cur.voiceObj, p.midi, p.yNorm, true);
+      }
+    } else {
+      hapBubble(p.edgeP || 0);
+      updateVoice(cur.voiceObj, p.midi, p.yNorm, false);
+    }
+    cur.x = p.x; cur.y = p.y; cur.midi = p.midi; cur.yNorm = p.yNorm;
+    cur.cellKey = p.cellKey; cur.rowFromBottom = p.rowFromBottom; cur.col = p.col;
+    cur.trail.push([p.x, p.y]);
+    if (cur.trail.length > 18) cur.trail.shift();
+    updateReadout(); draw();
+  });
+
+  const end = ev => {
+    const cur = ST.touches.get(ev.pointerId); if (!cur) return;
+    stopVoice(cur.voiceObj);
+    ST.touches.delete(ev.pointerId);
+    updateReadout(); draw();
+  };
+  cv.addEventListener('pointerup', end);
+  cv.addEventListener('pointercancel', end);
+})();
+
+// ---- UI Wiring ----
+const keySel = document.getElementById('keySel');
+NOTES.forEach((n, i) => keySel.insertAdjacentHTML('beforeend', `<option value="${i}" ${i === ST.root ? 'selected' : ''}>${n}</option>`));
+keySel.onchange = () => { ST.root = +keySel.value; if (ST.droneOn) { toggleDrone(); toggleDrone(); } draw(); };
+
+const scaleSel = document.getElementById('scaleSel');
+Object.keys(SCALES).forEach(k => scaleSel.insertAdjacentHTML('beforeend', `<option value="${k}" ${k === ST.scale ? 'selected' : ''}>${k}</option>`));
+scaleSel.onchange = () => { ST.scale = scaleSel.value; if (ST.droneOn) { toggleDrone(); toggleDrone(); } draw(); };
+
+document.getElementById('octDn').onclick = () => { ST.oct = Math.max(1, ST.oct - 1); document.getElementById('octVal').textContent = 'OCT ' + ST.oct; draw(); };
+document.getElementById('octUp').onclick = () => { ST.oct = Math.min(5, ST.oct + 1); document.getElementById('octVal').textContent = 'OCT ' + ST.oct; draw(); };
+document.getElementById('droneBtn').onclick = toggleDrone;
+
+document.querySelectorAll('.mode-btn').forEach(b => b.onclick = () => {
+  ST.mode = b.dataset.mode;
+  document.querySelectorAll('.mode-btn').forEach(x => x.classList.toggle('active', x === b));
+  document.getElementById('hintBar').innerHTML = ST.mode === 'slide'
+    ? `<span><strong class="text-[var(--foreground)]">Slide Surface:</strong> Drag horizontally to bend/glide or strum across scale notes · Drag vertically for filter &amp; vibrato · BUBBLE haptics pop on each border.</span><span class="font-mono">ROWS = 4THS</span>`
+    : `<span><strong class="text-[var(--foreground)]">Hex Harmonic Table:</strong> Up = 5th (+7) · Up-Right = Maj 3rd (+4) · Down-Right = Min 3rd (+3) · Drag across hexes with BUBBLE haptics to strum or glide.</span><span class="font-mono">ISOMORPHIC HEX</span>`;
+  draw();
+});
+
+document.querySelectorAll('.voice-btn').forEach(b => b.onclick = () => {
+  ST.voice = b.dataset.voice;
+  document.querySelectorAll('.voice-btn').forEach(x => x.classList.toggle('active', x === b));
+});
+
+document.querySelectorAll('.glide-btn').forEach(b => b.onclick = () => {
+  ST.glide = b.dataset.glide;
+  document.querySelectorAll('.glide-btn').forEach(x => x.classList.toggle('active', x === b));
+});
+
+document.querySelectorAll('.hap-btn').forEach(b => b.onclick = () => {
+  ST.hap = b.dataset.hap;
+  document.querySelectorAll('.hap-btn').forEach(x => x.classList.toggle('active', x === b));
+  if (ST.hap !== 'off') hapPop();
+});
+
+requestAnimationFrame(draw);
+window.addEventListener('resize', draw);
+window.addEventListener('themechange', draw);
+</script>
+</body>
+</html>

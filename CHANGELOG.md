@@ -2,6 +2,13 @@
 
 All notable changes to **Groovebox** are documented here.
 
+## [v224] - 2026-12-23
+### Hexagonal Harmonic Table (`HEX`) Play Surface
+- **New `HEX` mode in `PLAY` (`GRID | KEYS | CHORD | TONNETZ | HEX`):** Isomorphic Harmonic Table lattice where straight up = Perfect 5th (`+7`), up-right = Major 3rd (`+4`), and down-right = Minor 3rd (`-3`) — tight 3-hex triad clusters and identical finger shapes in every key.
+- **Multi-touch & Drag-to-Strum (`hexDown` / `hexDraw`):** Hold polyphonic chords with multiple fingers or drag across hexes for effortless arpeggio runs, with subtle Y-axis velocity sensitivity, `SCALE | ALL` lock toggle, native Groovebox `BUBBLE` / `TICK` haptics + visual pop ripples, and live `REC` recording into clips.
+- Saved the tabled Expressive Slide Surface prototype to `docs/mocks/expressive-play-mock.html`.
+- Bumped `GB_VERSION` to `"v224"` and `sw.js` cache key to `'gb-v224'`.
+
 ## [v223] - 2026-12-23
 ### Fast Offline DSP Stem Splitter
 - **Stereo Mid/Side preservation (`smpDecodeStereo`):** Radio recordings, imported audio files, and built-in stereo banks now preserve the stereo `side` channel alongside mono `data` (gain-matched in `smpLevel`) to enable clean center-vocal and stereo-instrument separation.

@@ -1004,7 +1004,7 @@ button.mmh { background: none; border: 0; border-bottom: 3px solid var(--c); bor
 .mxfoot { margin-top: 4px; gap: 8px; align-items: center; } .mxfoot select { min-width: 96px; flex: 0 0 auto; }
 .strip { --grad: linear-gradient(var(--c), var(--c)); --mint: var(--c); --ink: var(--c); --ink2: color-mix(in srgb, var(--c) 66%, #000); --ink3: color-mix(in srgb, var(--c) 36%, #000); }
 .opt.ec { border-left: 6px solid var(--c); } .opt.ec b { color: var(--c); }
-.tonz { display: flex; flex-direction: column; gap: 6px; height: 100%; touch-action: none; } .tonz canvas { display: block; width: 100%; touch-action: none; } #tzc { flex: 1; min-height: 0; } #tzs { height: 54px; flex: none; border-bottom: 1px solid var(--line); }
+.tonz { display: flex; flex-direction: column; gap: 6px; height: 100%; touch-action: none; } .tonz canvas { display: block; width: 100%; touch-action: none; } #tzc, #hxc { flex: 1; min-height: 0; } #tzs { height: 54px; flex: none; border-bottom: 1px solid var(--line); }
 .chord { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; height: 100%; touch-action: none; }
 .cgrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: repeat(3, 1fr); gap: 4px; min-height: 0; }
 .pad.ch { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; min-width: 0; }
@@ -2952,7 +2952,7 @@ function frame(now) {
   const msc = $('#mscope'); if (msc) drawModScope(msc, tm);
   const eqs = document.querySelectorAll('canvas.eqg'), ms = $('#mspec');
   specWant(ms ? 2 : ($('#fgraph') || eqs.length || (sc && S.scopeMode === 'spectrum')) ? 1 : 0);   // which spectrum, if any, the engine should send
-  eqs.forEach(drawEqGraph); if (ms) drawMasterSpec(ms); { const tz = $('#tzc'); if (tz && typeof tzDraw === 'function') { tzDraw(tz); const ts = $('#tzs'); if (ts) tzDrawStrum(ts); } } document.querySelectorAll('canvas.ottg').forEach(drawOtt); drawGr();
+  eqs.forEach(drawEqGraph); if (ms) drawMasterSpec(ms); { const tz = $('#tzc'); if (tz && typeof tzDraw === 'function') { tzDraw(tz); const ts = $('#tzs'); if (ts) tzDrawStrum(ts); } const hx = $('#hxc'); if (hx && typeof hexDraw === 'function') hexDraw(hx); } document.querySelectorAll('canvas.ottg').forEach(drawOtt); drawGr();
   document.querySelectorAll('canvas.lanecv').forEach(drawLane);
   if (S.playing && S.view === 'track') { document.querySelectorAll('#page .knob').forEach(knobTick); document.querySelectorAll('#page .vs').forEach(paintSlider); }
 }
@@ -3968,6 +3968,7 @@ function keysBody(t) {
   if (typeof smpPadsOn === 'function' && smpPadsOn(t)) return smpPadsHtml(t);
   if (S.pm === 'chord') return chordHtml();
   if (S.pm === 'tonnetz' && typeof tonnetzHtml === 'function') return tonnetzHtml();
+  if (S.pm === 'hex' && typeof hexHtml === 'function') return hexHtml();
   if (S.pm === 'keys') {
     const whites = [0, 2, 4, 5, 7, 9, 11, 12], blacks = [1, 3, 6, 8, 10];
     return `<div class="piano lock" id="kb">${whites.map(w => { const p = start + w, rel = ((p - S.root) % 12 + 12) % 12; return `<div class="wk ${keyLook(p, sc)}" data-note="${p}">${w === 0 || w === 12 ? NOTE[w % 12] + (S.octave + (w === 12 ? 1 : 0)) : ''}</div>`; }).join('')}
@@ -4016,8 +4017,8 @@ function drawDock() {
   if (S.dockOpen) {
     if (S.panes.play) {
       if (S.pm === 'xy') S.pm = 'grid';
-      const padlike = drum || isBrk(t), opts = padlike ? [['keys', 'PADS']] : [['grid', 'GRID'], ['keys', 'KEYS'], ['chord', 'CHORD'], ['tonnetz', 'TONNETZ']];
-      pane('play', (padlike ? '' : `<select class="vsel" data-pmode aria-label="Play mode">${opts.map(([k, l]) => `<option value="${k}" ${S.pm === k || padlike ? 'selected' : ''}>${l}</option>`).join('')}</select>`) + (padlike ? (drum ? bankChips(t) : '') : `<span class="oct">OCT <button class="btn sm" data-act="oct:-1" aria-label="Octave down">-</button>${S.octave}<button class="btn sm" data-act="oct:1" aria-label="Octave up">+</button><button class="btn sm" data-act="sheet:scale">${NOTE[S.root]} ${S.scale.toUpperCase().slice(0, 5)}</button>${S.pm === 'tonnetz' ? `<button class="btn sm ${S.theme.strum !== 'off' ? 'on' : ''}" data-act="ab:strum:${S.theme.strum !== 'off' ? 'off' : 'on'}" aria-label="Strum strip above the lattice (shown while PLAY is the only pane open); off gives the lattice the room">STRUM</button><button class="btn sm ${S.theme.tzpath === 'on' ? 'on' : ''}" data-act="tz_path" aria-label="Path: a slide becomes a chord loop that keeps playing, with a melody from the note that moves">PATH</button>` : ''}${S.pm === 'grid' ? segBtn('glay', ['SCALE', 'ALL'], S.theme.glay === 'chrom' ? 1 : 0, 'Grid shows the scale only, or all keys with the scale lit (notes outside it stay silent; pick the Chromatic scale to play them all)') : ''}</span>`), hapWrap(keysBody(t)));
+      const padlike = drum || isBrk(t), opts = padlike ? [['keys', 'PADS']] : [['grid', 'GRID'], ['keys', 'KEYS'], ['chord', 'CHORD'], ['tonnetz', 'TONNETZ'], ['hex', 'HEX']];
+      pane('play', (padlike ? '' : `<select class="vsel" data-pmode aria-label="Play mode">${opts.map(([k, l]) => `<option value="${k}" ${S.pm === k || padlike ? 'selected' : ''}>${l}</option>`).join('')}</select>`) + (padlike ? (drum ? bankChips(t) : '') : `<span class="oct">OCT <button class="btn sm" data-act="oct:-1" aria-label="Octave down">-</button>${S.octave}<button class="btn sm" data-act="oct:1" aria-label="Octave up">+</button><button class="btn sm" data-act="sheet:scale">${NOTE[S.root]} ${S.scale.toUpperCase().slice(0, 5)}</button>${S.pm === 'tonnetz' ? `<button class="btn sm ${S.theme.strum !== 'off' ? 'on' : ''}" data-act="ab:strum:${S.theme.strum !== 'off' ? 'off' : 'on'}" aria-label="Strum strip above the lattice (shown while PLAY is the only pane open); off gives the lattice the room">STRUM</button><button class="btn sm ${S.theme.tzpath === 'on' ? 'on' : ''}" data-act="tz_path" aria-label="Path: a slide becomes a chord loop that keeps playing, with a melody from the note that moves">PATH</button>` : ''}${S.pm === 'grid' || S.pm === 'hex' ? segBtn('glay', ['SCALE', 'ALL'], S.theme.glay === 'chrom' ? 1 : 0, 'Show scale notes active only, or all chromatic notes playable') : ''}</span>`), hapWrap(keysBody(t)));
     }
     if (S.panes.xy) {
       const a = axes(t);
@@ -5333,6 +5334,7 @@ document.addEventListener('pointerdown', e => {
   const csl = tg.closest('#cb .cs'); if (csl) { csDown(e, csl); return; }
   const chp = tg.closest('#cb [data-chord]'); if (chp) { chordDown(e, chp); return; }
   const tzc = tg.closest && tg.closest('#tzc'); if (tzc) { tzDown(e, tzc); return; }
+  const hxc = tg.closest && tg.closest('#hxc'); if (hxc) { hexDown(e, hxc); return; }
   const tzs = tg.closest && tg.closest('#tzs'); if (tzs) { tzStrumDown(e, tzs); return; }
   const hb = tg.closest('.busrow .hb[data-hb]'); if (hb) { e.preventDefault(); const b = S.buses[+hb.dataset.hb], id = e.pointerId, set = ev => { const r = hb.getBoundingClientRect(); b.vol = clamp01((ev.clientX - r.left) / r.width); hb.firstElementChild.style.width = Math.round(b.vol * 100) + '%'; }; set(e); const mv = ev => { if (ev.pointerId === id) set(ev); }, up = ev => { if (ev.pointerId !== id) return; removeEventListener('pointermove', mv); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); }; addEventListener('pointermove', mv); addEventListener('pointerup', up); addEventListener('pointercancel', up); return; }
   const ppad = tg.closest('#perf .pp'); if (ppad) { perfDown(e, ppad); return; }
@@ -5375,7 +5377,7 @@ requestAnimationFrame(frame);
 </script>
 <script src="gb-wasm.js"></script>
 <script>
-const GB_VERSION = "v223";
+const GB_VERSION = "v224";
 /* ============================ real sound: Plaits + drum kit compiled to WebAssembly ============================
    The same C++ as the Android app's engine (Mutable Instruments Plaits, MIT) runs here in an AudioWorklet.
    Keys, the sequencer, and every knob on the screen drive it. The old oscillator blip stays as a fallback. */
@@ -11207,6 +11209,135 @@ function tonnetzHtml() {
   const arpL = { off: 'ARP', up: 'ARP UP', updn: 'ARP UP-DN', rnd: 'ARP RND' }[S.theme.tzarp || 'off'] || 'ARP', rateL = { 4: 'BEAT', 8: 'HALF BAR', 16: 'BAR' }[tzRate()];
   const opts = tzPathOn() ? `<div style="display:flex;gap:4px;flex:none"><button class="btn sm grow" data-act="tz_rate" aria-label="How long each chord of the loop plays: a beat, half a bar or a bar">${rateL}</button><button class="btn sm grow ${S.theme.tzvoice === 'off' ? '' : 'on'}" data-act="tz_voice" aria-label="Melody: the note that moves between chords, played as a line above them">MELODY</button><button class="btn sm grow ${tzArp() ? 'on' : ''}" data-act="tz_arp" aria-label="Arpeggio: off, up, up and down, random">${arpL}</button><button class="btn sm grow" data-act="tz_flip" aria-label="Flip the loop around the key: major chords turn minor and minor turn major (negative harmony)" ${TZ.path ? '' : 'disabled'}>FLIP</button></div>` : '';
   return `<div class="tonz" id="tz">${opts}${S.theme.strum !== 'off' && alone ? '<canvas id="tzs" aria-label="Strum strip: drag across to strum the chord"></canvas>' : ''}<canvas id="tzc" aria-label="Tonnetz: touch a triangle for its chord, slide across an edge to change one note"></canvas></div>`;   // the strip sits above the lattice; SET > PERFORMANCE can hide it
+}
+
+/* ---- v224: HEX (Hexagonal Harmonic Table) play surface ----
+   Isomorphic lattice: straight up = +7 (5th), up-right = +4 (Maj 3rd), down-right = -3 (Min 3rd).
+   Multi-touch chords + drag-across-hexes strumming with Groovebox BUBBLE/TICK haptics and SCALE/ALL lock. */
+const HEX = { touches: new Map(), counts: new Map(), flashes: [] };
+function hexLayout(w, h) {
+  const sc = SCALES[S.scale] || SCALES.Minor, allPlay = S.theme.glay === 'chrom' || sc.length >= 12;
+  const R = Math.max(20, Math.min(34, Math.min(w / 14.5, h / 8.5)));
+  const dx = R * 1.5, dy = R * Math.sqrt(3), cx = w * 0.5, cy = h * 0.52;
+  const qMax = Math.ceil(w / (2 * dx)) + 1, rMax = Math.ceil(h / (2 * dy)) + 2;
+  const hexes = [];
+  for (let q = -qMax; q <= qMax; q++) {
+    for (let r = -rMax; r <= rMax; r++) {
+      const x = cx + q * dx, y = cy + (r + q * 0.5) * dy;
+      if (x < -R * 0.55 || x > w + R * 0.55 || y < -R * 0.55 || y > h + R * 0.55) continue;
+      const midi = 12 * (S.octave + 1) + S.root - r * 7 - q * 3;
+      if (midi < 24 || midi > 108) continue;
+      const rel = ((midi - S.root) % 12 + 12) % 12;
+      const inScale = sc.includes(rel);
+      hexes.push({ q, r, x, y, R, midi, inScale, isRoot: rel === 0, playable: allPlay || inScale, key: q + ',' + r });
+    }
+  }
+  return { R, hexes };
+}
+function hexHit(L, x, y) {
+  let best = null, bd = 1e9;
+  for (const hx of L.hexes) { const d = Math.hypot(x - hx.x, y - hx.y); if (d < bd) { bd = d; best = hx; } }
+  return best && bd <= L.R * 1.05 ? { hx: best, bd } : null;
+}
+function hexNoteOn(p, vel) {
+  const ti = Math.min(7, S.track), prev = HEX.counts.get(p) || 0;
+  HEX.counts.set(p, prev + 1);
+  if (GB.ready) gbSend({ k: 'note', t: ti, n: p, v: vel || 0.84, g: -1 });
+  else if (typeof toneBlip === 'function') toneBlip(p, 0.7);
+  if (S.rec && S.playing) recordNote(p);
+  if (typeof liveRow === 'function') liveRow(p, true);
+  return ti;
+}
+function hexNoteOff(p, ti) {
+  const n = (HEX.counts.get(p) || 1) - 1;
+  if (n > 0) { HEX.counts.set(p, n); return; }
+  HEX.counts.delete(p);
+  if (GB.ready) gbSend({ k: 'off', t: ti, n: p });
+  recordRelease(p);
+  if (typeof liveRow === 'function') liveRow(p, false);
+}
+function hexDown(e, cv) {
+  e.preventDefault();
+  const id = e.pointerId, r = cv.getBoundingClientRect(), L = hexLayout(r.width, r.height);
+  const hit0 = hexHit(L, e.clientX - r.left, e.clientY - r.top);
+  const start = hit0 && hit0.hx.playable ? hit0.hx : null;
+  let cur = null;
+  if (start) {
+    const vel = Math.max(0.66, Math.min(0.96, 0.8 + (start.y - (e.clientY - r.top)) / (L.R * 4)));
+    const ti = hexNoteOn(start.midi, vel);
+    hapFeel('note');
+    HEX.flashes.push({ x: start.x, y: start.y, at: performance.now() });
+    cur = { key: start.key, midi: start.midi, ti, x: start.x, y: start.y };
+    HEX.touches.set(id, cur);
+  }
+  hexDraw(cv);
+  const mv = ev => {
+    if (ev.pointerId !== id) return;
+    const rc = cv.getBoundingClientRect(), x = ev.clientX - rc.left, y = ev.clientY - rc.top;
+    const LL = hexLayout(rc.width, rc.height), h = hexHit(LL, x, y);
+    if (!h) return;
+    const { hx, bd } = h;
+    if (cur && hx.key === cur.key) {
+      if (S.theme.htick === 'bubble') hapBubble(Math.min(1, bd / (LL.R * 0.866)));
+      return;
+    }
+    if (!hx.playable) return;
+    if (cur) hexNoteOff(cur.midi, cur.ti);
+    const vel = Math.max(0.66, Math.min(0.96, 0.8 + (hx.y - y) / (LL.R * 4)));
+    const ti = hexNoteOn(hx.midi, vel);
+    if (S.theme.htick === 'bubble') hapPop();
+    else if (S.theme.htick === 'swell') hapClick();
+    else hapFeel('note');
+    HEX.flashes.push({ x: hx.x, y: hx.y, at: performance.now() });
+    cur = { key: hx.key, midi: hx.midi, ti, x: hx.x, y: hx.y };
+    HEX.touches.set(id, cur);
+    hexDraw(cv);
+  };
+  const up = ev => {
+    if (ev.pointerId !== id) return;
+    if (cur) hexNoteOff(cur.midi, cur.ti);
+    HEX.touches.delete(id);
+    hexDraw(cv);
+    removeEventListener('pointermove', mv); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
+  };
+  addEventListener('pointermove', mv); addEventListener('pointerup', up); addEventListener('pointercancel', up);
+}
+function hexDraw(cv) {
+  const s = setupCanvas(cv); if (!s) return;
+  const { g, w, h } = s, L = hexLayout(w, h), col = tr().color || SK.ink, now = performance.now();
+  const activeKeys = new Set([...HEX.touches.values()].map(t => t.key));
+  g.font = "9px 'Michroma', sans-serif"; g.textAlign = 'center'; g.textBaseline = 'middle';
+  for (const hx of L.hexes) {
+    const on = activeKeys.has(hx.key);
+    g.beginPath();
+    for (let k = 0; k < 6; k++) {
+      const a = (Math.PI / 3) * k, px = hx.x + (hx.R - 1.2) * Math.cos(a), py = hx.y + (hx.R - 1.2) * Math.sin(a);
+      if (k === 0) g.moveTo(px, py); else g.lineTo(px, py);
+    }
+    g.closePath();
+    g.fillStyle = on ? col : hx.isRoot ? col : hx.inScale ? SK.ink3 : SK.ledoff;
+    g.globalAlpha = on ? 0.88 : hx.isRoot ? 0.28 : hx.inScale ? 0.16 : 0.08;
+    g.fill();
+    g.globalAlpha = on ? 1 : hx.playable ? 0.8 : 0.25;
+    g.strokeStyle = on || hx.isRoot ? col : SK.ink3;
+    g.lineWidth = on ? 2 : 1;
+    g.stroke();
+    g.fillStyle = on ? '#000' : hx.isRoot ? SK.ink : hx.inScale ? SK.ink2 : SK.ink3;
+    g.globalAlpha = on ? 1 : hx.playable ? 0.85 : 0.3;
+    g.fillText(NOTE[((hx.midi % 12) + 12) % 12] + (Math.floor(hx.midi / 12) - 1), hx.x, hx.y);
+    g.globalAlpha = 1;
+  }
+  HEX.flashes = HEX.flashes.filter(fl => now - fl.at < 220);
+  for (const fl of HEX.flashes) {
+    const p = (now - fl.at) / 220;
+    g.strokeStyle = col; g.lineWidth = 2 * (1 - p); g.globalAlpha = 0.8 * (1 - p);
+    g.beginPath(); g.arc(fl.x, fl.y, L.R * (0.45 + p * 0.65), 0, Math.PI * 2); g.stroke();
+    g.globalAlpha = 1;
+  }
+  if (HEX.flashes.length) requestAnimationFrame(() => { if (document.getElementById('hxc') === cv) hexDraw(cv); });
+}
+function hexHtml() {
+  return `<div class="tonz" id="hx"><canvas id="hxc" aria-label="Hex Harmonic Table: up is a fifth, up-right a major third, down-right a minor third. Drag across hexes to strum."></canvas></div>`;
 }
 
 /* HAPTIC LAB (SET > PERFORMANCE > TUNE BUBBLE): a strip of pads to slide across and a slider for every part of the BUBBLE haptics.

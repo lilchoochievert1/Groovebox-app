@@ -1,6 +1,7 @@
 # Groovebox Kanban
 
 ## Done
+- **v224** — Hexagonal Harmonic Table (`HEX` play mode in `PLAY`: isomorphic 5th/Maj3rd/Min3rd hex lattice, multi-touch polyphony + drag-across-hexes strumming, `SCALE | ALL` lock, native BUBBLE/TICK haptics + visual pop ripples, and live `REC` recording) + saved tabled Expressive Slide prototype at `docs/mocks/expressive-play-mock.html`
 - **v223** — Fast Offline DSP Stem Splitter (`Stems` bar in Sample `EDIT`: `ORIG | DRUMS | BASS | VOX | OTHER` using in-browser STFT HPSS + Mid/Side Wiener masking with stereo `side` preservation on Radio captures & File imports, instant cached switching, and IDB persistence)
 - **v220–v222** — Live World Radio Sampler (`RADIO` tab inside Sample sheet for Sampler / Looper / Mangle: 12 curated CORS-open streams [NTS 1/2, FIP channels, France Culture, Radio Paradise, UK Bass, Yojosuknam], Radio Browser global genre & search directory with parallel CORS pre-probe + `● REC ONLY` filter & `REC`/`LISTEN` badges, custom HTTPS stream URL tuner, `🎲 RANDOM` channel surfer, direct `fetch` stream capture up to 20s straight into `REELS` + IndexedDB and `EDIT` waveform view) + tabled Perform Punch-In FX design in `docs/PERFORM_FX_PROPOSAL.md`
 - **v219** — Breakbeat Generator + 4-Bar Overlapping FX Sequencer (`GEN | CHOP` toggle on Breaks track defaulting to `GEN`; deterministic `SEED` + `NEW`/`MUTATE`, per-break `BREAK MIX` weights across up to 4 loaded breaks, `GROOVE STYLE` [`STRAIGHT`/`JUNGLE`/`2-STEP`/`HALFTIME`/`BRKCORE`], live `CHOP` & `FILLS` sliders, `CHUNK` size, `1B/2B/4B` + `SOLO` bar pages, tap-to-swap break step row, and 5 swipe-to-paint overlapping FX lanes `REV`/`PITCH`/`REP`/`TAPE`/`CRUSH` with `THIS BAR`/`ALL BARS` + per-FX `AMT`/`CHANCE`)
@@ -16,6 +17,7 @@
 
 ## Up Next
 - **Punch-In Performance FX (Perform page)** — Tabled for later (see `docs/PERFORM_FX_PROPOSAL.md`); 1–3 custom Perform pages combining Bus X/Y macros with momentary/latched punch-in FX pads (1/4–1/16 Stutter / Sophie-style Beat Repeat, HP/LP Sweep, Reverb Wash, Freeze, Crush, Drive, Dub Echo, Tape/Mute Drop)
+- **Expressive Slide Play Surface** — Tabled prototype at `docs/mocks/expressive-play-mock.html` (LinnStrument/GeoShred-style continuous X pitch-glide + Y filter/vibrato; needs ergonomics polish to separate intentional pitch-bend from dragging across notes)
 - **Tonnetz → Chord-Aware Melody & Shared Chord Spine** — Interactive prototype saved at `docs/mocks/tonnetz-melody-mock.html` (`BAKE PATH` from Tonnetz into a shared 4-bar Chord Spine, live Chord-Tone Glow on `GRID`/`KEYS`, Chord-Locked Harp Ribbon, and deterministic Chord-Aware Motif Melody Generator with `CONTOUR`/`DENSITY`/`COLOR`/`MUTATE`)
 - **FM & Metallic Percussion Expansion** — Monomachine / Sophie-inspired metallic FM drum presets, per-voice FM/ring-mod tone shaping & resonant ring delay
 - **Practice Mode (Piano & Rhythm Drills)** — Optional scrolling chord / note / rhythm trainer using Groovebox's built-in keys, pads, and synth engines
