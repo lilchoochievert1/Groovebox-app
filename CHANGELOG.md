@@ -2,6 +2,11 @@
 
 All notable changes to **Groovebox** are documented here.
 
+## [v227] - 2026-12-24
+### Sequential Track Numbering Fix
+- Kept WASM track slots fixed on bus rerouting/duplication (zero audio skips) while displaying sequential `1..N` visual track numbers (`trkNum` / `sessOrder()`) consistently across Session headers, the Track rail, bus track chips, and sheet titles.
+- Bumped `GB_VERSION` to `"v227"` and `sw.js` cache key to `'gb-v227'`.
+
 ## [v226] - 2026-12-24
 ### Mixing & Stability Polish
 - **Pro Console Mixer Fader Taper (`faderPos` / `faderGain`):** Replaced `p^3` curve (which wasted 40% of travel below `-24 dB`) with a piecewise-dB console curve putting **60% of fader travel in the `0 dB` to `-12 dB` sweet spot** (`0`, `-3`, `-6`, `-12`, `-24 dB` marks) while keeping stored linear gain values 100% backward-compatible.

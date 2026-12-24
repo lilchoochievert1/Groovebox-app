@@ -3055,7 +3055,7 @@ function renderTransport() {
   $('#tmenu').innerHTML = `<button class="btn perfb ${S.view === 'perf' ? 'on' : ''}" data-act="mc_perf" style="--c:${PERF_COL}" aria-label="Perform page">PERF</button><button class="btn ${S.view !== 'track' ? 'on' : ''}" data-act="view">${S.view === 'sess' ? 'TRACK' : 'SESS'}</button><button class="btn ${S.sheet && (S.sheet.kind === 'settings' || S.sheet.kind === 'proj') ? 'on' : ''}" data-act="settings" aria-label="Settings">SET</button>`;
 }
 function railHtml() {
-  return tracks.map((t, i) => `<button class="rk ${i === S.track ? 'on' : ''} ${t.play >= 0 && S.playing ? 'pl' : ''}" style="--c:${t.color}" data-act="track:${i}" data-trk="${i}" aria-label="Track ${i + 1} ${t.name}">${i + 1}</button>`).join('')
+  return sessOrder().map((i, pos) => { const t = tracks[i]; return `<button class="rk ${i === S.track ? 'on' : ''} ${t.play >= 0 && S.playing ? 'pl' : ''}" style="--c:${t.color}" data-act="track:${i}" data-trk="${i}" aria-label="Track ${pos + 1} ${t.name}">${pos + 1}</button>`; }).join('')
     + (tracks.length < 8 ? `<button class="rk add" data-act="addtrack" aria-label="Add track">+</button>` : '') + (S.theme.urpos === 'rail' ? urHtml() : '');
 }
 function renderRail() { const r = $('#rail'); if (r) r.innerHTML = railHtml(); railAlign(); }
@@ -3567,7 +3567,7 @@ function pageFx(t0) {
 /* The bus page, under its own effects: the tracks on the bus (tap to open one) and the bus's reverb and delay (hidden when unused on dry buses). */
 function busSendsHtml(b) {
   const bi = S.buses.indexOf(b), box = busSh(bi), on = tracks.map((k, j) => [k, j]).filter(([k]) => (k.mix.out || 0) === bi + 1);
-  let h = `<div class="hint" style="margin:8px 0 3px">TRACKS ON BUS ${b.name}</div><div class="chips" style="margin-bottom:6px">${on.length ? on.map(([k, j]) => `<button class="btn sm" style="--c:${k.color};border-color:${k.color}" data-act="track-open:${j}">${j + 1} ${k.name}</button>`).join('') : '<span class="hint" style="margin:0">NONE</span>'}</div>`;
+  let h = `<div class="hint" style="margin:8px 0 3px">TRACKS ON BUS ${b.name}</div><div class="chips" style="margin-bottom:6px">${on.length ? on.map(([k, j]) => `<button class="btn sm" style="--c:${k.color};border-color:${k.color}" data-act="track-open:${j}">${trkNum(j)} ${k.name}</button>`).join('') : '<span class="hint" style="margin:0">NONE</span>'}</div>`;
   S.shOpen = S.shOpen || {};
   ['reverb', 'delay'].forEach(ty => {
     const T = FXTYPES[ty], q = box[ty], key = bi + ':' + ty, open = !!S.shOpen[key];
@@ -3679,6 +3679,7 @@ const sessFreeRow = (k, s0) => { for (let r = s0 + 1; r < 6; r++) if (!k.clips[r
 function setOut(i, b) { const t = tracks[i]; if (t) t.mix.auto = 0; routeTo(i, b); }   // routed by hand: smart routing leaves it alone
 function routeTo(i, b) { const k = tracks[i]; if (!k) return; k.mix.out = b; S.track = i; if (typeof gbSync === 'function') gbSync(); renderAll(); }
 const sessOrder = () => tracks.map((t, i) => i).sort((a, b) => ((tracks[a].mix.out || 0) || 9) - ((tracks[b].mix.out || 0) || 9) || a - b);   // grouped by where they go: bus A, B, C, D, then master
+const trkNum = i => { const p = sessOrder().indexOf(i); return (p >= 0 ? p : i) + 1; };
 /* Each bar only clips change state (queued ones start, playing ones stop): repaint just those buttons in place instead of rebuilding the
    whole page (every strip, knob canvas and fader), which on a phone was a real load on the main thread every bar. */
 const sessClipCls = (t, i, s) => {
@@ -3704,7 +3705,7 @@ function drawSession() {
   const N = tracks.length, dense = N > 5, cols = `22px repeat(${N}, minmax(0, 54px))${N < 8 ? ' 24px' : ''}`;
   let h = `<div></div>`;
   const ord = sessOrder();
-  ord.forEach(i => { const t = tracks[i]; h += `<button class="th ${i === S.track ? 'on' : ''}" style="--c:${t.color}" data-act="track-open:${i}">${i + 1}<small>${ENGINES[t.engine].tag}</small></button>`; });
+  ord.forEach((i, pos) => { const t = tracks[i]; h += `<button class="th ${i === S.track ? 'on' : ''}" style="--c:${t.color}" data-act="track-open:${i}">${pos + 1}<small>${ENGINES[t.engine].tag}</small></button>`; });
   if (N < 8) h += `<button class="addtrk" data-act="addtrack" aria-label="Add track">+</button>`;
   const cc = S.clipCopy && tracks[S.clipCopy.i] && tracks[S.clipCopy.i].clips[S.clipCopy.s] ? S.clipCopy : (S.clipCopy = null);
   const cpBar = cc ? `<div class="cpbar" style="--c:${tracks[cc.i].color}"><b>COPY T${cc.i + 1} S${cc.s + 1} — TAP SLOTS</b><button class="btn sm ${cc.to.length ? 'on' : ''}" data-act="clippaste" ${cc.to.length ? '' : 'disabled'}>PASTE${cc.to.length ? ' (' + cc.to.length + ')' : ''}</button><button class="btn sm" data-act="clipcancel">CANCEL</button></div>` : '';
@@ -4427,7 +4428,7 @@ function kitsSheet(sd) {
   const body = typeof kitsHtml === 'function' ? kitsHtml(tr()) : '';
   return typeof srcTabWrap === 'function' ? srcTabWrap('KITS', body) : body;
 }
-const trkTitle = i => { const k = tracks[i], n = k ? k.name : ''; return 'Track ' + (i + 1) + (n && n.toUpperCase() !== 'TRACK ' + (i + 1) ? ' ' + n : ''); };
+const trkTitle = i => { const k = tracks[i], n = k ? k.name : '', num = trkNum(i); return 'Track ' + num + (n && n.toUpperCase() !== 'TRACK ' + num ? ' ' + n : ''); };
 function sendToSheet(sd) {
   const k = tracks[sd.i], cur = k ? k.mix.out || 0 : 0;
   const ico = b => b
@@ -5507,7 +5508,7 @@ requestAnimationFrame(frame);
 </script>
 <script src="gb-wasm.js"></script>
 <script>
-const GB_VERSION = "v226";
+const GB_VERSION = "v227";
 /* ============================ real sound: Plaits + drum kit compiled to WebAssembly ============================
    The same C++ as the Android app's engine (Mutable Instruments Plaits, MIT) runs here in an AudioWorklet.
    Keys, the sequencer, and every knob on the screen drive it. The old oscillator blip stays as a fallback. */
