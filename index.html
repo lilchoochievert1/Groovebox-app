@@ -5508,7 +5508,7 @@ requestAnimationFrame(frame);
 </script>
 <script src="gb-wasm.js"></script>
 <script>
-const GB_VERSION = "v227";
+const GB_VERSION = "v228";
 /* ============================ real sound: Plaits + drum kit compiled to WebAssembly ============================
    The same C++ as the Android app's engine (Mutable Instruments Plaits, MIT) runs here in an AudioWorklet.
    Keys, the sequencer, and every knob on the screen drive it. The old oscillator blip stays as a fallback. */
@@ -8340,7 +8340,7 @@ function smpDraw(cv, t) {
   g.clearRect(0, 0, w, h);
   if (!r) { smpWant(o.id); g.fillStyle = dim; g.font = smpFont(9); g.textAlign = 'center'; g.fillText(o.id ? (SMP_FAIL.has(o.id) ? 'AUDIO NOT AVAILABLE HERE: USE THE SHARED LINK OR THE OFFLINE PAGE' : 'LOADING...') : 'NO SAMPLE', w / 2, h / 2); return; }
   const vw = smpView(o), n = r.data.length, span = (vw.b - vw.a) * n, i0 = vw.a * n, step = 3, cols = Math.max(8, Math.floor(w / step)), mid = h / 2, amp = mid * .92;
-  const fx = f => (f - vw.a) / (vw.b - vw.a) * w, sampler = t.engine === 'sampler' || t.engine === 'looper', ends = t.engine === 'looper' || (t.engine === 'sampler' && o.keys !== 'slices');
+  const fx = f => (f - vw.a) / (vw.b - vw.a) * w, sampler = t.engine === 'sampler' || t.engine === 'looper', ends = t.engine === 'looper' || (t.engine === 'sampler' && (o.keys !== 'slices' || val(t, 'Start') > .001 || val(t, 'End') < .999));
   const mgW = t.engine === 'mangle' ? mangleWin(t) : null;
   const sa = ends ? val(t, 'Start') : (mgW ? mgW[0] : (t.engine === 'sampler' && o.region ? o.region[0] / n : 0)), sb = ends ? val(t, 'End') : (mgW ? mgW[1] : (t.engine === 'sampler' && o.region ? o.region[1] / n : 1));
   g.fillStyle = dim; for (let x = 0; x < w; x += 6) g.fillRect(x, mid, 2, 1);
@@ -8695,8 +8695,9 @@ const RAD_CURATED = [
   { name: 'YOJOSUKNAM LOFI', sub: 'KR · LOFI · CHILL BEATS', url: 'https://stream.yojosuknam.com/live.mp3', recOk: true },
 ];
 const RAD_TAGS = ['CURATED', 'JAZZ', 'SOUL', 'DUB', 'TALK', 'WORLD', 'AMBIENT', 'ELECTRO'];
-const RAD_MAX_SECS = 20, RAD_MAX_BYTES = 2600000;
+const RAD_MAX_SECS = 90, RAD_MAX_BYTES = 12000000;
 const RAD_LIVE = { tag: 'CURATED', q: '', list: RAD_CURATED, cur: null, state: 'idle', audio: null, rec: null, tm: null, err: '', loading: false, recOnly: true, searchSeq: 0 };
+const radRecLabel = secs => '● REC ' + secs.toFixed(1) + 'S · ~' + (secs * (S.bpm || 120) / 240).toFixed(1) + 'B';
 
 function radStop(keepCur) {
   if (RAD_LIVE.tm) { clearInterval(RAD_LIVE.tm); RAD_LIVE.tm = null; }
@@ -8757,7 +8758,7 @@ async function radRecToggle() {
     if (RAD_LIVE.rec !== r) return;
     const secs = (performance.now() - r.t0) / 1000;
     const el = document.getElementById('radstat');
-    if (el) el.textContent = '● REC ' + secs.toFixed(1) + 'S';
+    if (el) el.textContent = radRecLabel(secs);
     if (secs >= RAD_MAX_SECS && !r.stopping) radRecFinish();
   }, 100);
   renderSheet();
@@ -8840,7 +8841,8 @@ async function radProbeCors(url) {
   const tm = setTimeout(() => ctrl.abort(), 1800);
   try {
     const res = await fetch(url, { mode: 'cors', signal: ctrl.signal });
-    const ok = !!(res && res.ok);
+    const ct = (res && res.headers ? (res.headers.get('content-type') || '') : '').toLowerCase();
+    const ok = !!(res && res.ok && (ct.includes('audio') || ct.includes('mpeg') || ct.includes('aac') || ct.includes('ogg') || ct.includes('octet-stream')));
     ctrl.abort();
     return ok;
   } catch (e) {
@@ -8899,8 +8901,8 @@ async function radSearch(tag, q) {
     if (seq !== RAD_LIVE.searchSeq) return;
     rawList.sort((a, b) => (b.recOk ? 1 : 0) - (a.recOk ? 1 : 0));
     RAD_LIVE.list = rawList;
-    if (RAD_LIVE.recOnly && !rawList.some(s => s.recOk)) {
-      RAD_LIVE.err = 'NO RECORDABLE STATIONS FOR THIS QUERY — TURN OFF REC ONLY TO LISTEN, OR TRY CURATED';
+    if (RAD_LIVE.recOnly && !rawList.some(s => s.recOk === true)) {
+      RAD_LIVE.err = 'NO RECORDABLE STATIONS FOR THIS QUERY — TRY ANOTHER TAG OR CURATED';
     }
   } catch (e) {
     if (seq !== RAD_LIVE.searchSeq) return;
@@ -8914,8 +8916,7 @@ async function radSearch(tag, q) {
 function radVisibleList() {
   const list = RAD_LIVE.list || [];
   if (!RAD_LIVE.recOnly) return list;
-  const ok = list.filter(s => s.recOk !== false);
-  return ok.length ? ok : list;
+  return list.filter(s => s.recOk === true);
 }
 
 function radGo(raw) {
@@ -8932,8 +8933,8 @@ function radGo(raw) {
 
 function radRandom() {
   const vis = radVisibleList();
-  const rec = vis.filter(s => s.recOk);
-  const list = rec.length ? rec : (vis.length ? vis : RAD_CURATED);
+  const rec = vis.filter(s => s.recOk === true);
+  const list = rec.length ? rec : RAD_CURATED;
   const pool = list.length > 1 && RAD_LIVE.cur ? list.filter(s => s.url !== RAD_LIVE.cur.url) : list;
   const pick = pool[Math.floor(Math.random() * pool.length)];
   if (pick) radPlay(pick);
@@ -8944,7 +8945,7 @@ function radSheetHtml() {
   const st = RAD_LIVE.state;
   const statCls = st === 'rec' ? 'rec' : (st === 'live' ? 'live' : '');
   const statTxt = st === 'rec'
-    ? ('● REC ' + (RAD_LIVE.rec ? ((performance.now() - RAD_LIVE.rec.t0) / 1000).toFixed(1) : '0.0') + 'S')
+    ? radRecLabel(RAD_LIVE.rec ? ((performance.now() - RAD_LIVE.rec.t0) / 1000) : 0)
     : st === 'tuning' ? 'TUNING…' : st === 'live' ? 'LIVE' : 'IDLE';
   const playBtn = (st === 'live' || st === 'tuning' || st === 'rec')
     ? `<button class="btn sm" data-act="smpradstop">■ STOP</button>`
@@ -8956,7 +8957,7 @@ function radSheetHtml() {
     <div class="rad-top">
       <div style="min-width:0">
         <div class="rad-name">${cur ? smpEsc(cur.name) : 'WORLD RADIO SAMPLER'}</div>
-        <div class="rad-sub">${cur ? smpEsc(cur.sub) : 'TUNE A STATION OR PASTE STREAM URL · CAPTURE UP TO 20S'}</div>
+        <div class="rad-sub">${cur ? smpEsc(cur.sub) : 'TUNE A STATION OR PASTE STREAM URL · CAPTURE UP TO 90S'}</div>
       </div>
       <div class="rad-stat ${statCls}" id="radstat">${statTxt}</div>
     </div>
@@ -9193,6 +9194,133 @@ async function smpUseStem(kind) {
   }, 25);
 }
 
+/* ---- fast onset-flux BPM detector + bar-locked section finder + Send to Scene ---- */
+function smpDetectBpm(data) {
+  if (!data || data.length < SMP_RATE * 1.5) return Math.round(S.bpm || 120);
+  const hop = 512, maxN = Math.min(data.length, SMP_RATE * 24);
+  const nf = Math.floor(maxN / hop);
+  if (nf < 32) return Math.round(S.bpm || 120);
+  const rms = new Float32Array(nf);
+  for (let f = 0; f < nf; f++) {
+    let s = 0, off = f * hop;
+    for (let i = 0; i < hop; i++) { const v = data[off + i]; s += v * v; }
+    rms[f] = Math.sqrt(s / hop);
+  }
+  const flux = new Float32Array(nf);
+  let mean = 0;
+  for (let f = 1; f < nf; f++) {
+    const d = Math.log1p(20 * rms[f]) - Math.log1p(20 * rms[f - 1]);
+    flux[f] = d > 0 ? d : 0;
+    mean += flux[f];
+  }
+  mean /= nf;
+  for (let f = 0; f < nf; f++) flux[f] = Math.max(0, flux[f] - mean * 0.5);
+  const fps = SMP_RATE / hop;
+  const corr = lag => {
+    if (lag < 1 || lag >= nf - 4) return 0;
+    let sum = 0, n = nf - lag;
+    for (let f = 0; f < n; f++) sum += flux[f] * flux[f + lag];
+    return sum / n;
+  };
+  let bestBpm = Math.round(S.bpm || 120), bestScore = -1;
+  for (let bpm = 70; bpm <= 170; bpm++) {
+    const lag = Math.round((fps * 60) / bpm);
+    const sc = (corr(lag) + 0.5 * corr(lag * 2) + 0.25 * corr(lag * 4)) * (1 - 0.12 * Math.abs(bpm - 118) / 50);
+    if (sc > bestScore) { bestScore = sc; bestBpm = bpm; }
+  }
+  return bestScore > 1e-6 ? bestBpm : Math.round(S.bpm || 120);
+}
+
+function smpClipBpm(o, r) {
+  if (o.clipBpm && o.clipBpmId === o.id) return o.clipBpm;
+  const bpm = r ? (r.bpm || (r.bpm = smpDetectBpm(r.data))) : Math.round(S.bpm || 120);
+  o.clipBpm = bpm;
+  o.clipBpmId = o.id;
+  return bpm;
+}
+
+function smpSetSection(t, o, r, startSec, bars) {
+  if (!r || !r.data || !r.data.length) return;
+  const totalSecs = r.data.length / SMP_RATE;
+  const bpm = smpClipBpm(o, r);
+  const durSec = bars * 4 * (60 / bpm);
+  let sa = 0, sb = 1, actualBars = bars;
+  if (durSec < totalSecs) {
+    const s0 = Math.max(0, Math.min(totalSecs - durSec, startSec));
+    sa = s0 / totalSecs;
+    sb = Math.min(1, (s0 + durSec) / totalSecs);
+  } else {
+    actualBars = Math.max(0.5, Math.round((totalSecs / (4 * 60 / bpm)) * 2) / 2);
+  }
+  setVal(t, 'Start', sa);
+  setVal(t, 'End', sb);
+  o.lpBars = actualBars;
+  o.secBars = bars;
+  if (t.engine === 'sampler' && o.keys === 'slices') {
+    o.region = [Math.round(sa * r.data.length), Math.round(sb * r.data.length)];
+  }
+  SMP_MSG = bars + 'B LOCKED (' + (sa * totalSecs).toFixed(1) + 'S – ' + (sb * totalSecs).toFixed(1) + 'S @ ' + Math.round(bpm) + ' BPM)';
+  if (typeof gbSyncLoopers === 'function') gbSyncLoopers();
+  renderPage('');
+  renderSheet();
+}
+
+function smpNudgeSection(deltaBeats) {
+  const t = tr(), o = smpOf(t), r = REELS.get(o.id);
+  if (!r || !r.data.length) return;
+  const totalSecs = r.data.length / SMP_RATE;
+  const bpm = smpClipBpm(o, r);
+  const bars = o.secBars || o.lpBars || 4;
+  const curStart = val(t, 'Start') * totalSecs;
+  smpSetSection(t, o, r, curStart + deltaBeats * (60 / bpm), bars);
+}
+
+function smpBpmMul(mul) {
+  const t = tr(), o = smpOf(t), r = REELS.get(o.id);
+  if (!r || !r.data.length) return;
+  const cur = smpClipBpm(o, r);
+  o.clipBpm = Math.max(50, Math.min(220, Math.round(cur * mul)));
+  o.clipBpmId = o.id;
+  const totalSecs = r.data.length / SMP_RATE;
+  smpSetSection(t, o, r, val(t, 'Start') * totalSecs, o.secBars || o.lpBars || 4);
+}
+
+function smpApplySongBpm() {
+  const t = tr(), o = smpOf(t), r = REELS.get(o.id);
+  const bpm = Math.max(40, Math.min(220, Math.round(smpClipBpm(o, r))));
+  S.bpm = bpm;
+  SMP_MSG = 'SONG BPM SET TO ' + bpm;
+  if (typeof gbSyncLoopers === 'function') gbSyncLoopers();
+  if (typeof renderAll === 'function') renderAll(); else renderPage('');
+  renderSheet();
+}
+
+function smpSendToScene(sceneIdx) {
+  const t = tr(), o = smpOf(t), r = REELS.get(o.id);
+  if (!r || !r.data.length || sceneIdx < 0 || sceneIdx >= 6) return;
+  const sa = val(t, 'Start');
+  const sb = Math.max(sa + 0.005, val(t, 'End'));
+  const bars = o.secBars || o.lpBars || 4;
+  if (t.engine !== 'looper') {
+    t.engine = 'looper';
+    t.smpInit = 'looper';
+    t.vals['looper:Start'] = sa;
+    t.vals['looper:End'] = sb;
+    o.lpBars = bars;
+  }
+  const c = clipOf(t, sceneIdx, true);
+  c.snap = c.snap || {};
+  c.snap['v|looper:Start'] = sa;
+  c.snap['v|looper:End'] = sb;
+  c.lpBars = bars;
+  if (curClipIdx(t) === sceneIdx && typeof clipSeen !== 'undefined') clipSeen.set(t, c);
+  SMP_MSG = 'SENT ' + bars + 'B SECTION → SCENE ' + (sceneIdx + 1) + ' (WARP)';
+  if (typeof gbSyncLoopers === 'function') gbSyncLoopers();
+  if (typeof gbSync === 'function') gbSync();
+  if (typeof renderAll === 'function') renderAll(); else renderPage('');
+  renderSheet();
+}
+
 function sampleSheetHtml() {
   const t = tr(), o = smpOf(t), meta = smpMeta(o.id), ui = bwUi('sample');
   const msg = SMP_MSG ? `<div class="hint" style="margin-top:4px;color:var(--rec)">${smpEsc(SMP_MSG)}</div>` : '';
@@ -9204,6 +9332,34 @@ function sampleSheetHtml() {
   }
   const chokeOn = o.choke ?? (o.keys === 'slices');
   const curStem = o.id && o.id.includes('::') ? o.id.split('::')[1] : 'orig';
+  const r = REELS.get(o.id);
+  const canSec = (t.engine === 'sampler' || t.engine === 'looper') && r && r.data && r.data.length >= SMP_RATE * 1.5;
+  const clipBpm = canSec ? smpClipBpm(o, r) : Math.round(S.bpm || 120);
+  const activeBars = o.secBars || (t.engine === 'looper' ? o.lpBars : 0);
+  const secRows = canSec ? [
+    bwSetRow('BPM ' + Math.round(clipBpm), [
+      ['smpsecbpm:0.5', '÷2', false],
+      ['smpsecbpm:2', '×2', false],
+      ['smpsecsongbpm:0', '→ SONG', Math.round(S.bpm || 120) === Math.round(clipBpm)],
+    ]),
+    bwSetRow('Section', [
+      ['smpsecbars:2', '2B', activeBars === 2],
+      ['smpsecbars:4', '4B', activeBars === 4],
+      ['smpsecbars:8', '8B', activeBars === 8],
+      ['smpsecbars:16', '16B', activeBars === 16],
+    ]),
+    bwSetRow('Move', [
+      ['smpsecnudge:-4', '◀ BAR', false],
+      ['smpsecnudge:-1', '◀ BT', false],
+      ['smpsecnudge:1', 'BT ▶', false],
+      ['smpsecnudge:4', 'BAR ▶', false],
+    ]),
+    bwSetRow('→ Scene', [0, 1, 2, 3, 4, 5].map(s => {
+      const cl = t.clips[s];
+      const hasSec = !!(cl && cl.snap && cl.snap['v|looper:Start'] !== undefined);
+      return ['smpsecscene:' + s, 'S' + (s + 1) + (hasSec && cl.lpBars ? '·' + cl.lpBars + 'B' : ''), hasSec];
+    })),
+  ] : [];
   const rows = [
     bwSetRow('Stems', [
       ['smpstem:orig', 'ORIG', curStem === 'orig'],
@@ -9212,6 +9368,7 @@ function sampleSheetHtml() {
       ['smpstem:vocals', 'VOX', curStem === 'vocals'],
       ['smpstem:other', 'OTHER', curStem === 'other'],
     ]),
+    ...secRows,
     bwSetRow('Chop', [['smpchop:4', '4', false], ['smpchop:8', '8', false], ['smpchop:16', '16', false], ['smpchop:0', 'CLR', false]]),
     ...(t.engine === 'sampler'
       ? [
@@ -9220,11 +9377,16 @@ function sampleSheetHtml() {
           bwSetRow('Choke', [['smpchoke:1', 'MONO', chokeOn], ['smpchoke:0', 'POLY', !chokeOn]]),
           bwSetRow('Dir', [['smprev:0', 'FWD', !o.rev], ['smprev:1', 'REV', !!o.rev]]),
         ]
-      : [
-          bwSetRow('Keys', [['smpkeys:slices', 'PADS', o.keys === 'slices'], ['smpkeys:pitch', 'KEYS', o.keys !== 'slices']]),
-          bwSetRow('Head', [['mgdrift:0', 'SYNC', !o.drift], ['mgdrift:1', 'DRIFT', !!o.drift]]),
-          bwSetRow('Time', [['smplock:0', 'STRETCH', !o.lock], ['smplock:1', 'TAPE', o.lock]]),
-        ]),
+      : t.engine === 'looper'
+        ? [
+            bwSetRow('Warp', [['smplpstr:1', 'WARP', o.lpStretch !== false], ['smplpstr:0', 'TAPE', o.lpStretch === false]]),
+            bwSetRow('Dir', [['smprev:0', 'FWD', !o.rev], ['smprev:1', 'REV', !!o.rev]]),
+          ]
+        : [
+            bwSetRow('Keys', [['smpkeys:slices', 'PADS', o.keys === 'slices'], ['smpkeys:pitch', 'KEYS', o.keys !== 'slices']]),
+            bwSetRow('Head', [['mgdrift:0', 'SYNC', !o.drift], ['mgdrift:1', 'DRIFT', !!o.drift]]),
+            bwSetRow('Time', [['smplock:0', 'STRETCH', !o.lock], ['smplock:1', 'TAPE', o.lock]]),
+          ]),
   ].join('');
   const cr = meta && meta.credit ? `<div class="hint" style="margin-top:8px">${smpEsc(meta.credit.title)}. ${smpEsc(meta.credit.author)}. ${smpEsc(meta.credit.licence)}.</div>` : '';
   return bwTabs('sample', ui) + `<canvas id="smpwave" class="smpwave" aria-label="Waveform. Tap to add or remove a slice marker."></canvas><div class="bwset">${rows}</div>${msg}${cr}`;
@@ -9236,6 +9398,15 @@ function smpAct(act, x, y) {
   const t = tr(), o = smpOf(t);
   switch (act) {
     case 'smpstem': smpUseStem(x); return;
+    case 'smpsecbars': {
+      const r = REELS.get(o.id);
+      if (r && r.data.length) smpSetSection(t, o, r, val(t, 'Start') * (r.data.length / SMP_RATE), Math.max(1, +x || 4));
+      return;
+    }
+    case 'smpsecnudge': smpNudgeSection(+x || 0); return;
+    case 'smpsecbpm': smpBpmMul(+x || 1); return;
+    case 'smpsecsongbpm': smpApplySongBpm(); return;
+    case 'smpsecscene': smpSendToScene(+x); return;
     case 'smpradplay': {
       const idx = +x;
       const shown = RAD_LIVE.shown || radVisibleList();
@@ -9370,7 +9541,8 @@ function gbSyncLoopers() {
     const o = t.smp;
     if (t.engine === 'looper' || (t.engine === 'sampler' && o && o.keys === 'loop')) {
       const on = !!(S.playing && t.play >= 0 && !t.mix.mute);
-      const bars = Math.max(.25, (o && o.lpBars) || 4);
+      const clip = t.play >= 0 ? t.clips[t.play] : null;
+      const bars = Math.max(.25, (clip && clip.lpBars) || (o && o.lpBars) || 4);
       const elapsedSteps = Math.max(0, (S.bar * 16 + Math.max(0, S.step)) - (t.start || 0));
       const phase01 = on ? (((elapsedSteps / 16) % bars) / bars) : 0;
       gbSend({ k: 'lph', t: i, p: phase01, on: on ? 1 : 0 });
@@ -9386,7 +9558,8 @@ function gbSmSync(t, i, tm, putK) {
   const set = (id, v) => putK('sm' + i + '.' + id, { k: 'smp', t: i, id, v }, v), v = n => clamp01(val(t, n) + modOf(t, n, tm));
   const setLp = (id, val0) => putK('lp' + i + '.' + id, { k: 'lp', t: i, id, v: val0 }, val0);
   if (code === 11) {
-    setLp(0, v('Start')); setLp(1, v('End')); setLp(2, Math.max(.25, o.lpBars || 4));
+    const lpClip = t.play >= 0 ? t.clips[t.play] : (t.clips[curClipIdx(t)] || null);
+    setLp(0, v('Start')); setLp(1, v('End')); setLp(2, Math.max(.25, (lpClip && lpClip.lpBars) || o.lpBars || 4));
     setLp(3, o.lpStretch === false ? 0 : 1); setLp(4, v('Pitch')); setLp(5, v('Window'));
     setLp(6, v('Nudge')); setLp(7, v('Tone')); setLp(8, v('Fade')); setLp(9, o.rev ? 1 : 0); setLp(10, v('Level'));
   } else if (code === 4) { set(0, v('Start')); set(1, v('End')); set(3, v('Tune')); set(6, v('Slice')); set(2, o.play === 'loop' ? 1 : 0); set(8, o.play === 'one' ? 0 : 1); set(7, o.keys === 'slices' ? 1 : 0); set(5, (o.keys === 'slices' ? val(t, 'Reverse') >= .5 : o.rev) ? 1 : 0); set(18, v('Slice atk')); set(19, v('Slice dec')); set(20, (o.choke ?? (o.keys === 'slices')) ? 1 : 0); set(21, v('Stutter')); set(24, v('Level')); set(25, v('Filter')); }
@@ -10902,9 +11075,18 @@ function scnRecord(keys, snap, pre) {
 // a clip that becomes current puts its values back (and a running build's sweep goes back on top)
 const clipSeen = new Map();
 function clipRecall() {
-  let any = false;
-  tracks.forEach((t, i) => { const c = clipCurOf(t); if (clipSeen.get(t) === c) return; clipSeen.set(t, c); if (!c || !c.snap) return; for (const k in c.snap) pfSet('t' + i + '|' + k, c.snap[k]); any = true; });
-  if (!any) return; if (PF.build) pfTick();
+  let any = false, lpAny = false;
+  tracks.forEach((t, i) => {
+    const c = clipCurOf(t);
+    if (clipSeen.get(t) === c) return;
+    clipSeen.set(t, c);
+    if (!c) return;
+    if (c.snap) { for (const k in c.snap) pfSet('t' + i + '|' + k, c.snap[k]); any = true; }
+    if (c.lpBars && t.smp) { t.smp.lpBars = c.lpBars; any = true; lpAny = true; }
+  });
+  if (!any) return;
+  if (lpAny && typeof gbSyncLoopers === 'function') gbSyncLoopers();
+  if (PF.build) pfTick();
   if (typeof kRefreshSoon === 'function') kRefreshSoon();
 }
 HAS.recall = true;

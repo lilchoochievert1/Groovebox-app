@@ -2,6 +2,14 @@
 
 All notable changes to **Groovebox** are documented here.
 
+## [v228] - 2026-12-24
+### Live Radio Long Capture, Bar-Locked Sections & Remix Scenes
+- **90-Second Radio Capture & Live Bar Readout (`RAD_MAX_SECS = 90`, `RAD_MAX_BYTES = 12 MB`):** Capture full verses and choruses from live radio with a live **`● REC 16.4S · ~8.2B`** readout synced to song BPM.
+- **Strict `● REC ONLY` CORS Filter (`radProbeCors`, `radVisibleList`):** Tightened CORS probing to verify audio MIME types (`audio/*`, `mpeg`, `aac`, `ogg`, `octet-stream`) and removed the unrecordable fallback so `● REC ONLY` never surfaces blocked stations.
+- **Auto-BPM Bar-Locked Section Finder (`smpDetectBpm`, `smpSetSection`, `smpNudgeSection`):** Added fast onset-flux BPM detection (cached on each reel) plus `BPM` (`÷2` / `×2` / `→ SONG`), `Section` (`2B | 4B | 8B | 16B`), and `Move` (`◀ BAR | ◀ BT | BT ▶ | BAR ▶`) rows in Sample `EDIT` to lock exact integer-bar brackets and slide them across a long capture.
+- **One-Tap `→ Scene` Remix Arrangement (`smpSendToScene`, `clipRecall`, `gbSyncLoopers`):** Send any bar-locked section straight to Scenes `S1–S6` in time-stretched `WARP` (`looper`) mode with per-clip `Start`, `End`, and `lpBars` — zero sample duplication, so S1 can hold a 4-bar Intro, S2 an 8-bar Verse, and S3 an 8-bar Chorus.
+- Bumped `GB_VERSION` to `"v228"` and `sw.js` cache key to `'gb-v228'`.
+
 ## [v227] - 2026-12-24
 ### Sequential Track Numbering Fix
 - Kept WASM track slots fixed on bus rerouting/duplication (zero audio skips) while displaying sequential `1..N` visual track numbers (`trkNum` / `sessOrder()`) consistently across Session headers, the Track rail, bus track chips, and sheet titles.

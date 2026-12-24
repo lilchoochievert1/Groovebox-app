@@ -1,6 +1,8 @@
 # Groovebox Kanban
 
 ## Done
+- **v228** — Live Radio Long Capture, Bar-Locked Sections & Remix Scenes (90s / 12MB capture with live `● REC S · ~B` bar readout; strict `● REC ONLY` CORS + audio content-type filter; fast onset-flux `smpDetectBpm` + `BPM ÷2/×2/→ SONG`, `2B/4B/8B/16B` bar-locked section brackets, `◀ BAR / ◀ BT / BT ▶ / BAR ▶` sliding, and one-tap `→ Scene` `S1–S6` WARP looper clips with per-clip `lpBars`)
+- **v227** — Sequential Track Numbering Fix (kept WASM slots fixed on bus reroute/duplication while rendering sequential `1..N` visual track numbers via `trkNum` / `sessOrder()`)
 - **v226** — Mixing & Stability Polish (piecewise-dB console fader taper putting 60% of fader travel in the `0` to `-12 dB` sweet spot with `-3 dB` mark; boosted `smpLevel` RMS target to `0.38` with transparent soft-ceiling limiter + `Sampler`/`Looper` default Level `0.95` to match synth loudness; eliminated audio skips on track bus rerouting, duplication, and deletion by preserving unaffected WASM slots and syncing immediately)
 - **v225** — Expanded Wavetables & Folder Browser (6 new procedural wavetables `WT_EXTRA`, unified folder/search/favourites browser, 4 curated presets, `tests/wavetable.test.mjs`)
 - **v224** — Hexagonal Harmonic Table (`HEX` play mode in `PLAY`: isomorphic 5th/Maj3rd/Min3rd hex lattice, multi-touch polyphony + drag-across-hexes strumming, `SCALE | ALL` lock, native BUBBLE/TICK haptics + visual pop ripples, and live `REC` recording) + saved tabled Expressive Slide prototype at `docs/mocks/expressive-play-mock.html`
@@ -19,7 +21,6 @@
 
 ## Up Next
 - **Active Session Plan (`docs/TOMORROW_PLAN.md`):**
-  - **Radio Sampler Polish (Strict CORS + Long Bar-Synced Capture + Slice-to-Clips)** — Remove unrecordable fallback stations, verify `audio/*` headers, expand curated stations, add longer capture with live BPM bar counter, and slice long radio captures into separate Scene clips
   - **Breaks Engine (`v219`) Iteration** — Refine Breakbeat Gen + 4-Bar FX Sequencer after hands-on testing vs. `CLASSIC CHOP`
 - **Punch-In Performance FX (Perform page)** — Tabled for later (see `docs/PERFORM_FX_PROPOSAL.md`); 1–3 custom Perform pages combining Bus X/Y macros with momentary/latched punch-in FX pads (1/4–1/16 Stutter / Sophie-style Beat Repeat, HP/LP Sweep, Reverb Wash, Freeze, Crush, Drive, Dub Echo, Tape/Mute Drop)
 - **Expressive Slide Play Surface** — Tabled prototype at `docs/mocks/expressive-play-mock.html` (LinnStrument/GeoShred-style continuous X pitch-glide + Y filter/vibrato; needs ergonomics polish to separate intentional pitch-bend from dragging across notes)
