@@ -1,6 +1,7 @@
 # Groovebox Kanban
 
 ## Done
+- **v229** — Breaks Engine Native Groovebox Hardware UI (replaced applet-copied `<input type="range">` sliders and hardcoded dark-green cards with Groovebox recessed `.bg-slbar` drag fill-bars, native `.seg-rail` controls, dark LCD 16-step cells with 3px top LED bars using theme CSS tokens, and a pinned Bar/Step strip + `PATTERN & MIX | FX SEQUENCER` switcher)
 - **v228** — Live Radio Long Capture, Bar-Locked Sections & Remix Scenes (90s / 12MB capture with live `● REC S · ~B` bar readout; strict `● REC ONLY` CORS + audio content-type filter; fast onset-flux `smpDetectBpm` + `BPM ÷2/×2/→ SONG`, `2B/4B/8B/16B` bar-locked section brackets, `◀ BAR / ◀ BT / BT ▶ / BAR ▶` sliding, and one-tap `→ Scene` `S1–S6` WARP looper clips with per-clip `lpBars`)
 - **v227** — Sequential Track Numbering Fix (kept WASM slots fixed on bus reroute/duplication while rendering sequential `1..N` visual track numbers via `trkNum` / `sessOrder()`)
 - **v226** — Mixing & Stability Polish (piecewise-dB console fader taper putting 60% of fader travel in the `0` to `-12 dB` sweet spot with `-3 dB` mark; boosted `smpLevel` RMS target to `0.38` with transparent soft-ceiling limiter + `Sampler`/`Looper` default Level `0.95` to match synth loudness; eliminated audio skips on track bus rerouting, duplication, and deletion by preserving unaffected WASM slots and syncing immediately)

@@ -478,59 +478,55 @@ input.hapov { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0
 .midi-btns { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; margin-bottom: 8px; }
 .midi-btns .btn { height: 32px !important; min-height: 32px !important; padding: 0 4px !important; font-size: 7.5px !important; letter-spacing: .04em; background: #101412 !important; border: 1px solid var(--line) !important; color: var(--ink2) !important; clip-path: none !important; background-image: none !important; box-shadow: none !important; }
 .midi-btns .btn.on { background: var(--ink) !important; border-color: var(--ink) !important; color: #000 !important; }
-/* ---- v219: Breakbeat Generator + 4-Bar Overlapping FX Sequencer ---- */
-.bg-wrap { display: flex; flex-direction: column; gap: 6px; padding: 2px 4px 6px; overflow-y: auto; flex: 1 1 auto; min-height: 0; }
-.bg-top { display: flex; align-items: center; justify-content: space-between; gap: 4px; flex-wrap: wrap; }
-.bg-seed { display: inline-flex; align-items: center; gap: 3px; }
-.bg-seed span { font: 8px var(--wide, var(--px)); color: var(--ink); letter-spacing: .06em; padding: 0 4px; }
-.bg-wrap .btn.sm { height: 24px !important; min-height: 24px !important; padding: 0 7px !important; font-size: 7.5px !important; letter-spacing: .05em; background: #101412 !important; border: 1px solid var(--line) !important; color: var(--ink2) !important; clip-path: none !important; background-image: none !important; box-shadow: none !important; }
-.bg-wrap .btn.sm.on { background: var(--ink) !important; border-color: var(--ink) !important; color: #000 !important; }
-.bg-card { border: 1px solid var(--line); background: #080a09; padding: 6px 7px; display: flex; flex-direction: column; gap: 5px; }
+/* ---- v229: Breaks Generator + 4-Bar Overlapping FX Sequencer (Groovebox Hardware UI) ---- */
+.bg-wrap { display: flex; flex-direction: column; gap: 6px; padding: 2px 0 4px; overflow-y: auto; flex: 1 1 auto; min-height: 0; }
+.bg-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 4px 6px; border: 1px solid var(--line); background: var(--bg2, #080a09); }
+.bg-seed { display: inline-flex; align-items: center; gap: 4px; }
+.bg-seed-val { font: 8.5px var(--wide, var(--px)); color: var(--ink); letter-spacing: .08em; min-width: 64px; text-align: center; }
+.bg-panel { border: 1px solid var(--line); background: var(--bg2, #080a09); padding: 6px 7px; display: flex; flex-direction: column; gap: 6px; }
 .bg-hd { display: flex; align-items: center; justify-content: space-between; gap: 6px; font: 7.5px var(--wide, var(--px)); letter-spacing: .08em; color: var(--ink3); text-transform: uppercase; }
 .bg-hd b { color: var(--ink); font-weight: 400; }
-.bg-wts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
-.bg-wt { display: flex; flex-direction: column; gap: 2px; font: 7.5px var(--wide, var(--px)); }
-.bg-wt div { display: flex; justify-content: space-between; gap: 2px; overflow: hidden; }
-.bg-wt span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.bg-wt input, .bg-sl input { width: 100%; margin: 0; accent-color: var(--ink); height: 16px; }
-.bg-sls { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.bg-sl { display: flex; flex-direction: column; gap: 2px; font: 7.5px var(--wide, var(--px)); color: var(--ink2); }
-.bg-sl div { display: flex; justify-content: space-between; }
-.bg-sl b { color: var(--ink); font-weight: 400; }
-.bg-seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; border: 1px solid var(--line); background: #040505; }
-.bg-seg .btn.sm { border: 0 !important; border-right: 1px solid var(--line) !important; background: transparent !important; height: 24px !important; padding: 0 2px !important; }
-.bg-seg .btn.sm:last-child { border-right: 0 !important; }
-.bg-seg .btn.sm.on { background: var(--ink) !important; color: #000 !important; }
 .bg-bars { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
-.bg-btab { background: #0c100e; border: 1px solid var(--line); padding: 4px 5px; display: flex; flex-direction: column; gap: 3px; text-align: left; }
-.bg-btab.cur { border-color: var(--ink); background: color-mix(in srgb, var(--ink) 12%, #0c100e); }
-.bg-btab.off { opacity: .35; }
-.bg-btab.pl { box-shadow: inset 0 -2px 0 #fff; }
+.bg-btab { background: var(--bg, #050606); border: 1px solid var(--line); padding: 4px 5px; display: flex; flex-direction: column; gap: 4px; text-align: left; }
+.bg-btab.cur { border-color: var(--ink); background: color-mix(in srgb, var(--ink) 10%, var(--bg, #050606)); }
+.bg-btab.off { opacity: .32; }
+.bg-btab.pl { box-shadow: inset 0 -2px 0 var(--ink); }
 .bg-btab-top { display: flex; align-items: center; justify-content: space-between; font: 7.5px var(--wide, var(--px)); color: var(--ink2); }
 .bg-btab.cur .bg-btab-top b { color: var(--ink); }
 .bg-btab-top b { font-weight: 400; }
 .bg-dots { display: flex; gap: 2px; align-items: center; }
 .bg-dots i { width: 4px; height: 4px; border-radius: 50%; display: block; }
 .bg-mini { display: grid; grid-template-columns: repeat(16, 1fr); gap: 1px; height: 4px; }
-.bg-mini i { display: block; }
-.bg-brow { display: grid; grid-template-columns: repeat(16, minmax(0, 1fr)); gap: 1px; background: #060807; border: 1px solid var(--line); padding: 2px; }
-.bg-bcell { height: 26px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 2px 0; border: 1px solid rgba(0,0,0,.45); user-select: none; }
+.bg-mini i { display: block; opacity: .85; }
+.bg-brow { display: grid; grid-template-columns: repeat(16, minmax(0, 1fr)); gap: 2px; background: var(--bg, #050606); border: 1px solid var(--line); padding: 3px; }
+.bg-bcell { height: 28px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 3px 0 2px; background: color-mix(in srgb, var(--bc) 14%, var(--bg, #050606)); border: 1px solid color-mix(in srgb, var(--bc) 34%, var(--line)); border-top: 3px solid var(--bc); user-select: none; position: relative; }
 .bg-bcell:nth-child(4n) { margin-right: 1px; }
-.bg-bcell.ph { outline: 1.5px solid #fff; outline-offset: -1px; filter: brightness(1.25); z-index: 2; }
-.bg-bcell.fl { box-shadow: inset 0 -3px 0 rgba(0,0,0,.55); }
-.bg-bcell b { font: 700 7.5px/1 var(--px); color: #000; }
-.bg-bcell span { font: 700 7px/1 var(--px); color: rgba(0,0,0,.78); }
+.bg-bcell.ph { border-color: #fff; background: color-mix(in srgb, var(--bc) 36%, var(--bg, #050606)); box-shadow: 0 0 0 1px #fff inset; z-index: 2; }
+.bg-bcell.fl::after { content: ''; position: absolute; left: 2px; right: 2px; bottom: 1px; height: 2px; background: var(--bc); opacity: .9; }
+.bg-bcell b { font: 7px/1 var(--wide, var(--px)); color: var(--ink2); font-weight: 400; }
+.bg-bcell span { font: 700 8px/1 var(--px); color: var(--ink); }
+.bg-tabs { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--line); background: var(--bg, #040505); }
+.bg-tabs .btn { height: 28px !important; min-height: 28px !important; border: 0 !important; border-right: 1px solid var(--line) !important; background: transparent !important; color: var(--ink2) !important; font-size: 7.5px !important; letter-spacing: .07em; clip-path: none !important; background-image: none !important; box-shadow: none !important; }
+.bg-tabs .btn:last-child { border-right: 0 !important; }
+.bg-tabs .btn.on { background: var(--ink) !important; color: #000 !important; }
+.bg-wts { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+.bg-sls { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.bg-slbar { position: relative; height: 28px; border: 1px solid var(--line); background: var(--bg, #050606); touch-action: none; user-select: none; cursor: ew-resize; overflow: hidden; display: flex; align-items: center; justify-content: space-between; padding: 0 7px; }
+.bg-slbar.off { opacity: .35; pointer-events: none; border-style: dashed; }
+.bg-slbar i { position: absolute; left: 0; top: 0; bottom: 0; background: color-mix(in srgb, var(--sc, var(--ink)) 28%, transparent); border-right: 2px solid var(--sc, var(--ink)); pointer-events: none; }
+.bg-slbar span, .bg-slbar b { position: relative; z-index: 1; font: 7.5px/1 var(--wide, var(--px)); letter-spacing: .06em; text-transform: uppercase; pointer-events: none; }
+.bg-slbar span { color: var(--ink2); display: inline-flex; align-items: center; gap: 5px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bg-slbar span em { width: 6px; height: 6px; border-radius: 1px; background: var(--sc, var(--ink)); flex: 0 0 6px; display: inline-block; }
+.bg-slbar b { color: var(--ink); font-weight: 400; flex: 0 0 auto; margin-left: 4px; }
+.bg-fxlanes { display: flex; flex-direction: column; gap: 3px; }
 .bg-fxlane { display: flex; align-items: stretch; gap: 4px; }
-.bg-fxtag { width: 44px; flex: 0 0 44px; background: #0c100e; border: 1px solid var(--line); border-left: 3px solid var(--fc); color: var(--ink2); font: 7.5px var(--wide, var(--px)); display: flex; align-items: center; padding: 0 4px; text-align: left; }
-.bg-fxtag.cur { background: rgba(255,255,255,.08); color: #fff; border-color: var(--fc); }
-.bg-fxst { flex: 1; display: grid; grid-template-columns: repeat(16, minmax(0, 1fr)); gap: 1px; background: #060807; border: 1px solid var(--line); padding: 2px; touch-action: none; }
-.bg-st { height: 22px; background: #0d1210; border: 1px solid #18201c; position: relative; }
-.bg-st:nth-child(4n) { border-right-color: #2e3a33; }
-.bg-st.on { background: var(--fc); border-color: var(--fc); }
+.bg-fxtag { width: 46px; flex: 0 0 46px; background: var(--bg, #050606); border: 1px solid var(--line); border-left: 3px solid var(--fc); color: var(--ink2); font: 7.5px var(--wide, var(--px)); display: flex; align-items: center; padding: 0 5px; text-align: left; letter-spacing: .04em; }
+.bg-fxtag.cur { background: color-mix(in srgb, var(--fc) 18%, var(--bg, #050606)); color: var(--ink); border-color: var(--fc); }
+.bg-fxst { flex: 1; display: grid; grid-template-columns: repeat(16, minmax(0, 1fr)); gap: 2px; background: var(--bg, #050606); border: 1px solid var(--line); padding: 2px; touch-action: none; }
+.bg-st { height: 22px; background: color-mix(in srgb, var(--line) 35%, var(--bg, #050606)); border: 1px solid transparent; position: relative; }
+.bg-st:nth-child(4n) { margin-right: 1px; }
+.bg-st.on { background: color-mix(in srgb, var(--fc) 78%, #000); border-color: var(--fc); box-shadow: inset 0 1px 0 rgba(255,255,255,.35); }
 .bg-st.ph::after { content: ''; position: absolute; inset: 0; border: 1.5px solid #fff; pointer-events: none; }
-.bg-vseg { display: inline-flex; border: 1px solid var(--line); background: #060807; margin-right: 4px; }
-.bg-vseg .btn.sm { height: 24px !important; min-height: 24px !important; padding: 0 7px !important; font-size: 7.5px !important; border: 0 !important; background: transparent !important; color: var(--ink2) !important; clip-path: none !important; background-image: none !important; box-shadow: none !important; }
-.bg-vseg .btn.sm.on { background: var(--ink) !important; color: #000 !important; }
 .slot .nm { flex: 1; font: 10px var(--px); color: var(--ink2); min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .hdr .t1 { font-size: 16px; } .hdr .bpm { font-size: 10px; } .hdr .bpm button { font-size: 10px; padding: 0 3px; }
 
@@ -5494,7 +5490,7 @@ document.addEventListener('pointerdown', e => {
   const rk = tg.closest('.rk[data-trk]');
   if (rk) { const i = +rk.dataset.trk, id = e.pointerId, lt = holdTimer(rk, () => { holdFired(); S.sheet = { kind: 'trk', i }; renderSheet(); }, 550); const cancel = ev => { if (ev.pointerId !== id) return; clearTimeout(lt); removeEventListener('pointerup', cancel); removeEventListener('pointercancel', cancel); }; addEventListener('pointerup', cancel); addEventListener('pointercancel', cancel); vSwipe(e); return; }
   if (tg.closest('#hdr') && !tg.closest('button')) { vSwipe(e); return; }
-  if (tg.closest('#pagearea') && !tg.closest('button, select, input, canvas, .knob, .vs, .chsl, .chbn')) pageSwipe(e);
+  if (tg.closest('#pagearea') && !tg.closest('button, select, input, canvas, .knob, .vs, .chsl, .chbn, .bg-slbar, .bg-fxst')) pageSwipe(e);
 });
 
 /* ============================ boot ============================ */
@@ -5508,7 +5504,7 @@ requestAnimationFrame(frame);
 </script>
 <script src="gb-wasm.js"></script>
 <script>
-const GB_VERSION = "v228";
+const GB_VERSION = "v229";
 /* ============================ real sound: Plaits + drum kit compiled to WebAssembly ============================
    The same C++ as the Android app's engine (Mutable Instruments Plaits, MIT) runs here in an AudioWorklet.
    Keys, the sequencer, and every knob on the screen drive it. The old oscillator blip stays as a fallback. */
@@ -13499,61 +13495,78 @@ function brkGenHtml(t) {
   const G = brkGenOf(t), o = brkOf(t);
   if (!G.steps) brkGenBake(t, false);
   const loaded = chopLoaded(t).slice(0, 4);
-  const wts = [0, 1, 2, 3].map(i => {
-    const sl = o.slots[i], nm = sl ? String(sl.name || ('BRK ' + (i + 1))).replace(/\.[^.]+$/, '').toUpperCase().slice(0, 8) : 'EMPTY';
-    const col = BG_COLS[i], off = !sl;
-    return `<label class="bg-wt" style="${off ? 'opacity:.35' : ''}"><div><span style="color:${col}">${nm}</span><span>${off ? '--' : G.weights[i] + '%'}</span></div><input type="range" min="0" max="100" step="5" value="${G.weights[i]}" data-bgsl="w:${i}" ${off ? 'disabled' : ''} style="accent-color:${col}"></label>`;
-  }).join('');
-  const styles = BG_STYLES.map(st => `<button class="btn sm ${G.style === st ? 'on' : ''}" data-bg="style:${st}">${st}</button>`).join('');
-  const chunks = BG_CHUNKS.map(([k, l]) => `<button class="btn sm ${G.chunk === k ? 'on' : ''}" data-bg="chunk:${k}">${l}</button>`).join('');
-  const cads = [2, 4].map(n => `<button class="btn sm ${G.fillCadence === n ? 'on' : ''}" data-bg="cad:${n}">${n}B</button>`).join('');
+  const b0 = G.curBar * 16;
+  const slbar = (key, label, val, col, off, dot) =>
+    `<div class="bg-slbar ${off ? 'off' : ''}" data-bgsl="${key}" style="--sc:${col || 'var(--ink)'}"><i style="width:${off ? 0 : Math.max(0, Math.min(100, val))}%"></i><span>${dot ? '<em></em>' : ''}${label}</span><b>${off ? '--' : val + '%'}</b></div>`;
   const barTabs = [0, 1, 2, 3].map(b => {
-    const off = b >= G.bars, cur = G.curBar === b, b0 = b * 16;
-    const mini = Array.from({ length: 16 }, (_, s) => `<i style="background:${BG_COLS[(G.steps[b0 + s] || { b: 0 }).b % 4]}"></i>`).join('');
-    const dots = BG_FX_META.filter(f => G.fx[f.k].slice(b0, b0 + 16).some(Boolean)).map(f => `<i style="background:${f.col}"></i>`).join('');
+    const off = b >= G.bars, cur = G.curBar === b, s0 = b * 16;
+    const mini = Array.from({ length: 16 }, (_, s) => `<i style="background:${BG_COLS[(G.steps[s0 + s] || { b: 0 }).b % 4]}"></i>`).join('');
+    const dots = BG_FX_META.filter(f => G.fx[f.k].slice(s0, s0 + 16).some(Boolean)).map(f => `<i style="background:${f.col}"></i>`).join('');
     return `<button class="bg-btab ${cur ? 'cur' : ''} ${off ? 'off' : ''}" data-bg="bar:${b}" data-bgbar="${b}"><div class="bg-btab-top"><b>B${b + 1}</b><div class="bg-dots">${dots}</div></div><div class="bg-mini">${mini}</div></button>`;
   }).join('');
-  const b0 = G.curBar * 16;
   const brow = Array.from({ length: 16 }, (_, s) => {
     const st = G.steps[b0 + s] || { b: 0, slice: s };
-    return `<button class="bg-bcell ${st.isFill ? 'fl' : ''}" style="background:${BG_COLS[st.b % 4]}" data-bg="step:${s}" data-bgstep="${s}"><b>${s + 1}</b><span>${st.slice + 1}</span></button>`;
+    return `<button class="bg-bcell ${st.isFill ? 'fl' : ''}" style="--bc:${BG_COLS[st.b % 4]}" data-bg="step:${s}" data-bgstep="${s}"><b>${s + 1}</b><span>${st.slice + 1}</span></button>`;
   }).join('');
-  const fxLanes = BG_FX_META.map(f => {
-    const cur = G.curFx === f.k;
-    const cells = Array.from({ length: 16 }, (_, s) => `<div class="bg-st ${G.fx[f.k][b0 + s] ? 'on' : ''}" style="--fc:${f.col}" data-bgfxst="${f.k}:${s}"></div>`).join('');
-    return `<div class="bg-fxlane"><button class="bg-fxtag ${cur ? 'cur' : ''}" style="--fc:${f.col}" data-bg="fxcur:${f.k}">${f.name}</button><div class="bg-fxst" data-bgfxrow="${f.k}">${cells}</div></div>`;
-  }).join('');
-  const curFxP = G.fxP[G.curFx] || { a: .7, c: 1 }, curFxNm = (BG_FX_META.find(x => x.k === G.curFx) || { name: 'FX' }).name;
+  const fxCount = BG_FX_META.reduce((acc, f) => acc + G.fx[f.k].slice(b0, b0 + 16).filter(Boolean).length, 0);
+  const tab = G.uiTab === 'fx' ? 'fx' : 'gen';
+  let body = '';
+  if (tab === 'gen') {
+    const wts = [0, 1, 2, 3].map(i => {
+      const sl = o.slots[i], nm = sl ? String(sl.name || ('BRK ' + (i + 1))).replace(/\.[^.]+$/, '').toUpperCase().slice(0, 9) : 'EMPTY ' + (i + 1);
+      return slbar('w:' + i, nm, G.weights[i], BG_COLS[i], !sl, true);
+    }).join('');
+    const styles = BG_STYLES.map(st => `<button class="btn ${G.style === st ? 'on' : ''}" data-bg="style:${st}">${st}</button>`).join('');
+    const chunks = BG_CHUNKS.map(([k, l]) => `<button class="btn ${G.chunk === k ? 'on' : ''}" data-bg="chunk:${k}">${l}</button>`).join('');
+    const cads = [2, 4].map(n => `<button class="btn ${G.fillCadence === n ? 'on' : ''}" data-bg="cad:${n}">${n}B</button>`).join('');
+    body = `<div class="bg-panel">
+        <div class="bg-hd"><span>BREAK MIX (${loaded.length}/4 LOADED)</span><span>SLIDE · 0% OFF</span></div>
+        <div class="bg-wts">${wts}</div>
+      </div>
+      <div class="bg-panel">
+        <div class="bg-hd"><span>GROOVE STYLE</span><b>${G.style}</b></div>
+        <div class="seg-rail">${styles}</div>
+        <div class="bg-sls">
+          ${slbar('chop', 'CHOP', G.chop, 'var(--ink)', false, false)}
+          ${slbar('fill', 'FILLS', G.fill, 'var(--ink)', false, false)}
+        </div>
+        <div class="bg-sls">
+          <div><div class="bg-hd" style="margin-bottom:4px"><span>CHUNK</span></div><div class="seg-rail">${chunks}</div></div>
+          <div><div class="bg-hd" style="margin-bottom:4px"><span>FILL EVERY</span></div><div class="seg-rail">${cads}</div></div>
+        </div>
+      </div>`;
+  } else {
+    const fxLanes = BG_FX_META.map(f => {
+      const cur = G.curFx === f.k;
+      const cells = Array.from({ length: 16 }, (_, s) => `<div class="bg-st ${G.fx[f.k][b0 + s] ? 'on' : ''}" style="--fc:${f.col}" data-bgfxst="${f.k}:${s}"></div>`).join('');
+      return `<div class="bg-fxlane"><button class="bg-fxtag ${cur ? 'cur' : ''}" style="--fc:${f.col}" data-bg="fxcur:${f.k}">${f.name}</button><div class="bg-fxst" data-bgfxrow="${f.k}">${cells}</div></div>`;
+    }).join('');
+    const curFx = BG_FX_META.find(x => x.k === G.curFx) || BG_FX_META[2];
+    const curFxP = G.fxP[G.curFx] || { a: .7, c: 1 };
+    body = `<div class="bg-panel">
+        <div class="bg-hd"><span>FX LANES · BAR ${G.curBar + 1}</span><div class="bg-seed"><button class="btn sm ${G.fxAllBars ? 'on' : ''}" data-bg="fxscope">${G.fxAllBars ? 'ALL BARS' : 'THIS BAR'}</button><button class="btn sm" data-bg="fxclr">CLR</button></div></div>
+        <div class="bg-fxlanes" id="bgFxLanes">${fxLanes}</div>
+        <div class="bg-sls">
+          ${slbar('fxa', curFx.name + ' AMT', Math.round(curFxP.a * 100), curFx.col, false, false)}
+          ${slbar('fxc', curFx.name + ' CHANCE', Math.round(curFxP.c * 100), curFx.col, false, false)}
+        </div>
+      </div>`;
+  }
   return `<div class="bg-wrap" id="bggen">
     <div class="bg-top">
-      <div class="bg-seed"><button class="btn sm" data-bg="seed:-1">◀</button><span>SEED #${String(G.seed).padStart(2, '0')}</span><button class="btn sm" data-bg="seed:1">▶</button></div>
+      <div class="bg-seed"><button class="btn sm" data-bg="seed:-1">◀</button><span class="bg-seed-val">SEED #${String(G.seed).padStart(2, '0')}</span><button class="btn sm" data-bg="seed:1">▶</button></div>
       <div class="bg-seed"><button class="btn sm on" data-bg="new">NEW</button><button class="btn sm" data-bg="mut">MUTATE</button></div>
     </div>
-    <div class="bg-card"><div class="bg-hd"><span>BREAK MIX (${loaded.length}/4 LOADED)</span><span>0% = OFF</span></div><div class="bg-wts">${wts}</div></div>
-    <div class="bg-card">
-      <div class="bg-hd"><span>GROOVE STYLE</span><b>${G.style}</b></div><div class="bg-seg">${styles}</div>
-      <div class="bg-sls">
-        <label class="bg-sl"><div><span>CHOP</span><b>${G.chop}%</b></div><input type="range" min="0" max="100" value="${G.chop}" data-bgsl="chop"></label>
-        <label class="bg-sl"><div><span>FILLS</span><b>${G.fill}%</b></div><input type="range" min="0" max="100" value="${G.fill}" data-bgsl="fill"></label>
-      </div>
-      <div class="bg-sls">
-        <div><div class="bg-hd" style="margin-bottom:3px"><span>CHUNK</span></div><div class="bg-seg">${chunks}</div></div>
-        <div><div class="bg-hd" style="margin-bottom:3px"><span>FILL EVERY</span></div><div class="bg-seg">${cads}</div></div>
-      </div>
-    </div>
-    <div class="bg-card">
-      <div class="bg-hd"><span>BARS (TAP STEP = SWAP BREAK)</span><div class="bg-seed">${[1, 2, 4].map(n => `<button class="btn sm ${G.bars === n ? 'on' : ''}" data-bg="bars:${n}">${n}B</button>`).join('')}<button class="btn sm ${G.soloBar ? 'on' : ''}" data-bg="solo">SOLO</button></div></div>
+    <div class="bg-panel">
+      <div class="bg-hd"><span>BARS · TAP STEP TO SWAP</span><div class="bg-seed">${[1, 2, 4].map(n => `<button class="btn sm ${G.bars === n ? 'on' : ''}" data-bg="bars:${n}">${n}B</button>`).join('')}<button class="btn sm ${G.soloBar ? 'on' : ''}" data-bg="solo">SOLO</button></div></div>
       <div class="bg-bars">${barTabs}</div>
       <div class="bg-brow" id="bgBrkRow">${brow}</div>
     </div>
-    <div class="bg-card">
-      <div class="bg-hd"><span>FX LANES · BAR ${G.curBar + 1} (SWIPE TO PAINT)</span><div class="bg-seed"><button class="btn sm ${G.fxAllBars ? 'on' : ''}" data-bg="fxscope">${G.fxAllBars ? 'ALL BARS' : 'THIS BAR'}</button><button class="btn sm" data-bg="fxclr">CLR</button></div></div>
-      <div id="bgFxLanes">${fxLanes}</div>
-      <div class="bg-sls">
-        <label class="bg-sl"><div><span>${curFxNm} AMT</span><b>${Math.round(curFxP.a * 100)}%</b></div><input type="range" min="0" max="100" value="${Math.round(curFxP.a * 100)}" data-bgsl="fxa"></label>
-        <label class="bg-sl"><div><span>${curFxNm} CHANCE</span><b>${Math.round(curFxP.c * 100)}%</b></div><input type="range" min="10" max="100" step="10" value="${Math.round(curFxP.c * 100)}" data-bgsl="fxc"></label>
-      </div>
+    <div class="bg-tabs">
+      <button class="btn ${tab === 'gen' ? 'on' : ''}" data-bg="tab:gen">PATTERN &amp; MIX</button>
+      <button class="btn ${tab === 'fx' ? 'on' : ''}" data-bg="tab:fx">FX SEQUENCER${fxCount ? ' · ' + fxCount : ''}</button>
     </div>
+    ${body}
   </div>`;
 }
 function brkGenPaintPlayhead() {
@@ -13792,11 +13805,12 @@ addEventListener('click', e => {
   else if (a === 'fx') { const cur = (C.fxk || 'rev') === v; C.fxk = v; if (n) { const on = n.bo && n.bo.ops.some(o => o.k === v); if (!on) { chopFx(t, n, v, 'on'); chopHear(t, chopOfNote(t, n)); } else if (cur) chopFx(t, n, v, 'off'); } }
   chopTick(); renderPage('');
 }, true);
-// v219 Breakbeat Generator + 4-Bar Overlapping FX Sequencer events
+// v229 Breakbeat Generator + 4-Bar Overlapping FX Sequencer events
 addEventListener('click', e => {
   const b = e.target.closest && e.target.closest('[data-bg]'); if (!b) return; const t = tr(); if (!t || !isBrk(t)) return;
   const [a, v] = b.dataset.bg.split(':'), C = chopOf(t), G = brkGenOf(t);
   if (a === 'view') { C.view = v === 'chop' ? 'chop' : 'gen'; if (C.view === 'gen' && !G.steps) brkGenBake(t, false); }
+  else if (a === 'tab') { G.uiTab = v === 'fx' ? 'fx' : 'gen'; renderPage(''); return; }
   else if (a === 'seed') { G.seed = Math.max(1, (G.seed + (+v || 1) + 99) % 99 || 99); brkGenBake(t, false); }
   else if (a === 'new') { G.seed = Math.floor(Math.random() * 99) + 1; brkGenBake(t, false); }
   else if (a === 'mut') {
@@ -13830,24 +13844,27 @@ addEventListener('click', e => {
   }
   chopTick(); renderPage(''); if (typeof histPush === 'function') histPush();
 }, true);
-addEventListener('input', e => {
-  const el = e.target; if (!el || !el.dataset || !el.dataset.bgsl) return;
-  const t = tr(); if (!t || !isBrk(t)) return;
-  const [a, v] = el.dataset.bgsl.split(':'), G = brkGenOf(t), val = +el.value;
-  if (a === 'w') { G.weights[+v] = val; brkGenBake(t, false); }
-  else if (a === 'chop') { G.chop = val; brkGenBake(t, false); }
-  else if (a === 'fill') { G.fill = val; brkGenBake(t, false); }
-  else if (a === 'fxa') { (G.fxP[G.curFx] || (G.fxP[G.curFx] = { a: .7, c: 1 })).a = val / 100; brkGenBake(t, true); }
-  else if (a === 'fxc') { (G.fxP[G.curFx] || (G.fxP[G.curFx] = { a: .7, c: 1 })).c = val / 100; brkGenBake(t, true); }
-  const lbl = el.previousElementSibling && el.previousElementSibling.lastElementChild;
-  if (lbl) lbl.textContent = val + '%';
-  // Live-refresh the step strip & bar mini-previews without losing slider drag focus
+let bgSlDrag = null;
+function bgApplySlider(t, el, clientX) {
+  const [a, v] = el.dataset.bgsl.split(':'), G = brkGenOf(t);
+  const r = el.getBoundingClientRect();
+  let pct = Math.max(0, Math.min(100, Math.round(((clientX - r.left) / Math.max(1, r.width)) * 100)));
+  if (a === 'w') pct = Math.round(pct / 5) * 5;
+  else if (a === 'fxc') pct = Math.max(10, Math.round(pct / 10) * 10);
+  if (a === 'w') { G.weights[+v] = pct; brkGenBake(t, false); }
+  else if (a === 'chop') { G.chop = pct; brkGenBake(t, false); }
+  else if (a === 'fill') { G.fill = pct; brkGenBake(t, false); }
+  else if (a === 'fxa') { (G.fxP[G.curFx] || (G.fxP[G.curFx] = { a: .7, c: 1 })).a = pct / 100; brkGenBake(t, true); }
+  else if (a === 'fxc') { (G.fxP[G.curFx] || (G.fxP[G.curFx] = { a: .7, c: 1 })).c = pct / 100; brkGenBake(t, true); }
+  const bar = el.querySelector('i'), lbl = el.querySelector('b');
+  if (bar) bar.style.width = pct + '%';
+  if (lbl) lbl.textContent = pct + '%';
   const root = document.getElementById('bggen');
   if (root && (a === 'w' || a === 'chop' || a === 'fill')) {
     const b0 = G.curBar * 16;
     root.querySelectorAll('[data-bgstep]').forEach(cell => {
       const s = +cell.dataset.bgstep, st = G.steps[b0 + s] || { b: 0, slice: s };
-      cell.style.background = BG_COLS[st.b % 4]; cell.classList.toggle('fl', !!st.isFill);
+      cell.style.setProperty('--bc', BG_COLS[st.b % 4]); cell.classList.toggle('fl', !!st.isFill);
       const sp = cell.querySelector('span'); if (sp) sp.textContent = st.slice + 1;
     });
     root.querySelectorAll('[data-bgbar]').forEach(tab => {
@@ -13855,7 +13872,8 @@ addEventListener('input', e => {
       if (m) m.innerHTML = Array.from({ length: 16 }, (_, s) => `<i style="background:${BG_COLS[(G.steps[bi * 16 + s] || { b: 0 }).b % 4]}"></i>`).join('');
     });
   }
-}, true);
+  chopTick();
+}
 let bgPaint = null;
 function bgSetFxStep(t, k, s, val) {
   const G = brkGenOf(t), bars = G.fxAllBars ? Array.from({ length: G.bars }, (_, i) => i) : [G.curBar];
@@ -13864,6 +13882,14 @@ function bgSetFxStep(t, k, s, val) {
   const el = document.querySelector(`[data-bgfxst="${k}:${s}"]`); if (el) el.classList.toggle('on', val);
 }
 addEventListener('pointerdown', e => {
+  const sl = e.target.closest && e.target.closest('[data-bgsl]');
+  if (sl && !sl.classList.contains('off')) {
+    const t = tr(); if (!t || !isBrk(t)) return;
+    bgSlDrag = { id: e.pointerId, el: sl };
+    bgApplySlider(t, sl, e.clientX);
+    e.preventDefault();
+    return;
+  }
   const cell = e.target.closest && e.target.closest('[data-bgfxst]'); if (!cell) return;
   const t = tr(); if (!t || !isBrk(t)) return;
   const [k, s] = cell.dataset.bgfxst.split(':'), G = brkGenOf(t), next = !G.fx[k][G.curBar * 16 + (+s)];
@@ -13871,6 +13897,11 @@ addEventListener('pointerdown', e => {
   bgSetFxStep(t, k, +s, next); chopTick(); e.preventDefault();
 }, true);
 addEventListener('pointermove', e => {
+  if (bgSlDrag && e.pointerId === bgSlDrag.id) {
+    const t = tr(); if (!t || !isBrk(t)) return;
+    bgApplySlider(t, bgSlDrag.el, e.clientX);
+    return;
+  }
   if (!bgPaint || e.pointerId !== bgPaint.id) return;
   const t = tr(); if (!t || !isBrk(t)) return;
   const row = document.querySelector(`[data-bgfxrow="${bgPaint.k}"]`); if (!row) return;
@@ -13878,10 +13909,13 @@ addEventListener('pointermove', e => {
   if (s !== bgPaint.last) { bgPaint.last = s; bgSetFxStep(t, bgPaint.k, s, bgPaint.val); chopTick(); }
 }, true);
 addEventListener('pointerup', e => {
+  if (bgSlDrag && e.pointerId === bgSlDrag.id) {
+    bgSlDrag = null; if (typeof histPush === 'function') histPush(); return;
+  }
   if (!bgPaint || e.pointerId !== bgPaint.id) return;
   bgPaint = null; renderPage(''); if (typeof histPush === 'function') histPush();
 }, true);
-addEventListener('pointercancel', () => { bgPaint = null; }, true);
+addEventListener('pointercancel', () => { bgSlDrag = null; bgPaint = null; }, true);
 
 // The sequencer clock: play and stop, what happens on each tick, and the timer that drives it. Built in last.
 /* ============================ one tick ============================

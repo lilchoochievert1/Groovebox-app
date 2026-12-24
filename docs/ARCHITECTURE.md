@@ -28,23 +28,25 @@ Approximate line anchors (post-`GB_WASM` extraction):
 | Sheets | 4005 | Engine selector, Source/Mode + Presets sheet, FX, Send To, Kits |
 | Actions & Pointer | 4451 | Event handlers, preset save/load/rename/tags, drag interactions |
 | Boot | 5241 | `applyTheme()`, `renderAll()`, `requestAnimationFrame(frame)` |
-| WASM / AudioWorklet | 5250 | `<script src="gb-wasm.js"></script>`, `GB_VERSION`, Plaits + drums DSP bridge |
-| Undo / Projects / Presets | 5967 | Undo/redo stack, `PF_PACK` project save/load, preset persistence |
-| Samples & Sound Browser | 7447 | `GB_BANK`, Sampler, Mangle, Sound Browser |
-| Breaks & Chop | 8205 | Drum break slicing, Your Breaks, manual Chop editor |
-| MIDI & Generative Seq | 8569 | Web MIDI mapping, Marbles, Cartesian, GEN // VOICE |
-| Perform Macros & Menus | 9493 | Scenes/crossfader, 4 bus pads, GROOVE drum gen, cats, in-app menus |
-| Clock & Source Layout | 12103 | Sequencer tick timer, play/stop, v174 source page layout |
+| WASM / AudioWorklet | 5507 | `<script src="gb-wasm.js"></script>`, `GB_VERSION`, Plaits + drums DSP bridge, `WT_EXTRA` AudioWorklet |
+| Undo / Projects / Presets | 6200 | Undo/redo stack, `PF_PACK` project save/load, preset persistence |
+| Samples, Radio, Stems & Sections | 7700 | `GB_BANK`, Sampler, Looper, Mangle, Live Radio Sampler, STFT Stem Splitter, Auto-BPM Bar-Locked Sections & Send to Scene |
+| Breaks & Gen FX Sequencer | 13400 | Drum break slicing, Breakbeat Generator (`GEN`), 4-bar overlapping FX sequencer, manual `CLASSIC CHOP` |
+| MIDI & Generative Seq | 9700 | Web MIDI mapping, Marbles, Cartesian, GEN // VOICE |
+| Perform Macros & Menus | 10900 | Scenes/crossfader, `clipRecall`, 4 bus pads, GROOVE drum gen, in-app menus |
+| Clock & Source Layout | 13900 | Sequencer tick timer, play/stop, source page layout |
 
 ## Persistence (`localStorage` Keys)
 
 - `gb-presets` — User-saved presets (array of preset objects with `id`, `name`, `eng`, `tag`, `data`, etc.)
 - `gb-pre-favs` — Array of favorited preset IDs (factory & user)
-- `PF_PACK` / project storage — Full song state, clips, automation, kits, plus `gb-presets` & favs backup
+- `gb-pre-aud` — Non-destructive preset preview toggle state
+- `gb-wt-favs` — Favorited wavetable indices (backed up in `PF_PACK`)
+- `PF_PACK` / project storage — Full song state, clips (including per-clip `lpBars`), automation, kits, plus `gb-presets` & favs backup
 
 ## Release Checklist
 
 1. Bump `GB_VERSION` in `index.html`.
 2. Bump `CACHE` in `sw.js` (and ensure any new static assets are in `FILES`).
-3. Update `KANBAN.md` and `CHANGELOG.md`.
-4. Syntax-check inline scripts in `index.html` before committing.
+3. Update `KANBAN.md` and `CHANGELOG.md` (and `README.md` / `docs/ARCHITECTURE.md` when structure changes).
+4. Run `node scripts/check.mjs` before committing and pushing.

@@ -2,6 +2,13 @@
 
 All notable changes to **Groovebox** are documented here.
 
+## [v229] - 2026-12-24
+### Breaks Engine Native Groovebox Hardware UI
+- **Native Recessed Fill-Bar Sliders (`.bg-slbar`):** Replaced all raw browser `<input type="range">` controls (Break Mix weights, `CHOP`, `FILLS`, `FX AMT`, `FX CHANCE`) with Groovebox-style touch-drag fill bars (`bgApplySlider`, excluded from `pageSwipe`).
+- **Dark LCD Step Strip & Hardware Panels:** Replaced hardcoded prototype applet hex colors and bright solid rainbow step blocks with Groovebox CSS theme tokens (`var(--bg)`, `var(--bg2)`, `var(--line)`, `var(--ink)`), dark recessed 16-step cells with 3px colored top LED bars, and native `.seg-rail` selectors.
+- **Single-Screen Pinned Layout (`PATTERN & MIX | FX SEQUENCER`):** Kept Seed controls, 4-Bar Matrix, and the 16-step live pattern strip pinned at the top while switching cleanly between `PATTERN & MIX` and `FX SEQUENCER` (with live active-FX step count badge) — zero vertical scrolling required on mobile.
+- Updated `README.md`, `docs/ARCHITECTURE.md`, `KANBAN.md`, and bumped `GB_VERSION` to `"v229"` / `sw.js` cache to `'gb-v229'`.
+
 ## [v228] - 2026-12-24
 ### Live Radio Long Capture, Bar-Locked Sections & Remix Scenes
 - **90-Second Radio Capture & Live Bar Readout (`RAD_MAX_SECS = 90`, `RAD_MAX_BYTES = 12 MB`):** Capture full verses and choruses from live radio with a live **`● REC 16.4S · ~8.2B`** readout synced to song BPM.
