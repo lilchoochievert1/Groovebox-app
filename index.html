@@ -1758,8 +1758,8 @@ const ENGINES = {
     pick: ['Kit', ['Analog', 'Synthetic']] },
   sampler: { label: 'Sampler', tag: 'SMPL', smp: true, desc: 'One-shots & 8-macro per-slice vocal chopping', drum: false, params: ['Start', 'End', 'Slice', 'Tune'], extra: ['Slice atk', 'Slice dec', 'Stutter', 'Level', 'Pan', 'Filter', 'Reverse'],
     defs: { Start: 0, End: 1, Slice: 0, Tune: .5, 'Slice atk': 0, 'Slice dec': 1, Stutter: 0, Level: .95, Pan: .5, Filter: .5, Reverse: 0 } },
-  looper: { label: 'Looper', tag: 'LOOP', smp: true, desc: 'Phase-locked long loops & vocals', drum: false, params: ['Start', 'End', 'Pitch', 'Window', 'Nudge', 'Tone', 'Fade', 'Level'],
-    defs: { Start: 0, End: 1, Pitch: .5, Window: .4, Nudge: .5, Tone: .5, Fade: .15, Level: .95 } },
+  looper: { label: 'Looper', tag: 'LOOP', smp: true, desc: 'Phase-locked long loops & vocals', drum: false, params: ['Start', 'Length', 'Nudge', 'Pitch', 'Tone', 'Level'], extra: ['End', 'Window', 'Fade'],
+    defs: { Start: 0, Length: .6, Nudge: .5, Pitch: .5, Tone: .5, Level: .95, End: 1, Window: .4, Fade: .15 } },
   drums: { label: 'Drum Sampler', tag: 'DRUMS', desc: '8 pads, each with its own sample', drum: true, params: ['Tune', 'Decay', 'Tone', 'Drive'],
     pick: ['Kit', ['Tape 808', 'Dusty 909', 'Rim & wood', 'Lo-fi break']] },
   breaks: { label: 'Breaks', tag: 'BRKS', brk: true, desc: 'Drum breaks cut into slices: each octave (or two) is a different break, and the notes are the slices', drum: false, params: ['Tune', 'Tail', 'Nudge'],
@@ -1884,7 +1884,7 @@ const wtEnvTime = v => .25 + .55 * Math.abs(v - .5) * 2;   // ENV: the further f
 const wtEnvFmt = v => { const n = Math.round((v - .5) * 200); return n ? (n > 0 ? '+' : '') + n + ' ' + (.03 * Math.pow(2, wtEnvTime(v) * 7)).toFixed(1) + 'S' : 'OFF'; };
 const srcKnobs = t => { const E = ENGINES[t.engine]; return t.engine === 'looper' ? E.params : t.engine === 'sampler' && t.smp && t.smp.keys === 'slices' ? ['Tune', 'Level', 'Pan', 'Slice atk', 'Slice dec', 'Filter', 'Stutter', 'Reverse'] : E.knobs || E.params; };
 const srcSlotName = (t, slot) => { const n = srcKnobs(t)[slot]; return n === 'Warp' ? wtWarp(t) : n === 'Env' ? 'Depth' : n; };   // what the knob in that place on the source page turns
-const setVal = (t, n, v) => { t.vals[vkey(t, n)] = v; if (t && t.engine === 'mangle' && typeof mangleSyncActive === 'function') mangleSyncActive(t); if (t && t.engine === 'sampler' && typeof smpSyncActiveSlice === 'function') smpSyncActiveSlice(t); };
+const setVal = (t, n, v) => { t.vals[vkey(t, n)] = v; if (t && t.engine === 'mangle' && typeof mangleSyncActive === 'function') mangleSyncActive(t); if (t && t.engine === 'sampler' && typeof smpSyncActiveSlice === 'function') smpSyncActiveSlice(t); if (t && t.engine === 'looper' && typeof lpSyncLock === 'function') lpSyncLock(t, n, v); };
 const cval = (t, n, d) => t.vals['*:' + n] ?? d;
 const selIdx = (t, key) => t.sel[t.engine + ':' + key] || 0;
 /* FM chip patches. Each operator: [detune, multiple, level (0 loudest), key scale, attack, decay 1, decay 2, sustain level, release]. Rates run 0 slow to 31 fast. */
@@ -5504,7 +5504,7 @@ requestAnimationFrame(frame);
 </script>
 <script src="gb-wasm.js"></script>
 <script>
-const GB_VERSION = "v229";
+const GB_VERSION = "v230";
 /* ============================ real sound: Plaits + drum kit compiled to WebAssembly ============================
    The same C++ as the Android app's engine (Mutable Instruments Plaits, MIT) runs here in an AudioWorklet.
    Keys, the sequencer, and every knob on the screen drive it. The old oscillator blip stays as a fallback. */
@@ -8211,8 +8211,39 @@ async function smpFetch(url) {
 const smpB64 = b64 => { const s = atob(b64), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u.buffer; };
 let SMP_DB = null;
 function smpDb() { return SMP_DB || (SMP_DB = new Promise((res, rej) => { try { const rq = indexedDB.open('gb-reels', 1); rq.onupgradeneeded = () => rq.result.createObjectStore('reels'); rq.onsuccess = () => res(rq.result); rq.onerror = () => rej(rq.error); } catch (e) { rej(e); } })); }
-const smpIdbPut = (id, rec) => smpDb().then(db => new Promise((res, rej) => { const tx = db.transaction('reels', 'readwrite'); tx.objectStore('reels').put(rec, id); tx.oncomplete = res; tx.onerror = tx.onabort = () => rej(tx.error); })).then(() => true, () => { pfNotStored('A SAMPLE'); return false; });
+const smpIdbPut = (id, rec) => smpDb().then(db => new Promise((res, rej) => { const tx = db.transaction('reels', 'readwrite'); tx.objectStore('reels').put(rec, id); tx.oncomplete = res; tx.onerror = tx.onabort = () => rej(tx.error); })).then(() => { if (/^(rad|m|f)-/.test(String(id || '')) && !String(id).includes('::')) smpUserRefresh(); return true; }, () => { pfNotStored('A SAMPLE'); return false; });
 const smpIdbGet = id => smpDb().then(db => new Promise(res => { const rq = db.transaction('reels').objectStore('reels').get(id); rq.onsuccess = () => res(rq.result); rq.onerror = () => res(null); })).catch(() => null);
+let SMP_USER = null;
+async function smpUserRefresh() {
+  try {
+    const db = await smpDb();
+    const rows = await new Promise(res => {
+      const out = [];
+      const rq = db.transaction('reels', 'readonly').objectStore('reels').openCursor();
+      rq.onsuccess = e => {
+        const c = e.target.result;
+        if (!c) return res(out);
+        const id = String(c.key || ''), v = c.value;
+        if (/^(rad|m|f)-/.test(id) && !id.includes('::') && v) {
+          const secs = v.data ? +(v.data.length / SMP_RATE).toFixed(1) : 0;
+          out.push({ id, name: v.name || id.toUpperCase(), secs });
+        }
+        c.continue();
+      };
+      rq.onerror = () => res(out);
+    });
+    rows.sort((a, b) => (b.id > a.id ? 1 : -1));
+    SMP_USER = rows;
+  } catch (e) { SMP_USER = SMP_USER || []; }
+  if (S.sheet && S.sheet.kind === 'sample') renderSheet();
+}
+async function smpUserDel(id) {
+  if (!id) return;
+  REELS.delete(id);
+  await smpIdbDel(id);
+  for (const s of ['drums', 'bass', 'vocals', 'other']) { REELS.delete(id + '::' + s); await smpIdbDel(id + '::' + s); }
+  await smpUserRefresh();
+}
 async function smpGet(id) {
   if (id && !REELS.has(id)) {
     if (id.startsWith('u-') && typeof brkuReel === 'function') return brkuReel(id);   // one of your breaks (breaks.js)
@@ -8402,9 +8433,9 @@ function smpPageSrc(t) {
   const modeLbl = { oneshot: '1-SHOT', slices: 'SLICES', looper: 'LOOP', mangle: 'MANGLE' }[mode];
   const modeBtn = `<button class="btn sm smpmode ${pop === 'mode' ? 'on' : ''}" data-act="smppop:mode" aria-label="Switch sample manipulation mode">${modeLbl} \u25BE</button>`;
   const lpBars = o.lpBars || 4, lpStr = o.lpStretch !== false;
-  const barLbl = (+lpBars.toFixed(1)) + 'B';
+  const barLbl = (lpBars < 1 ? '1/2' : +lpBars.toFixed(1)) + 'B';
   const tools = mode === 'looper'
-    ? `<div class="smptools">${modeBtn}<button class="btn sm ${pop === 'bars' ? 'on' : ''}" data-act="smppop:bars" aria-label="Loop bar length and half/double">${barLbl} \u25BE</button><button class="btn sm ${lpStr ? 'on' : ''}" style="margin-left:auto" data-act="smplpstr:${lpStr ? 0 : 1}">${lpStr ? 'WARP' : 'TAPE'}</button></div>`
+    ? `<div class="smptools">${modeBtn}<button class="btn sm ${pop === 'bars' ? 'on' : ''}" data-act="smppop:bars" aria-label="Loop bar length and half/double">${barLbl} \u25BE</button><button class="btn sm" data-act="smpsnap1" aria-label="Snap loop start to nearest downbeat transient">SNAP 1</button><button class="btn sm ${pop === 'scene' ? 'on' : ''}" data-act="smppop:scene" aria-label="Send locked section to a scene">→ SCENE \u25BE</button><button class="btn sm ${lpStr ? 'on' : ''}" style="margin-left:auto" data-act="smplpstr:${lpStr ? 0 : 1}">${lpStr ? 'WARP' : 'TAPE'}</button></div>`
     : mode === 'slices'
     ? `<div class="smptools">${modeBtn}<button class="btn sm ${pop === 'chop' ? 'on' : ''}" data-act="smppop:chop" aria-label="Auto chop slices">AUTO \u25BE</button><button class="btn sm smpmark ${SMP_MARK_ON ? 'on' : ''}" data-act="smpmark" aria-label="Tap to drop a slice marker while playing">MARK</button><button class="btn sm smpbadge ${o.sliceScope === 'all' ? 'on' : ''}" style="margin-left:auto" data-act="smpscope:${o.sliceScope === 'all' ? 'slice' : 'all'}" aria-label="Toggle single slice or all slices">${o.sliceScope === 'all' ? 'ALL' : 'S' + ((o.curSlice || 0) + 1)}</button></div>`
     : mode === 'oneshot'
@@ -8424,7 +8455,18 @@ function smpDropSheet(sd) {
     ].map(([k, l, s]) => `<button class="btn sm ${mode === k ? 'on' : ''}" data-act="smpswap:${k}"><span>${l}</span><small>${s}</small></button>`).join('')}</div>`;
   }
   if (sd.pop === 'bars') {
-    return `<div class="gdraw-grid" style="margin-bottom:6px"><button class="btn sm" style="grid-column:1/-1" data-act="smplpauto"><span>AUTO DETECT</span><small>MATCH BPM</small></button><button class="btn sm" data-act="smplpmul:0.5"><span>÷2 HALF</span><small>DOUBLE TIME</small></button><button class="btn sm" data-act="smplpmul:2"><span>×2 DOUBLE</span><small>HALF TIME</small></button></div><div class="lbl">BARS</div><div class="gdraw-grid">${[1, 2, 4, 8, 16].map(b => `<button class="btn sm ${Math.abs(lpBars - b) < .01 ? 'on' : ''}" data-act="smplpbars:${b}"><span>${b} BAR${b > 1 ? 'S' : ''}</span>${Math.abs(lpBars - b) < .01 ? '<small>NOW</small>' : ''}</button>`).join('')}</div>`;
+    return `<div class="gdraw-grid" style="margin-bottom:6px"><button class="btn sm" style="grid-column:1/-1" data-act="smplpauto"><span>AUTO DETECT</span><small>MATCH BPM</small></button><button class="btn sm" data-act="smplpmul:0.5"><span>÷2 HALF</span><small>DOUBLE TIME</small></button><button class="btn sm" data-act="smplpmul:2"><span>×2 DOUBLE</span><small>HALF TIME</small></button></div><div class="lbl">BARS</div><div class="gdraw-grid">${[0.5, 1, 2, 4, 8, 16].map(b => `<button class="btn sm ${Math.abs(lpBars - b) < .01 ? 'on' : ''}" data-act="smplpbars:${b}"><span>${b < 1 ? '1/2' : b} BAR${b > 1 ? 'S' : ''}</span>${Math.abs(lpBars - b) < .01 ? '<small>NOW</small>' : ''}</button>`).join('')}</div>`;
+  }
+  if (sd.pop === 'scene') {
+    const r = REELS.get(o.id), clipBpm = r ? Math.round(smpClipBpm(o, r)) : Math.round(S.bpm || 120);
+    return `<div class="lbl" style="margin-top:0">SLIDE LOCKED ${lpBars < 1 ? '1/2' : lpBars}B WINDOW (${clipBpm} BPM)</div>`
+      + `<div class="gdraw-grid" style="margin-bottom:8px"><button class="btn sm" data-act="smpsecnudge:-4"><span>◀ BAR</span><small>PREV BAR</small></button><button class="btn sm" data-act="smpsecnudge:4"><span>BAR ▶</span><small>NEXT BAR</small></button></div>`
+      + `<div class="lbl">SEND SECTION TO SCENE</div>`
+      + `<div class="gdraw-grid">${[0, 1, 2, 3, 4, 5].map(s => {
+        const cl = t.clips[s], hasSec = !!(cl && cl.snap && cl.snap['v|looper:Start'] !== undefined);
+        const sub = hasSec ? ((cl.lpBars || 4) + 'B SAVED') : 'EMPTY';
+        return `<button class="btn sm ${hasSec ? 'on' : ''}" data-act="smpsecscene:${s}"><span>SCENE ${s + 1}</span><small>${sub}</small></button>`;
+      }).join('')}</div>`;
   }
   if (sd.pop === 'chop') {
     return `<div class="gdraw-grid" style="margin-bottom:6px">${[4, 8, 16].map(n => `<button class="btn sm" data-act="smpchop:${n}"><span>AUTO ${n}</span><small>ZERO-SNAP</small></button>`).join('')}<button class="btn sm" data-act="smpchop:0"><span>CLEAR</span><small>REMOVE ALL</small></button></div><div class="lbl">EDIT SCOPE</div><div class="gdraw-grid"><button class="btn sm ${o.sliceScope !== 'all' ? 'on' : ''}" data-act="smpscope:slice"><span>SLICE ${(o.curSlice || 0) + 1}</span><small>SINGLE</small></button><button class="btn sm ${o.sliceScope === 'all' ? 'on' : ''}" data-act="smpscope:all"><span>ALL SLICES</span><small>GLOBAL</small></button></div>`;
@@ -8468,6 +8510,11 @@ addEventListener('pointerdown', e => {
       o.marks[k] = smpSnapZero(r.data, Math.round(Math.max(lo, Math.min(hi, f * n))));
       if (GB.cache) GB.cache['sl' + S.track] = undefined;
       audSlice(k + 1);
+    } else if (t.engine === 'looper') {
+      const sa = val(t, 'Start'), sb = val(t, 'End'), tol = 12 / Math.max(1, rect().width) * (vw.b - vw.a);
+      if (G.mode === '') G.mode = Math.abs(f - sb) < tol ? 'end' : 'start';
+      if (G.mode === 'end') t.vals['looper:End'] = Math.max(f, sa + .005);
+      else setVal(t, 'Start', f);
     } else if (!sliceMode) {
       const sa = val(t, 'Start'), sb = val(t, 'End');
       if (G.mode === '') G.mode = Math.abs(f - sa) <= Math.abs(f - sb) ? 'start' : 'end';
@@ -8519,7 +8566,15 @@ const bwKind = () => tr().engine === 'breaks' ? 'breaks' : 'sample';
 function bwNote(id) { const r = bwRecents().filter(x => x !== id); r.unshift(id); BW_R = r.slice(0, 8); bwWrite(BW_REC, BW_R); }
 function bwCfgSample(t, o) {
   const list = smpList();
-  const folders = BANK_NAMES.map(b => ({ key: b, label: b, items: list.filter(x => x.bank === b).map(x => ({ id: x.id, name: x.name, sub: x.secs ? x.secs + 'S' : '' })) })).filter(f => f.items.length);
+  const folders = [];
+  if (SMP_USER === null) smpUserRefresh();
+  if (SMP_USER && SMP_USER.length) {
+    folders.push({ key: 'RECORDED', label: 'RECORDED', items: SMP_USER.map(x => ({ id: x.id, name: x.name, sub: x.secs ? x.secs + 'S' : '', user: true })) });
+  }
+  BANK_NAMES.forEach(b => {
+    const items = list.filter(x => x.bank === b).map(x => ({ id: x.id, name: x.name, sub: x.secs ? x.secs + 'S' : '' }));
+    if (items.length) folders.push({ key: b, label: b, items });
+  });
   if (t.engine === 'mangle') {
     if (!RADIO) radioList().then(() => { if (S.sheet && S.sheet.kind === 'sample') renderSheet(); });
     (RADIO || []).forEach(b => folders.push({ key: 'r:' + b.id, label: b.name, radioId: b.id, items: b.tracks.map(x => ({ id: x.id, name: x.name, sub: '', path: x.sub || '', radioId: b.id })) }));
@@ -8543,8 +8598,9 @@ function bwRow(cfg, x, ctx) {
   const on = bwHas(x, cfg.cur), star = bwFavs().includes(x.id), main = x.vs && on ? cfg.cur : x.id;
   const name = `<button class="bwn" data-act="${cfg.act(main)}"><span>${smpEsc(x.name)}${ctx ? `<small>${smpEsc(ctx)}</small>` : ''}</span>${x.sub ? `<i>${x.sub}</i>` : ''}</button>`;
   const vs = x.vs ? x.vs.map(v => `<button class="bwv ${v.id === cfg.cur ? 'on' : ''}" data-act="${cfg.act(v.id)}">${BRKU_SHORT[v.variant] || smpEsc((v.variant || '').slice(0, 3)) || '-'}</button>`).join('') : '';
+  const delBtn = x.user ? `<button class="bws" data-act="smpudel:${encodeURIComponent(x.id)}" aria-label="Delete recording" title="Delete recording">×</button>` : '';
   const rAttr = x.radioId ? ` data-rrow="${x.radioId}:${encodeURIComponent(x.id)}"` : '';
-  return `<div class="bwr ${x.vs ? 'brkrow' : ''} ${on ? 'on' : ''}"${rAttr}>${name}${vs}<button class="bws ${star ? 'on' : ''}" data-act="smpbwstar:${encodeURIComponent(x.id)}" aria-label="${star ? 'Remove from favourites' : 'Add to favourites'}">${star ? '★' : '☆'}</button></div>`;
+  return `<div class="bwr ${x.vs ? 'brkrow' : ''} ${on ? 'on' : ''}"${rAttr}>${name}${vs}${delBtn}<button class="bws ${star ? 'on' : ''}" data-act="smpbwstar:${encodeURIComponent(x.id)}" aria-label="${star ? 'Remove from favourites' : 'Add to favourites'}">${star ? '★' : '☆'}</button></div>`;
 }
 function bwManageHtml(ui) {
   const m = ui.manage; if (!m) return '';
@@ -8604,7 +8660,7 @@ function bwBrowserHtml(cfg, ui) {
   return `<div class="bwfind"><input class="bwq" id="bwq" type="search" placeholder="${fav ? 'SEARCH FAVOURITES' : 'SEARCH SOUNDS'}" value="${smpEsc(ui.q)}" autocomplete="off" autocapitalize="off" aria-label="Search sounds"><button class="btn sm bwfav ${fav ? 'on' : ''}" data-act="smpbwsrc:${fav ? 'lib' : 'fav'}" aria-label="Favourites and recent">&#9733;</button></div><div id="bwbody">${bwBody(cfg, ui)}</div>`;
 }
 const bwTabs = (kind, ui) => kind === 'sample'
-  ? `<div class="bwtabs t4"><button class="btn sm ${ui.tab === 'browse' ? 'on' : ''}" data-act="smpbwtab:browse">BROWSE</button><button class="btn sm ${ui.tab === 'radio' ? 'on' : ''}" data-act="smpbwtab:radio">RADIO</button><button class="btn sm ${ui.tab === 'edit' ? 'on' : ''}" data-act="smpbwtab:edit">EDIT</button><button class="btn sm ${ui.tab === 'presets' ? 'on' : ''}" data-act="smpbwtab:presets">PRESETS</button></div>`
+  ? `<div class="bwtabs t3"><button class="btn sm ${ui.tab === 'browse' ? 'on' : ''}" data-act="smpbwtab:browse">BROWSE</button><button class="btn sm ${ui.tab === 'radio' ? 'on' : ''}" data-act="smpbwtab:radio">RADIO</button><button class="btn sm ${ui.tab === 'edit' || ui.tab === 'presets' ? 'on' : ''}" data-act="smpbwtab:edit">EDIT</button></div>`
   : `<div class="bwtabs t3"><button class="btn sm ${ui.tab === 'browse' ? 'on' : ''}" data-act="smpbwtab:browse">BROWSE</button><button class="btn sm ${ui.tab === 'edit' ? 'on' : ''}" data-act="smpbwtab:edit">EDIT</button><button class="btn sm ${ui.tab === 'presets' ? 'on' : ''}" data-act="smpbwtab:presets">PRESETS</button></div>`;
 function bwAct(act, x) {
   const ui = bwUi(bwKind());
@@ -9291,26 +9347,86 @@ function smpApplySongBpm() {
   renderSheet();
 }
 
+const LP_LEN_BARS = [0.5, 1, 2, 4, 8, 16];
+function lpBarsToNorm(bars) {
+  let best = 3, bd = 1e9;
+  LP_LEN_BARS.forEach((b, i) => { const d = Math.abs(b - (bars || 4)); if (d < bd) { bd = d; best = i; } });
+  return best / (LP_LEN_BARS.length - 1);
+}
+let _lpLocking = false;
+function lpSyncLock(t, n, v) {
+  if (_lpLocking || !t || t.engine !== 'looper') return;
+  if (n !== 'Start' && n !== 'Length') return;
+  _lpLocking = true;
+  try {
+    const o = smpOf(t), r = REELS.get(o.id);
+    if (n === 'Length') {
+      const bars = LP_LEN_BARS[Math.round(clamp01(v) * (LP_LEN_BARS.length - 1))];
+      o.lpBars = bars; o.secBars = bars;
+    }
+    if (r && r.data && r.data.length >= SMP_RATE * 1.5) {
+      const totalSecs = r.data.length / SMP_RATE;
+      const bpm = smpClipBpm(o, r);
+      const bars = o.lpBars || 4;
+      const durFrac = Math.min(1, (bars * 4 * (60 / bpm)) / totalSecs);
+      if (durFrac >= 0.995) {
+        t.vals['looper:Start'] = 0; t.vals['looper:End'] = 1;
+      } else {
+        const curSa = n === 'Start' ? clamp01(v) : clamp01(t.vals['looper:Start'] ?? 0);
+        const sa = Math.max(0, Math.min(1 - durFrac, curSa));
+        t.vals['looper:Start'] = sa;
+        t.vals['looper:End'] = Math.min(1, sa + durFrac);
+      }
+    }
+    if (typeof gbSyncLoopers === 'function') gbSyncLoopers();
+  } finally { _lpLocking = false; }
+}
+
+function smpSnapDownbeat(t, o, r) {
+  if (!r || !r.data || r.data.length < SMP_RATE) return;
+  const d = r.data, n = d.length, hop = 256;
+  const center = Math.round(val(t, 'Start') * n);
+  const win = Math.round(SMP_RATE * 0.35);
+  const a0 = Math.max(hop, center - win), a1 = Math.min(n - hop, center + win);
+  let bestPos = center, bestFlux = -1, prevE = 0;
+  for (let i = a0; i < a1; i += hop) {
+    let s = 0;
+    for (let j = 0; j < hop; j++) { const x = d[i + j]; s += x * x; }
+    const e = Math.sqrt(s / hop);
+    const flux = e - prevE;
+    if (i > a0 && flux > bestFlux) { bestFlux = flux; bestPos = i; }
+    prevE = e;
+  }
+  const snapped = smpSnapZero(d, bestPos);
+  t.vals['looper:Nudge'] = 0.5;
+  setVal(t, 'Start', snapped / n);
+  if (typeof gbSync === 'function') gbSync();
+  if (typeof renderPage === 'function') renderPage('');
+  if (typeof kRefreshSoon === 'function') kRefreshSoon();
+}
+
 function smpSendToScene(sceneIdx) {
   const t = tr(), o = smpOf(t), r = REELS.get(o.id);
   if (!r || !r.data.length || sceneIdx < 0 || sceneIdx >= 6) return;
   const sa = val(t, 'Start');
   const sb = Math.max(sa + 0.005, val(t, 'End'));
-  const bars = o.secBars || o.lpBars || 4;
+  const bars = o.lpBars || o.secBars || 4;
   if (t.engine !== 'looper') {
     t.engine = 'looper';
     t.smpInit = 'looper';
     t.vals['looper:Start'] = sa;
     t.vals['looper:End'] = sb;
+    t.vals['looper:Length'] = lpBarsToNorm(bars);
     o.lpBars = bars;
   }
   const c = clipOf(t, sceneIdx, true);
   c.snap = c.snap || {};
   c.snap['v|looper:Start'] = sa;
   c.snap['v|looper:End'] = sb;
+  c.snap['v|looper:Length'] = lpBarsToNorm(bars);
   c.lpBars = bars;
   if (curClipIdx(t) === sceneIdx && typeof clipSeen !== 'undefined') clipSeen.set(t, c);
-  SMP_MSG = 'SENT ' + bars + 'B SECTION → SCENE ' + (sceneIdx + 1) + ' (WARP)';
+  SMP_MSG = 'SENT ' + (bars < 1 ? '1/2' : bars) + 'B SECTION → SCENE ' + (sceneIdx + 1) + ' (WARP)';
   if (typeof gbSyncLoopers === 'function') gbSyncLoopers();
   if (typeof gbSync === 'function') gbSync();
   if (typeof renderAll === 'function') renderAll(); else renderPage('');
@@ -9320,7 +9436,11 @@ function smpSendToScene(sceneIdx) {
 function sampleSheetHtml() {
   const t = tr(), o = smpOf(t), meta = smpMeta(o.id), ui = bwUi('sample');
   const msg = SMP_MSG ? `<div class="hint" style="margin-top:4px;color:var(--rec)">${smpEsc(SMP_MSG)}</div>` : '';
-  if (ui.tab === 'presets') return bwTabs('sample', ui) + (typeof prePanelHtml === 'function' ? prePanelHtml() : '');
+  if (ui.tab === 'presets') {
+    return bwTabs('sample', ui)
+      + `<div class="bwact"><button class="btn sm" data-act="smpbwtab:edit">&lsaquo; BACK TO EDIT</button></div>`
+      + (typeof prePanelHtml === 'function' ? prePanelHtml() : '');
+  }
   if (ui.tab === 'radio') return bwTabs('sample', ui) + radSheetHtml();
   if (ui.tab !== 'edit') {
     const mic = SMP_MIC ? `<button class="btn sm on" data-act="smpmic">■ STOP REC</button>` : `<button class="btn sm" data-act="smpmic">● MIC REC</button>`;
@@ -9329,33 +9449,9 @@ function sampleSheetHtml() {
   const chokeOn = o.choke ?? (o.keys === 'slices');
   const curStem = o.id && o.id.includes('::') ? o.id.split('::')[1] : 'orig';
   const r = REELS.get(o.id);
-  const canSec = (t.engine === 'sampler' || t.engine === 'looper') && r && r.data && r.data.length >= SMP_RATE * 1.5;
-  const clipBpm = canSec ? smpClipBpm(o, r) : Math.round(S.bpm || 120);
-  const activeBars = o.secBars || (t.engine === 'looper' ? o.lpBars : 0);
-  const secRows = canSec ? [
-    bwSetRow('BPM ' + Math.round(clipBpm), [
-      ['smpsecbpm:0.5', '÷2', false],
-      ['smpsecbpm:2', '×2', false],
-      ['smpsecsongbpm:0', '→ SONG', Math.round(S.bpm || 120) === Math.round(clipBpm)],
-    ]),
-    bwSetRow('Section', [
-      ['smpsecbars:2', '2B', activeBars === 2],
-      ['smpsecbars:4', '4B', activeBars === 4],
-      ['smpsecbars:8', '8B', activeBars === 8],
-      ['smpsecbars:16', '16B', activeBars === 16],
-    ]),
-    bwSetRow('Move', [
-      ['smpsecnudge:-4', '◀ BAR', false],
-      ['smpsecnudge:-1', '◀ BT', false],
-      ['smpsecnudge:1', 'BT ▶', false],
-      ['smpsecnudge:4', 'BAR ▶', false],
-    ]),
-    bwSetRow('→ Scene', [0, 1, 2, 3, 4, 5].map(s => {
-      const cl = t.clips[s];
-      const hasSec = !!(cl && cl.snap && cl.snap['v|looper:Start'] !== undefined);
-      return ['smpsecscene:' + s, 'S' + (s + 1) + (hasSec && cl.lpBars ? '·' + cl.lpBars + 'B' : ''), hasSec];
-    })),
-  ] : [];
+  const canBpm = (t.engine === 'sampler' || t.engine === 'looper') && r && r.data && r.data.length >= SMP_RATE * 1.5;
+  const clipBpm = canBpm ? smpClipBpm(o, r) : Math.round(S.bpm || 120);
+  const lpFade = val(t, 'Fade'), lpWin = val(t, 'Window');
   const rows = [
     bwSetRow('Stems', [
       ['smpstem:orig', 'ORIG', curStem === 'orig'],
@@ -9364,10 +9460,16 @@ function sampleSheetHtml() {
       ['smpstem:vocals', 'VOX', curStem === 'vocals'],
       ['smpstem:other', 'OTHER', curStem === 'other'],
     ]),
-    ...secRows,
-    bwSetRow('Chop', [['smpchop:4', '4', false], ['smpchop:8', '8', false], ['smpchop:16', '16', false], ['smpchop:0', 'CLR', false]]),
+    ...(canBpm ? [
+      bwSetRow('BPM ' + Math.round(clipBpm), [
+        ['smpsecbpm:0.5', '÷2', false],
+        ['smpsecbpm:2', '×2', false],
+        ['smpsecsongbpm:0', '→ SONG', Math.round(S.bpm || 120) === Math.round(clipBpm)],
+      ]),
+    ] : []),
     ...(t.engine === 'sampler'
       ? [
+          bwSetRow('Chop', [['smpchop:4', '4', false], ['smpchop:8', '8', false], ['smpchop:16', '16', false], ['smpchop:0', 'CLR', false]]),
           bwSetRow('Play', [['smpplay:one', 'ONE-SHOT', o.play === 'one'], ['smpplay:gate', 'GATED', o.play === 'gate'], ['smpplay:loop', 'LOOP', o.play === 'loop']]),
           bwSetRow('Keys', [['smpkeys:pitch', 'PITCHED', o.keys !== 'slices'], ['smpkeys:slices', 'SLICES', o.keys === 'slices']]),
           bwSetRow('Choke', [['smpchoke:1', 'MONO', chokeOn], ['smpchoke:0', 'POLY', !chokeOn]]),
@@ -9376,6 +9478,8 @@ function sampleSheetHtml() {
       : t.engine === 'looper'
         ? [
             bwSetRow('Warp', [['smplpstr:1', 'WARP', o.lpStretch !== false], ['smplpstr:0', 'TAPE', o.lpStretch === false]]),
+            bwSetRow('Fade', [['smplpfade:0', 'OFF', lpFade < .05], ['smplpfade:0.15', 'SHORT', lpFade >= .05 && lpFade < .4], ['smplpfade:0.6', 'SMOOTH', lpFade >= .4]]),
+            bwSetRow('Grain', [['smplpwin:0.15', 'TIGHT', lpWin < .3], ['smplpwin:0.4', 'STD', lpWin >= .3 && lpWin < .65], ['smplpwin:0.8', 'WIDE', lpWin >= .65]]),
             bwSetRow('Dir', [['smprev:0', 'FWD', !o.rev], ['smprev:1', 'REV', !!o.rev]]),
           ]
         : [
@@ -9384,8 +9488,9 @@ function sampleSheetHtml() {
             bwSetRow('Time', [['smplock:0', 'STRETCH', !o.lock], ['smplock:1', 'TAPE', o.lock]]),
           ]),
   ].join('');
+  const preBtn = `<button class="opt" style="margin-top:8px" data-act="smpbwtab:presets"><b>PRESETS ›</b><span>Load or save processing &amp; FX patches for this engine</span></button>`;
   const cr = meta && meta.credit ? `<div class="hint" style="margin-top:8px">${smpEsc(meta.credit.title)}. ${smpEsc(meta.credit.author)}. ${smpEsc(meta.credit.licence)}.</div>` : '';
-  return bwTabs('sample', ui) + `<canvas id="smpwave" class="smpwave" aria-label="Waveform. Tap to add or remove a slice marker."></canvas><div class="bwset">${rows}</div>${msg}${cr}`;
+  return bwTabs('sample', ui) + `<canvas id="smpwave" class="smpwave" aria-label="Waveform. Tap to add or remove a slice marker."></canvas><div class="bwset">${rows}</div>${preBtn}${msg}${cr}`;
 }
 function smpDrawSheet() { const c = document.getElementById('smpwave'); if (c) smpDraw(c, tr(), true); }
 function smpAct(act, x, y) {
@@ -9394,9 +9499,13 @@ function smpAct(act, x, y) {
   const t = tr(), o = smpOf(t);
   switch (act) {
     case 'smpstem': smpUseStem(x); return;
+    case 'smpsnap1': { const r = REELS.get(o.id); if (r) smpSnapDownbeat(t, o, r); return; }
+    case 'smpudel': smpUserDel(decodeURIComponent(x || '')); return;
+    case 'smplpfade': t.vals['looper:Fade'] = clamp01(+x || 0); if (typeof gbSync === 'function') gbSync(); renderSheet(); return;
+    case 'smplpwin': t.vals['looper:Window'] = clamp01(+x || 0.4); if (typeof gbSync === 'function') gbSync(); renderSheet(); return;
     case 'smpsecbars': {
       const r = REELS.get(o.id);
-      if (r && r.data.length) smpSetSection(t, o, r, val(t, 'Start') * (r.data.length / SMP_RATE), Math.max(1, +x || 4));
+      if (r && r.data.length) smpSetSection(t, o, r, val(t, 'Start') * (r.data.length / SMP_RATE), Math.max(0.5, +x || 4));
       return;
     }
     case 'smpsecnudge': smpNudgeSection(+x || 0); return;
@@ -9475,16 +9584,30 @@ function smpAct(act, x, y) {
     case 'smppop': S.sheet = (S.sheet && S.sheet.kind === 'smpdrop' && S.sheet.pop === x) ? null : { kind: 'smpdrop', pop: x }; renderSheet(); return;
     case 'smploop_tog': setVal(t, 'Loop', val(t, 'Loop') > .5 ? 0 : 1); renderPage(''); return;
     case 'smpscope': o.sliceScope = x === 'all' ? 'all' : 'slice'; if (S.sheet && S.sheet.kind === 'smpdrop') { S.sheet = null; renderSheet(); } renderPage(''); return;
-    case 'smplpbars': o.lpBars = Math.max(.25, Math.min(32, +x || 4)); if (S.sheet && S.sheet.kind === 'smpdrop') { S.sheet = null; renderSheet(); } gbSyncLoopers(); renderPage(''); return;
-    case 'smplpmul': o.lpBars = Math.max(.25, Math.min(32, (o.lpBars || 4) * (+x || 1))); if (S.sheet && S.sheet.kind === 'smpdrop') { S.sheet = null; renderSheet(); } gbSyncLoopers(); renderPage(''); return;
-    case 'smplpstr': o.lpStretch = x !== '0'; renderPage(''); return;
+    case 'smplpbars': {
+      const bars = Math.max(.5, Math.min(16, +x || 4));
+      o.lpBars = bars; o.secBars = bars;
+      if (S.sheet && S.sheet.kind === 'smpdrop') { S.sheet = null; renderSheet(); }
+      setVal(t, 'Length', lpBarsToNorm(bars));
+      gbSyncLoopers(); renderPage(''); return;
+    }
+    case 'smplpmul': {
+      const bars = Math.max(.5, Math.min(16, (o.lpBars || 4) * (+x || 1)));
+      o.lpBars = bars; o.secBars = bars;
+      if (S.sheet && S.sheet.kind === 'smpdrop') { S.sheet = null; renderSheet(); }
+      setVal(t, 'Length', lpBarsToNorm(bars));
+      gbSyncLoopers(); renderPage(''); return;
+    }
+    case 'smplpstr': o.lpStretch = x !== '0'; renderPage(''); if (S.sheet && S.sheet.kind === 'sample') renderSheet(); return;
     case 'smplpauto': {
       if (S.sheet && S.sheet.kind === 'smpdrop') { S.sheet = null; renderSheet(); }
       const r = REELS.get(o.id), sa = val(t, 'Start'), sb = Math.max(sa + .01, val(t, 'End'));
       const secs = r ? (sb - sa) * r.data.length / SMP_RATE : (o.secs || 2);
       const rawBars = secs / (4 * 60 / Math.max(40, S.bpm || 120));
       const p2 = Math.pow(2, Math.round(Math.log2(Math.max(.5, rawBars))));
-      o.lpBars = Math.max(.5, Math.min(16, p2));
+      const bars = Math.max(.5, Math.min(16, p2));
+      o.lpBars = bars; o.secBars = bars;
+      t.vals['looper:Length'] = lpBarsToNorm(bars);
       gbSyncLoopers(); renderPage(''); return;
     }
     case 'smpswap':
@@ -14243,6 +14366,10 @@ fitLayout(); drawAllKnobs();
       case 'breaks':
         if (name === 'Tune') return { label: 'Repitch', glyph: 'T:vernierTune' };
         if (name === 'Tail') return { glyph: 'T:drumDecay' };
+        if (name === 'Nudge') return { glyph: 'K:cut', fmt: nudgeTxt };
+        return null;
+      case 'looper':
+        if (name === 'Length') return { fmt: v => { const b = (typeof LP_LEN_BARS !== 'undefined' ? LP_LEN_BARS : [0.5, 1, 2, 4, 8, 16])[Math.round(clamp01(v) * 5)]; return (b < 1 ? '1/2' : b) + 'B'; } };
         if (name === 'Nudge') return { glyph: 'K:cut', fmt: nudgeTxt };
         return null;
       case 'fmchip': return {

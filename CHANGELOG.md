@@ -2,6 +2,14 @@
 
 All notable changes to **Groovebox** are documented here.
 
+## [v230] - 2026-12-24
+### Looper Workflow Redesign, 3-Tab Sample Sheet & `RECORDED` Library
+- **6 Streamlined Looper Macros (`Start`, `Length`, `Nudge`, `Pitch`, `Tone`, `Level`):** Added stepped **`Length`** (`1/2B`, `1B`, `2B`, `4B`, `8B`, `16B`) and bar-locked `Start` sliding (`lpSyncLock`) so dragging `Start` on the big waveform or turning the `Start`/`Length` knobs slides/resizes an exact bar-locked loop live while playing. Moved set-and-forget `Fade` (`OFF | SHORT | SMOOTH`) and `Grain` (`TIGHT | STD | WIDE`) into `EDIT`.
+- **Main-Page `SNAP 1` & `→ SCENE ▾` Popover:** Added `SNAP 1` (transient-flux downbeat snap around `Start`, resetting `Nudge` to center) and `→ SCENE ▾` (`◀ BAR` / `BAR ▶` + one-tap `SCENE 1–6` drop) directly under the big Looper waveform.
+- **3-Tab Sample Sheet (`BROWSE | RADIO | EDIT`) & Slim `EDIT`:** Cut the Sample sheet from 4 tabs to 3, moved `PRESETS ›` to a clean button at the bottom of `EDIT` (with `‹ BACK TO EDIT`), and removed redundant section/scene clutter from `EDIT`.
+- **`RECORDED` User Folder in `BROWSE` (`smpUserRefresh`, `smpUserDel`):** Surfaced all saved IndexedDB Radio, Mic, and File recordings at the top of `BROWSE` with duration tags and one-tap delete so captures can be reused across tracks and projects.
+- Bumped `GB_VERSION` to `"v230"` and `sw.js` cache key to `'gb-v230'`.
+
 ## [v229] - 2026-12-24
 ### Breaks Engine Native Groovebox Hardware UI
 - **Native Recessed Fill-Bar Sliders (`.bg-slbar`):** Replaced all raw browser `<input type="range">` controls (Break Mix weights, `CHOP`, `FILLS`, `FX AMT`, `FX CHANCE`) with Groovebox-style touch-drag fill bars (`bgApplySlider`, excluded from `pageSwipe`).
