@@ -1,0 +1,860 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Groovebox — Tonnetz → Chord-Aware Melody Mock</title>
+<script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+<style>
+  :root { --background:#0b0f0d; --card:#121815; --border:#24302a; --foreground:#e6eee9; --muted-foreground:#8fa197; --primary:#6fe3a1; --primary-foreground:#06110b; --chart-2:#f0b86e; }
+  canvas { touch-action: none; display: block; }
+  .tab-btn.active {
+    background: var(--primary);
+    color: var(--primary-foreground);
+    border-color: var(--primary);
+  }
+  .spine-slot.active {
+    border-color: var(--primary);
+    box-shadow: inset 0 0 0 1px var(--primary);
+  }
+  .pad-cell {
+    transition: transform 0.06s ease, background-color 0.12s ease, border-color 0.12s ease;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: none;
+  }
+  .pad-cell:active, .pad-cell.down {
+    transform: scale(0.95);
+  }
+</style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased min-h-screen p-3 sm:p-5">
+  <div class="max-w-4xl mx-auto space-y-3">
+
+    <!-- Header & Transport -->
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-lg p-3 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <div class="text-xs font-mono tracking-wider uppercase text-[var(--muted-foreground)]">GROOVEBOX // HARMONY PROTOTYPE</div>
+          <h1 class="text-base font-semibold tracking-tight">Tonnetz → Chord-Aware Melody</h1>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="playBtn" class="px-3.5 py-1.5 rounded text-xs font-mono font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 cursor-pointer">▶ PLAY</button>
+          <label class="flex items-center gap-1.5 text-xs font-mono text-[var(--muted-foreground)] bg-[var(--background)] border border-[var(--border)] rounded px-2 py-1">
+            BPM
+            <input id="bpmSlider" type="range" min="80" max="150" value="116" class="w-16 accent-[var(--primary)]" />
+            <span id="bpmVal" class="text-[var(--foreground)] tabular-nums w-7 text-right">116</span>
+          </label>
+          <select id="keySel" class="text-xs font-mono bg-[var(--background)] border border-[var(--border)] rounded px-2 py-1 text-[var(--foreground)]"></select>
+          <select id="scaleSel" class="text-xs font-mono bg-[var(--background)] border border-[var(--border)] rounded px-2 py-1 text-[var(--foreground)]"></select>
+        </div>
+      </div>
+
+      <!-- 4-Bar Shared Harmonic Spine -->
+      <div class="space-y-1.5">
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+          <span class="font-mono uppercase tracking-wider text-[var(--muted-foreground)]">Shared Chord Spine (Broadcasts to All Tracks)</span>
+          <div class="flex items-center gap-1.5 font-mono">
+            <button id="muteChords" class="px-2 py-0.5 rounded border border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)] text-xs cursor-pointer">CHORDS</button>
+            <button id="muteLead" class="px-2 py-0.5 rounded border border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)] text-xs cursor-pointer">MELODY</button>
+            <button id="muteBass" class="px-2 py-0.5 rounded border border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)] text-xs cursor-pointer">BASS</button>
+          </div>
+        </div>
+        <div id="spineBar" class="grid grid-cols-4 gap-2"></div>
+      </div>
+    </div>
+
+    <!-- Mode Tabs -->
+    <div class="grid grid-cols-3 gap-2">
+      <button data-tab="tonnetz" class="tab-btn active px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--card)] text-xs font-mono font-semibold tracking-wide cursor-pointer">1. TONNETZ + PATH</button>
+      <button data-tab="melgen" class="tab-btn px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--card)] text-xs font-mono font-semibold tracking-wide cursor-pointer">2. MELODY GEN</button>
+      <button data-tab="play" class="tab-btn px-3 py-2 rounded-lg border border-[var(--border)] bg-[var(--card)] text-xs font-mono font-semibold tracking-wide cursor-pointer">3. PLAY (CHORD-GLOW)</button>
+    </div>
+
+    <!-- TAB 1: TONNETZ + PATH -->
+    <section id="tab-tonnetz" class="bg-[var(--card)] border border-[var(--border)] rounded-lg p-3 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="text-xs text-[var(--muted-foreground)]">
+          Tap a triangle to audition, or <strong class="text-[var(--foreground)]">drag across edges</strong> to draw a voice-leading path, then bake it into the Spine.
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button id="bakeBtn" class="px-2.5 py-1 rounded text-xs font-mono font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer">BAKE PATH → SPINE</button>
+          <button id="flipBtn" class="px-2.5 py-1 rounded text-xs font-mono border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] cursor-pointer">FLIP (NEG HARM)</button>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-1.5 text-xs font-mono">
+        <span class="text-[var(--muted-foreground)] mr-1">PRESET PATHS:</span>
+        <button data-preset="floating" class="preset-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] cursor-pointer">FLOATING</button>
+        <button data-preset="fourtet" class="preset-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] cursor-pointer">FOUR TET</button>
+        <button data-preset="neosoul" class="preset-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] cursor-pointer">NEO-SOUL</button>
+        <button data-preset="ambient" class="preset-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] cursor-pointer">DRIFT</button>
+      </div>
+
+      <div class="w-full rounded border border-[var(--border)] overflow-hidden bg-[var(--background)]">
+        <canvas id="tzCanvas" class="w-full" style="height: 290px;"></canvas>
+      </div>
+      <div id="tzStatus" class="text-xs font-mono text-[var(--muted-foreground)] flex justify-between">
+        <span>PATH: Am → F → Dm → Em</span>
+        <span>TIP: Shared edges change only 1 note (P / L / R)</span>
+      </div>
+    </section>
+
+    <!-- TAB 2: MELODY GEN -->
+    <section id="tab-melgen" class="hidden bg-[var(--card)] border border-[var(--border)] rounded-lg p-3 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-1.5 font-mono text-xs">
+          <span class="text-[var(--muted-foreground)]">CONTOUR:</span>
+          <button data-contour="arch" class="contour-btn px-2 py-1 rounded border border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer">ARCH</button>
+          <button data-contour="rising" class="contour-btn px-2 py-1 rounded border border-[var(--border)] bg-[var(--background)] cursor-pointer">RISING</button>
+          <button data-contour="callresp" class="contour-btn px-2 py-1 rounded border border-[var(--border)] bg-[var(--background)] cursor-pointer">CALL &amp; RESP</button>
+          <button data-contour="ostinato" class="contour-btn px-2 py-1 rounded border border-[var(--border)] bg-[var(--background)] cursor-pointer">OSTINATO</button>
+        </div>
+        <div class="flex items-center gap-1.5 font-mono text-xs">
+          <span class="text-[var(--muted-foreground)]">SEED <b id="seedVal" class="text-[var(--foreground)]">#42</b></span>
+          <button id="newSeedBtn" class="px-2.5 py-1 rounded bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold cursor-pointer">NEW</button>
+          <button id="mutateBtn" class="px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] cursor-pointer">MUTATE 25%</button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs font-mono">
+        <label class="flex items-center justify-between gap-3 bg-[var(--background)] border border-[var(--border)] rounded px-3 py-2">
+          <span class="text-[var(--muted-foreground)]">DENSITY</span>
+          <input id="densSlider" type="range" min="20" max="90" value="55" class="flex-1 accent-[var(--primary)]" />
+          <span id="densVal" class="w-9 text-right tabular-nums">55%</span>
+        </label>
+        <label class="flex items-center justify-between gap-3 bg-[var(--background)] border border-[var(--border)] rounded px-3 py-2">
+          <span class="text-[var(--muted-foreground)]">COLOR (TENSIONS)</span>
+          <input id="colorSlider" type="range" min="0" max="100" value="40" class="flex-1 accent-[var(--primary)]" />
+          <span id="colorVal" class="w-9 text-right tabular-nums">40%</span>
+        </label>
+      </div>
+
+      <!-- 4-Bar Chord-Aware Piano Roll -->
+      <div class="space-y-1">
+        <div class="flex items-center justify-between text-xs font-mono text-[var(--muted-foreground)]">
+          <span>4-BAR PIANO ROLL (SHADED ROWS = ACTIVE CHORD TONES · CLICK TO EDIT)</span>
+          <span id="rollReadout">16TH GRID</span>
+        </div>
+        <div class="w-full rounded border border-[var(--border)] overflow-x-auto bg-[var(--background)]">
+          <canvas id="rollCanvas" class="w-full min-w-[540px]" style="height: 240px;"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: PLAY (CHORD-GLOW GRID + HARP RIBBON) -->
+    <section id="tab-play" class="hidden bg-[var(--card)] border border-[var(--border)] rounded-lg p-3 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div class="text-[var(--muted-foreground)]">
+          <strong class="text-[var(--foreground)]">Live Chord-Tone Glow:</strong> Bright pads = active chord tones (1-3-5-7) that shift automatically with the Spine.
+        </div>
+        <div id="playChordBadge" class="font-mono font-semibold px-2 py-0.5 rounded border border-[var(--primary)] text-[var(--primary)]">NOW: Am</div>
+      </div>
+
+      <!-- Chord-Locked Harp / Melody Ribbon -->
+      <div class="space-y-1">
+        <div class="text-xs font-mono text-[var(--muted-foreground)]">CHORD-LOCKED HARP RIBBON (DRAG ACROSS FOR INSTANT MELODIC RUNS)</div>
+        <div class="w-full rounded border border-[var(--border)] overflow-hidden bg-[var(--background)]">
+          <canvas id="harpCanvas" class="w-full" style="height: 76px;"></canvas>
+        </div>
+      </div>
+
+      <!-- Scale Grid with Live Chord-Tone Highlighting -->
+      <div class="space-y-1">
+        <div class="flex items-center justify-between text-xs font-mono text-[var(--muted-foreground)]">
+          <span>SCALE GRID (TAP OR SLIDE TO IMPROVISE OVER THE SPINE)</span>
+          <span>● CHORD TONE &nbsp; ○ PASSING</span>
+        </div>
+        <div id="glowGrid" class="grid grid-cols-7 gap-1.5"></div>
+      </div>
+    </section>
+
+  </div>
+
+<script>
+const NOTES = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
+const SCALES = {
+  Minor:  [0, 2, 3, 5, 7, 8, 10],
+  Dorian: [0, 2, 3, 5, 7, 9, 10],
+  Major:  [0, 2, 4, 5, 7, 9, 11],
+  Lydian: [0, 2, 4, 6, 7, 9, 11],
+};
+
+// State
+const ST = {
+  playing: false,
+  bpm: 116,
+  root: 9, // A
+  scale: 'Minor',
+  step: 0, // 0..63 (4 bars of 16ths)
+  tab: 'tonnetz',
+  mute: { chords: false, lead: false, bass: false },
+  spine: [
+    { root: 9, minor: true },  // Am
+    { root: 5, minor: false }, // F
+    { root: 2, minor: true },  // Dm
+    { root: 4, minor: true },  // Em
+  ],
+  tzPath: [
+    { root: 9, minor: true },
+    { root: 5, minor: false },
+    { root: 2, minor: true },
+    { root: 4, minor: true },
+  ],
+  tzActiveTri: null,
+  tzDragPath: null,
+  contour: 'arch',
+  density: 55,
+  color: 40,
+  seed: 42,
+  melody: new Array(64).fill(null), // null or { midi, vel, chordTone }
+  harpAt: -1,
+};
+
+const chordName = c => NOTES[(c.root % 12 + 12) % 12] + (c.minor ? 'm' : '');
+const chordPcs = c => c.minor ? [c.root % 12, (c.root + 3) % 12, (c.root + 7) % 12] : [c.root % 12, (c.root + 4) % 12, (c.root + 7) % 12];
+const chord7Pcs = c => {
+  const base = chordPcs(c);
+  const sev = c.minor ? (c.root + 10) % 12 : (c.root + 11) % 12;
+  return base.concat([sev]);
+};
+const chordMidis = (c, oct = 3) => {
+  const pcs = chord7Pcs(c);
+  const base = (oct + 1) * 12;
+  return pcs.map((pc, i) => {
+    let m = base + pc;
+    if (i > 0 && m < base + pcs[0]) m += 12;
+    return m;
+  });
+};
+
+// Deterministic PRNG
+function mkRng(seed) {
+  let s = (seed * 1664525 + 1013904223) >>> 0;
+  return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+}
+
+// ---- Web Audio Engine ----
+let AC = null, MASTER = null;
+function ensureAudio() {
+  if (AC) { if (AC.state === 'suspended') AC.resume(); return; }
+  AC = new (window.AudioContext || window.webkitAudioContext)();
+  MASTER = AC.createGain();
+  MASTER.gain.value = 0.65;
+  MASTER.connect(AC.destination);
+}
+const midiHz = m => 440 * Math.pow(2, (m - 69) / 12);
+
+function playRhodes(midis, dur = 1.6, gainVal = 0.14) {
+  ensureAudio();
+  const now = AC.currentTime;
+  midis.forEach((m, idx) => {
+    const osc = AC.createOscillator(), osc2 = AC.createOscillator(), g = AC.createGain(), flt = AC.createBiquadFilter();
+    osc.type = 'triangle'; osc2.type = 'sine';
+    osc.frequency.value = midiHz(m);
+    osc2.frequency.value = midiHz(m) * 2;
+    flt.type = 'lowpass';
+    flt.frequency.setValueAtTime(1900, now);
+    flt.frequency.exponentialRampToValueAtTime(520, now + dur);
+    const g2 = AC.createGain(); g2.gain.value = 0.22;
+    osc.connect(flt); osc2.connect(g2); g2.connect(flt); flt.connect(g); g.connect(MASTER);
+    const t0 = now + idx * 0.014;
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.linearRampToValueAtTime(gainVal, t0 + 0.025);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    osc.start(t0); osc2.start(t0);
+    osc.stop(t0 + dur + 0.05); osc2.stop(t0 + dur + 0.05);
+  });
+}
+
+function playPluck(midi, vel = 0.85, dur = 0.42) {
+  ensureAudio();
+  const now = AC.currentTime;
+  const osc = AC.createOscillator(), flt = AC.createBiquadFilter(), g = AC.createGain();
+  osc.type = 'sawtooth';
+  osc.frequency.value = midiHz(midi);
+  flt.type = 'lowpass';
+  flt.Q.value = 2.4;
+  flt.frequency.setValueAtTime(3600 * vel + 600, now);
+  flt.frequency.exponentialRampToValueAtTime(420, now + dur);
+  osc.connect(flt); flt.connect(g); g.connect(MASTER);
+  g.gain.setValueAtTime(0.0001, now);
+  g.gain.linearRampToValueAtTime(0.2 * vel, now + 0.008);
+  g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+  osc.start(now); osc.stop(now + dur + 0.05);
+}
+
+function playBass(midi, dur = 0.85) {
+  ensureAudio();
+  const now = AC.currentTime;
+  const osc = AC.createOscillator(), flt = AC.createBiquadFilter(), g = AC.createGain();
+  osc.type = 'triangle';
+  osc.frequency.value = midiHz(midi);
+  flt.type = 'lowpass'; flt.frequency.value = 320;
+  osc.connect(flt); flt.connect(g); g.connect(MASTER);
+  g.gain.setValueAtTime(0.0001, now);
+  g.gain.linearRampToValueAtTime(0.28, now + 0.02);
+  g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+  osc.start(now); osc.stop(now + dur + 0.05);
+}
+
+// ---- Chord-Aware Melody Generator ----
+function scalePool(lo = 60, hi = 81) {
+  const sc = SCALES[ST.scale], out = [];
+  for (let m = lo; m <= hi; m++) {
+    const rel = ((m - ST.root) % 12 + 12) % 12;
+    if (sc.includes(rel)) out.push(m);
+  }
+  return out;
+}
+
+function generateMelody(mutateOnly = false) {
+  const rng = mkRng(ST.seed + (mutateOnly ? 997 : 0));
+  const pool = scalePool(60, 81);
+  if (!pool.length) return;
+  const dens = ST.density / 100;
+  const col = ST.color / 100;
+  const next = mutateOnly ? ST.melody.slice() : new Array(64).fill(null);
+
+  let prevIdx = Math.floor(pool.length * 0.45);
+  for (let s = 0; s < 64; s++) {
+    if (mutateOnly && rng() > 0.25) continue;
+    const bar = Math.floor(s / 16);
+    const stepInBar = s % 16;
+    const chord = ST.spine[bar % ST.spine.length];
+    const c3 = chordPcs(chord);
+    const c7 = chord7Pcs(chord);
+    const strong = (stepInBar % 4 === 0);
+    const offbeat = (stepInBar % 2 === 0);
+
+    // Call & Response: leave breathing room in bar 2 & bar 4 second halves
+    if (ST.contour === 'callresp' && (bar === 1 || bar === 3) && stepInBar >= 10) {
+      next[s] = null; continue;
+    }
+    // Ostinato: copy bar 0 rhythm & shape onto bars 1..3 but snap to active chord tones
+    const prob = strong ? Math.min(0.95, dens + 0.25) : offbeat ? dens * 0.85 : dens * 0.42;
+    if (rng() > prob) { next[s] = null; continue; }
+
+    // Target contour position (0..1)
+    const prog = s / 63;
+    let targetFrac = 0.5;
+    if (ST.contour === 'arch') targetFrac = 0.25 + 0.65 * Math.sin(prog * Math.PI);
+    else if (ST.contour === 'rising') targetFrac = 0.15 + 0.75 * prog;
+    else if (ST.contour === 'callresp') targetFrac = (bar % 2 === 0) ? 0.35 + 0.45 * (stepInBar / 16) : 0.7 - 0.45 * (stepInBar / 16);
+    else if (ST.contour === 'ostinato') targetFrac = 0.35 + 0.35 * Math.sin((stepInBar / 16) * Math.PI * 2);
+
+    const targetIdx = Math.round(targetFrac * (pool.length - 1));
+    // Score candidate notes by: chord tone match on strong beats + stepwise proximity + contour pull
+    let best = pool[prevIdx], bestScore = -1e9, bestIsChord = false;
+    for (let i = 0; i < pool.length; i++) {
+      const m = pool[i], pc = m % 12;
+      const inTriad = c3.includes(pc);
+      const in7 = c7.includes(pc);
+      const stepDist = Math.abs(i - prevIdx);
+      const contDist = Math.abs(i - targetIdx);
+      let sc = -contDist * 0.45 - (stepDist > 4 ? (stepDist - 4) * 1.1 : stepDist * 0.15) + rng() * 1.3;
+      if (strong) {
+        if (inTriad) sc += 2.6 - col * 0.8;
+        else if (in7) sc += 1.6 + col * 1.4;
+        else sc -= 1.5 - col * 1.2;
+      } else {
+        // Weak beats welcome stepwise passing tones
+        if (stepDist === 1 || stepDist === 2) sc += 1.4;
+        if (in7) sc += 0.6 + col * 0.7;
+      }
+      if (sc > bestScore) { bestScore = sc; best = m; bestIsChord = in7; }
+    }
+    prevIdx = pool.indexOf(best);
+    next[s] = { midi: best, vel: strong ? 0.92 : offbeat ? 0.72 : 0.55, chordTone: bestIsChord };
+  }
+  ST.melody = next;
+}
+
+// ---- Transport Clock ----
+let clockTimer = null;
+function startStop() {
+  ensureAudio();
+  ST.playing = !ST.playing;
+  document.getElementById('playBtn').textContent = ST.playing ? '■ STOP' : '▶ PLAY';
+  if (ST.playing) {
+    ST.step = 0;
+    tick();
+    clockTimer = setInterval(tick, 60000 / ST.bpm / 4);
+  } else {
+    clearInterval(clockTimer); clockTimer = null;
+    renderSpine(); drawRoll(); renderGlowGrid(); drawHarp();
+  }
+}
+
+function tick() {
+  const s = ST.step;
+  const bar = Math.floor(s / 16);
+  const chord = ST.spine[bar % ST.spine.length];
+  if (s % 16 === 0) {
+    if (!ST.mute.chords) playRhodes(chordMidis(chord, 3), (60 / ST.bpm) * 3.8, 0.13);
+    if (!ST.mute.bass) playBass(36 + chord.root, (60 / ST.bpm) * 3.5);
+    renderSpine();
+    renderGlowGrid();
+    drawHarp();
+  } else if (s % 16 === 10 && !ST.mute.bass) {
+    playBass(36 + chord.root, (60 / ST.bpm) * 1.4);
+  }
+  const n = ST.melody[s];
+  if (n && !ST.mute.lead) playPluck(n.midi, n.vel, (60 / ST.bpm) * 0.85);
+  if (ST.tab === 'melgen') drawRoll();
+  ST.step = (ST.step + 1) % 64;
+}
+
+// ---- Theme Colors Helper ----
+function cssVar(name, fallback) {
+  const v = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  return v || fallback;
+}
+
+// ---- Spine UI ----
+function renderSpine() {
+  const curBar = ST.playing ? Math.floor(((ST.step + 63) % 64) / 16) : 0;
+  const el = document.getElementById('spineBar');
+  el.innerHTML = ST.spine.map((c, i) => `
+    <button data-bar="${i}" class="spine-slot ${i === curBar && ST.playing ? 'active' : ''} text-left rounded border border-[var(--border)] bg-[var(--background)] px-2.5 py-2 cursor-pointer">
+      <div class="flex items-center justify-between text-[11px] font-mono text-[var(--muted-foreground)]">
+        <span>BAR ${i + 1}</span>
+        <span>${c.minor ? 'MIN' : 'MAJ'}</span>
+      </div>
+      <div class="text-sm font-mono font-bold mt-0.5">${chordName(c)}<span class="text-xs font-normal text-[var(--muted-foreground)]">7</span></div>
+    </button>
+  `).join('');
+  el.querySelectorAll('[data-bar]').forEach(b => b.onclick = () => {
+    const c = ST.spine[+b.dataset.bar];
+    playRhodes(chordMidis(c, 3), 1.2, 0.14);
+  });
+  const badge = document.getElementById('playChordBadge');
+  if (badge) badge.textContent = 'NOW: ' + chordName(ST.spine[curBar]) + '7';
+}
+
+// ---- Tonnetz Canvas ----
+function tzGeom(w, h) {
+  const rows = 4, s = Math.max(48, Math.min(72, h / (rows * 0.866)));
+  const dy = s * 0.866;
+  return { w, h, s, dy, rows, ox: 20, oy: (h - rows * dy) * 0.5 };
+}
+const tzXY = (G, i, j) => [G.ox + (i + j * 0.5) * G.s, G.oy + j * G.dy];
+const tzPc = (i, j) => ((ST.root + i * 7 + j * 4) % 12 + 12) % 12;
+function tzCorners(i, j, up) {
+  return up ? [[i, j], [i + 1, j], [i, j + 1]] : [[i + 1, j], [i + 1, j + 1], [i, j + 1]];
+}
+function tzChord(tri) {
+  const pcs = tzCorners(tri.i, tri.j, tri.up).map(([a, b]) => tzPc(a, b));
+  // up triangle: [r, r+7, r+4] -> major on pcs[0]; down triangle: [r+7, r+11? wait: (i+1,j)=r+7, (i+1,j+1)=r+11, (i,j+1)=r+4 -> minor on pcs[2]]
+  return tri.up ? { root: pcs[0], minor: false } : { root: pcs[2], minor: true };
+}
+function ptInTri(px, py, pts) {
+  const [[x1, y1], [x2, y2], [x3, y3]] = pts;
+  const d1 = (px - x2) * (y1 - y2) - (x1 - x2) * (py - y2);
+  const d2 = (px - x3) * (y2 - y3) - (x2 - x3) * (py - y3);
+  const d3 = (px - x1) * (y3 - y1) - (x3 - x1) * (py - y1);
+  return !((d1 < 0 || d2 < 0 || d3 < 0) && (d1 > 0 || d2 > 0 || d3 > 0));
+}
+function tzHit(G, x, y) {
+  const cols = Math.ceil(G.w / G.s) + 3;
+  for (let j = 0; j < G.rows; j++) {
+    for (let i = -3; i < cols; i++) {
+      for (const up of [true, false]) {
+        const pts = tzCorners(i, j, up).map(([a, b]) => tzXY(G, a, b));
+        if (ptInTri(x, y, pts)) return { i, j, up, key: `${i},${j},${up ? 'u' : 'd'}` };
+      }
+    }
+  }
+  return null;
+}
+
+function drawTonnetz() {
+  const cv = document.getElementById('tzCanvas');
+  if (!cv || cv.clientWidth === 0) return;
+  const dpr = window.devicePixelRatio || 1;
+  cv.width = cv.clientWidth * dpr; cv.height = cv.clientHeight * dpr;
+  const g = cv.getContext('2d');
+  g.scale(dpr, dpr);
+  const w = cv.clientWidth, h = cv.clientHeight, G = tzGeom(w, h);
+  const fg = cssVar('--foreground', '#e5e7eb');
+  const muted = cssVar('--muted-foreground', '#9ca3af');
+  const border = cssVar('--border', '#374151');
+  const prim = cssVar('--primary', '#38bdf8');
+  const primFg = cssVar('--primary-foreground', '#000');
+
+  g.clearRect(0, 0, w, h);
+  const cols = Math.ceil(G.w / G.s) + 3;
+  const activeList = ST.tzDragPath || ST.tzPath;
+
+  g.font = '600 12px ui-monospace, SFMono-Regular, monospace';
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+
+  for (let j = 0; j < G.rows; j++) {
+    for (let i = -3; i < cols; i++) {
+      for (const up of [true, false]) {
+        const tri = { i, j, up, key: `${i},${j},${up ? 'u' : 'd'}` };
+        const pts = tzCorners(i, j, up).map(([a, b]) => tzXY(G, a, b));
+        if (pts.every(([x]) => x < -10 || x > w + 10)) continue;
+        const ch = tzChord(tri);
+        const isActive = ST.tzActiveTri && ST.tzActiveTri.key === tri.key;
+        const inPath = activeList.some(p => p.root === ch.root && p.minor === ch.minor);
+        g.beginPath();
+        g.moveTo(pts[0][0], pts[0][1]); g.lineTo(pts[1][0], pts[1][1]); g.lineTo(pts[2][0], pts[2][1]); g.closePath();
+        g.fillStyle = isActive ? prim : inPath ? prim : fg;
+        g.globalAlpha = isActive ? 0.85 : inPath ? 0.22 : (up ? 0.04 : 0.08);
+        g.fill();
+        g.globalAlpha = 1;
+        g.strokeStyle = inPath ? prim : border;
+        g.lineWidth = inPath ? 1.5 : 1;
+        g.stroke();
+
+        const cx = (pts[0][0] + pts[1][0] + pts[2][0]) / 3;
+        const cy = (pts[0][1] + pts[1][1] + pts[2][1]) / 3;
+        g.fillStyle = isActive ? primFg : inPath ? fg : muted;
+        g.fillText(chordName(ch), cx, cy);
+      }
+    }
+  }
+  document.getElementById('tzStatus').firstElementChild.textContent =
+    'PATH: ' + activeList.map(chordName).join(' → ');
+}
+
+// Tonnetz Pointer Interaction
+(function bindTonnetz() {
+  const cv = document.getElementById('tzCanvas');
+  let downId = null;
+  const hitFromEv = ev => {
+    const r = cv.getBoundingClientRect();
+    return tzHit(tzGeom(r.width, r.height), ev.clientX - r.left, ev.clientY - r.top);
+  };
+  cv.addEventListener('pointerdown', ev => {
+    ev.preventDefault(); downId = ev.pointerId; cv.setPointerCapture(downId);
+    const tri = hitFromEv(ev); if (!tri) return;
+    const ch = tzChord(tri);
+    ST.tzActiveTri = tri;
+    ST.tzDragPath = [ch];
+    playRhodes(chordMidis(ch, 3), 1.3, 0.16);
+    drawTonnetz();
+  });
+  cv.addEventListener('pointermove', ev => {
+    if (ev.pointerId !== downId) return;
+    const tri = hitFromEv(ev);
+    if (!tri || (ST.tzActiveTri && ST.tzActiveTri.key === tri.key)) return;
+    const ch = tzChord(tri);
+    ST.tzActiveTri = tri;
+    if (ST.tzDragPath && ST.tzDragPath.length < 4) {
+      const last = ST.tzDragPath[ST.tzDragPath.length - 1];
+      if (!last || last.root !== ch.root || last.minor !== ch.minor) ST.tzDragPath.push(ch);
+    }
+    playRhodes(chordMidis(ch, 3), 1.3, 0.16);
+    drawTonnetz();
+  });
+  const end = ev => {
+    if (ev.pointerId !== downId) return;
+    downId = null;
+    if (ST.tzDragPath && ST.tzDragPath.length) {
+      ST.tzPath = ST.tzDragPath.slice(0, 4);
+    }
+    ST.tzDragPath = null; ST.tzActiveTri = null;
+    drawTonnetz();
+  };
+  cv.addEventListener('pointerup', end);
+  cv.addEventListener('pointercancel', end);
+})();
+
+// ---- Piano Roll Canvas (Tab 2) ----
+function drawRoll() {
+  const cv = document.getElementById('rollCanvas');
+  if (!cv || cv.clientWidth === 0) return;
+  const dpr = window.devicePixelRatio || 1;
+  cv.width = cv.clientWidth * dpr; cv.height = cv.clientHeight * dpr;
+  const g = cv.getContext('2d');
+  g.scale(dpr, dpr);
+  const w = cv.clientWidth, h = cv.clientHeight;
+  const pool = scalePool(60, 81).reverse(); // high at top
+  const rows = pool.length, cols = 64;
+  const labelW = 36, cw = (w - labelW) / cols, rh = h / rows;
+
+  const fg = cssVar('--foreground', '#e5e7eb');
+  const muted = cssVar('--muted-foreground', '#9ca3af');
+  const border = cssVar('--border', '#374151');
+  const prim = cssVar('--primary', '#38bdf8');
+  const acc = cssVar('--chart-2', '#34d399');
+
+  g.clearRect(0, 0, w, h);
+
+  // Shaded chord-tone lanes per bar!
+  for (let bar = 0; bar < 4; bar++) {
+    const ch = ST.spine[bar % ST.spine.length];
+    const c7 = chord7Pcs(ch);
+    for (let r = 0; r < rows; r++) {
+      const m = pool[r];
+      if (c7.includes(m % 12)) {
+        g.fillStyle = prim;
+        g.globalAlpha = (m % 12 === ch.root) ? 0.16 : 0.08;
+        g.fillRect(labelW + bar * 16 * cw, r * rh, 16 * cw, rh);
+      }
+    }
+  }
+  g.globalAlpha = 1;
+
+  // Grid lines & pitch labels
+  g.font = '11px ui-monospace, SFMono-Regular, monospace';
+  g.textAlign = 'right'; g.textBaseline = 'middle';
+  for (let r = 0; r < rows; r++) {
+    const y = r * rh;
+    g.strokeStyle = border; g.globalAlpha = 0.35; g.beginPath(); g.moveTo(labelW, y); g.lineTo(w, y); g.stroke();
+    g.globalAlpha = 1;
+    g.fillStyle = (pool[r] % 12 === ST.root) ? prim : muted;
+    g.fillText(NOTES[pool[r] % 12] + (Math.floor(pool[r] / 12) - 1), labelW - 5, y + rh / 2);
+  }
+  for (let c = 0; c <= cols; c++) {
+    const x = labelW + c * cw;
+    g.strokeStyle = border;
+    g.globalAlpha = c % 16 === 0 ? 0.9 : c % 4 === 0 ? 0.45 : 0.18;
+    g.lineWidth = c % 16 === 0 ? 1.5 : 1;
+    g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke();
+  }
+  g.globalAlpha = 1; g.lineWidth = 1;
+
+  // Melody notes
+  for (let s = 0; s < cols; s++) {
+    const n = ST.melody[s]; if (!n) continue;
+    const r = pool.indexOf(n.midi); if (r < 0) continue;
+    g.fillStyle = n.chordTone ? prim : acc;
+    g.fillRect(labelW + s * cw + 1, r * rh + 1.5, Math.max(4, cw * 1.4 - 2), rh - 3);
+  }
+
+  // Playhead
+  if (ST.playing) {
+    const curS = (ST.step + 63) % 64;
+    g.fillStyle = fg; g.globalAlpha = 0.22;
+    g.fillRect(labelW + curS * cw, 0, cw, h);
+    g.globalAlpha = 1;
+  }
+}
+
+document.getElementById('rollCanvas').addEventListener('pointerdown', ev => {
+  const cv = ev.currentTarget, rect = cv.getBoundingClientRect();
+  const labelW = 36, x = ev.clientX - rect.left - labelW, y = ev.clientY - rect.top;
+  if (x < 0) return;
+  const pool = scalePool(60, 81).reverse();
+  const s = Math.max(0, Math.min(63, Math.floor(x / ((rect.width - labelW) / 64))));
+  const r = Math.max(0, Math.min(pool.length - 1, Math.floor(y / (rect.height / pool.length))));
+  const midi = pool[r];
+  if (ST.melody[s] && ST.melody[s].midi === midi) ST.melody[s] = null;
+  else {
+    const ch = ST.spine[Math.floor(s / 16) % ST.spine.length];
+    ST.melody[s] = { midi, vel: 0.85, chordTone: chord7Pcs(ch).includes(midi % 12) };
+    playPluck(midi, 0.85, 0.35);
+  }
+  drawRoll();
+});
+
+// ---- Tab 3: Live Chord-Glow Grid & Harp Ribbon ----
+function currentChord() {
+  const bar = ST.playing ? Math.floor(((ST.step + 63) % 64) / 16) : 0;
+  return ST.spine[bar % ST.spine.length];
+}
+
+function renderGlowGrid() {
+  const el = document.getElementById('glowGrid');
+  if (!el) return;
+  const ch = currentChord(), c3 = chordPcs(ch), c7 = chord7Pcs(ch);
+  const sc = SCALES[ST.scale];
+  // 2 rows x 7 scale degrees (high row on top, low row on bottom)
+  const rows = [1, 0];
+  el.innerHTML = rows.flatMap(octOff => sc.map((iv, d) => {
+    const midi = 60 + ST.root + iv + octOff * 12;
+    const pc = midi % 12;
+    const isRoot = pc === ch.root;
+    const isChord = c3.includes(pc);
+    const is7 = !isChord && c7.includes(pc);
+    const cls = isRoot
+      ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)] font-bold'
+      : isChord
+      ? 'bg-[var(--primary)]/25 text-[var(--foreground)] border-[var(--primary)] font-semibold'
+      : is7
+      ? 'bg-[var(--card)] text-[var(--foreground)] border-[var(--primary)]/50'
+      : 'bg-[var(--background)] text-[var(--muted-foreground)] border-[var(--border)] opacity-75';
+    const dot = isChord ? '●' : is7 ? '◐' : '○';
+    return `<button data-midi="${midi}" class="pad-cell h-14 rounded-lg border flex flex-col items-center justify-center font-mono text-xs cursor-pointer ${cls}">
+      <span>${NOTES[pc]}${Math.floor(midi / 12) - 1}</span>
+      <span class="text-[10px] opacity-80 mt-0.5">${dot}</span>
+    </button>`;
+  })).join('');
+  el.querySelectorAll('[data-midi]').forEach(btn => {
+    btn.onpointerdown = e => {
+      e.preventDefault();
+      btn.classList.add('down');
+      playPluck(+btn.dataset.midi, 0.9, 0.5);
+      setTimeout(() => btn.classList.remove('down'), 120);
+    };
+  });
+}
+
+function harpNotes() {
+  const ch = currentChord(), pcs = chord7Pcs(ch), out = [];
+  for (let m = 57; m <= 88; m++) if (pcs.includes(m % 12)) out.push(m);
+  return out;
+}
+
+function drawHarp() {
+  const cv = document.getElementById('harpCanvas');
+  if (!cv || cv.clientWidth === 0) return;
+  const dpr = window.devicePixelRatio || 1;
+  cv.width = cv.clientWidth * dpr; cv.height = cv.clientHeight * dpr;
+  const g = cv.getContext('2d');
+  g.scale(dpr, dpr);
+  const w = cv.clientWidth, h = cv.clientHeight, strs = harpNotes();
+  const sw = w / strs.length;
+  const prim = cssVar('--primary', '#38bdf8'), border = cssVar('--border', '#374151'), muted = cssVar('--muted-foreground', '#9ca3af');
+  g.clearRect(0, 0, w, h);
+  g.font = '11px ui-monospace, SFMono-Regular, monospace';
+  g.textAlign = 'center'; g.textBaseline = 'bottom';
+  strs.forEach((m, k) => {
+    const x = (k + 0.5) * sw, on = k === ST.harpAt;
+    g.strokeStyle = on ? prim : border;
+    g.lineWidth = on ? 3 : 1.5;
+    g.beginPath(); g.moveTo(x, 8); g.lineTo(x, h - 18); g.stroke();
+    g.fillStyle = on ? prim : muted;
+    g.fillText(NOTES[m % 12], x, h - 3);
+  });
+}
+
+(function bindHarp() {
+  const cv = document.getElementById('harpCanvas');
+  let id = null, lastK = -1;
+  const idxOf = ev => {
+    const r = cv.getBoundingClientRect(), strs = harpNotes();
+    return Math.max(0, Math.min(strs.length - 1, Math.floor(((ev.clientX - r.left) / r.width) * strs.length)));
+  };
+  cv.addEventListener('pointerdown', ev => {
+    ev.preventDefault(); id = ev.pointerId; cv.setPointerCapture(id);
+    const k = idxOf(ev), strs = harpNotes();
+    lastK = k; ST.harpAt = k; playPluck(strs[k], 0.85, 0.55); drawHarp();
+  });
+  cv.addEventListener('pointermove', ev => {
+    if (ev.pointerId !== id) return;
+    const k = idxOf(ev); if (k === lastK) return;
+    const strs = harpNotes(), step = k > lastK ? 1 : -1;
+    for (let q = lastK + step; q !== k + step; q += step) playPluck(strs[q], 0.8, 0.5);
+    lastK = k; ST.harpAt = k; drawHarp();
+  });
+  const off = ev => { if (ev.pointerId !== id) return; id = null; lastK = -1; ST.harpAt = -1; drawHarp(); };
+  cv.addEventListener('pointerup', off); cv.addEventListener('pointercancel', off);
+})();
+
+// ---- Controls Wiring ----
+const keySel = document.getElementById('keySel');
+NOTES.forEach((n, i) => keySel.insertAdjacentHTML('beforeend', `<option value="${i}" ${i === ST.root ? 'selected' : ''}>${n}</option>`));
+keySel.onchange = () => { ST.root = +keySel.value; generateMelody(); drawTonnetz(); drawRoll(); renderGlowGrid(); drawHarp(); };
+
+const scaleSel = document.getElementById('scaleSel');
+Object.keys(SCALES).forEach(k => scaleSel.insertAdjacentHTML('beforeend', `<option value="${k}" ${k === ST.scale ? 'selected' : ''}>${k}</option>`));
+scaleSel.onchange = () => { ST.scale = scaleSel.value; generateMelody(); drawRoll(); renderGlowGrid(); };
+
+document.getElementById('playBtn').onclick = startStop;
+document.getElementById('bpmSlider').oninput = e => {
+  ST.bpm = +e.target.value;
+  document.getElementById('bpmVal').textContent = ST.bpm;
+  if (ST.playing) { clearInterval(clockTimer); clockTimer = setInterval(tick, 60000 / ST.bpm / 4); }
+};
+
+['chords', 'lead', 'bass'].forEach(k => {
+  const id = { chords: 'muteChords', lead: 'muteLead', bass: 'muteBass' }[k];
+  const btn = document.getElementById(id);
+  btn.onclick = () => {
+    ST.mute[k] = !ST.mute[k];
+    btn.classList.toggle('bg-[var(--primary)]', !ST.mute[k]);
+    btn.classList.toggle('text-[var(--primary-foreground)]', !ST.mute[k]);
+    btn.classList.toggle('border-[var(--primary)]', !ST.mute[k]);
+    btn.classList.toggle('bg-[var(--background)]', ST.mute[k]);
+    btn.classList.toggle('text-[var(--muted-foreground)]', ST.mute[k]);
+    btn.classList.toggle('border-[var(--border)]', ST.mute[k]);
+  };
+});
+
+// Tabs
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.onclick = () => {
+    ST.tab = btn.dataset.tab;
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b === btn));
+    ['tonnetz', 'melgen', 'play'].forEach(t => document.getElementById('tab-' + t).classList.toggle('hidden', t !== ST.tab));
+    requestAnimationFrame(() => {
+      if (ST.tab === 'tonnetz') drawTonnetz();
+      else if (ST.tab === 'melgen') drawRoll();
+      else { renderGlowGrid(); drawHarp(); }
+    });
+  };
+});
+
+// Bake & Flip & Presets
+document.getElementById('bakeBtn').onclick = () => {
+  const p = ST.tzPath.length ? ST.tzPath : ST.spine;
+  ST.spine = [0, 1, 2, 3].map(i => ({ ...p[i % p.length] }));
+  generateMelody();
+  renderSpine(); drawRoll(); renderGlowGrid(); drawHarp();
+};
+document.getElementById('flipBtn').onclick = () => {
+  ST.tzPath = ST.tzPath.map(c => ({ root: ((2 * ST.root - c.root) % 12 + 12) % 12, minor: !c.minor }));
+  ST.spine = [0, 1, 2, 3].map(i => ({ ...ST.tzPath[i % ST.tzPath.length] }));
+  generateMelody();
+  renderSpine(); drawTonnetz(); drawRoll(); renderGlowGrid(); drawHarp();
+};
+
+const PATH_PRESETS = {
+  floating: [{ root: 9, minor: true }, { root: 5, minor: false }, { root: 0, minor: false }, { root: 4, minor: true }],
+  fourtet:  [{ root: 2, minor: true }, { root: 9, minor: true }, { root: 5, minor: false }, { root: 7, minor: false }],
+  neosoul:  [{ root: 9, minor: true }, { root: 2, minor: true }, { root: 7, minor: false }, { root: 4, minor: false }],
+  ambient:  [{ root: 9, minor: true }, { root: 5, minor: false }, { root: 8, minor: false }, { root: 0, minor: false }],
+};
+document.querySelectorAll('.preset-btn').forEach(b => b.onclick = () => {
+  ST.tzPath = PATH_PRESETS[b.dataset.preset].map(x => ({ ...x }));
+  ST.spine = ST.tzPath.map(x => ({ ...x }));
+  generateMelody();
+  renderSpine(); drawTonnetz(); drawRoll(); renderGlowGrid(); drawHarp();
+});
+
+// Melody Gen controls
+document.querySelectorAll('.contour-btn').forEach(b => b.onclick = () => {
+  ST.contour = b.dataset.contour;
+  document.querySelectorAll('.contour-btn').forEach(x => {
+    const on = x === b;
+    x.classList.toggle('bg-[var(--primary)]', on);
+    x.classList.toggle('text-[var(--primary-foreground)]', on);
+    x.classList.toggle('border-[var(--primary)]', on);
+    x.classList.toggle('bg-[var(--background)]', !on);
+    x.classList.toggle('border-[var(--border)]', !on);
+  });
+  generateMelody(); drawRoll();
+});
+document.getElementById('newSeedBtn').onclick = () => {
+  ST.seed = Math.floor(Math.random() * 999) + 1;
+  document.getElementById('seedVal').textContent = '#' + ST.seed;
+  generateMelody(); drawRoll();
+};
+document.getElementById('mutateBtn').onclick = () => {
+  ST.seed = (ST.seed + 17) % 999 + 1;
+  document.getElementById('seedVal').textContent = '#' + ST.seed;
+  generateMelody(true); drawRoll();
+};
+document.getElementById('densSlider').oninput = e => {
+  ST.density = +e.target.value; document.getElementById('densVal').textContent = ST.density + '%';
+  generateMelody(); drawRoll();
+};
+document.getElementById('colorSlider').oninput = e => {
+  ST.color = +e.target.value; document.getElementById('colorVal').textContent = ST.color + '%';
+  generateMelody(); drawRoll();
+};
+
+// Init & resize/theme sync
+generateMelody();
+renderSpine();
+renderGlowGrid();
+requestAnimationFrame(() => { drawTonnetz(); drawRoll(); drawHarp(); });
+window.addEventListener('resize', () => { drawTonnetz(); drawRoll(); drawHarp(); });
+window.addEventListener('themechange', () => { drawTonnetz(); drawRoll(); drawHarp(); });
+</script>
+</body>
+</html>
