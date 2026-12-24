@@ -1,6 +1,7 @@
 # Groovebox Kanban
 
 ## Done
+- **v234** — Perform Punch-In FX, Flexible Layouts (`2×6` default) & Reuse-First Bus Chain (layout switcher `2×6 | 4 XY | 1×8 | 12P` + `EDIT` slot customizer & XY bus `⇄` swap; 13 zero-WASM-change Punch-In FX [`STUT 1/4–1/16`, `RING REP`, `HP LIFT`, `LP DIVE`, `LOW KILL`, `WASH`, `DUB ECHO`, `FREEZE`, `CRUSH`, `SMASH`, `MUTE DROP`] with multi-touch momentary/latch + `DROP → SCENE` bar-line reset; reuse-first signal chain that activates existing bus FX without stacking duplicates + `pfBusDedupe` fixing duplicate OTT on Bus A; `tests/perform_punch.test.mjs`)
 - **v233** — Draggable Bar Warp Markers & WSOLA Piecewise Time-Stretch (stereo phase-coherent WSOLA time-stretch engine `smpWsolaRender` + clean 1:1 WASM playback; auto-snapped & draggable numbered bar warp pins `2, 3, 4…` on the big Looper waveform with warp-mapped playhead; per-scene `c.warps` persistence and stem-switch continuity)
 - **v232** — Auto Beat/Downbeat Sync & Live Stem Audition (kick-weighted 180 Hz + full-band `smpAnalyzeBeats` at 0.5 BPM resolution + Beat-1 downbeat phase alignment; auto-syncs new Looper captures on load + one-tap `AUTO` button; live in-sheet `▶ AUDITION LOOP` in Sample `EDIT` with seamless phase-preserved `ORIG | DRUMS | BASS | VOX | OTHER` stem A/B switching)
 - **v231** — Looper Visual Beat Grid & Two-Tap `CATCH` (`IN`/`OUT`) (numbered bar & beat grid overlay on Looper waveform; raw-audio `CATCH` → `● TAP IN (BEAT 1)` → `■ TAP OUT (NEXT 1)` with ±75 ms transient micro-snap, auto bar-count/BPM derivation, and automatic transport resume; span-preserving `End` drag that updates `clipBpm`)
@@ -27,7 +28,7 @@
 ## Up Next
 - **Active Session Plan (`docs/TOMORROW_PLAN.md`):**
   - **Breaks Engine (`v219`) Iteration** — Refine Breakbeat Gen + 4-Bar FX Sequencer after hands-on testing vs. `CLASSIC CHOP`
-- **Punch-In Performance FX (Perform page)** — Tabled for later (see `docs/PERFORM_FX_PROPOSAL.md`); 1–3 custom Perform pages combining Bus X/Y macros with momentary/latched punch-in FX pads (1/4–1/16 Stutter / Sophie-style Beat Repeat, HP/LP Sweep, Reverb Wash, Freeze, Crush, Drive, Dub Echo, Tape/Mute Drop)
+- **Custom Perform Pages / Layout Builder** — Optional multi-page Perform banks on top of `v234` layouts (`2×6`, `4 XY`, `1×8`, `12P`)
 - **Expressive Slide Play Surface** — Tabled prototype at `docs/mocks/expressive-play-mock.html` (LinnStrument/GeoShred-style continuous X pitch-glide + Y filter/vibrato; needs ergonomics polish to separate intentional pitch-bend from dragging across notes)
 - **Tonnetz → Chord-Aware Melody & Shared Chord Spine** — Interactive prototype saved at `docs/mocks/tonnetz-melody-mock.html` (`BAKE PATH` from Tonnetz into a shared 4-bar Chord Spine, live Chord-Tone Glow on `GRID`/`KEYS`, Chord-Locked Harp Ribbon, and deterministic Chord-Aware Motif Melody Generator with `CONTOUR`/`DENSITY`/`COLOR`/`MUTATE`)
 - **FM & Metallic Percussion Expansion** — Monomachine / Sophie-inspired metallic FM drum presets, per-voice FM/ring-mod tone shaping & resonant ring delay

@@ -240,6 +240,28 @@ canvas.eqg { display: block; width: 100%; height: 56px; margin: 2px 0 4px; borde
 .mcctl .mcdrop { flex: 2 1 0; }
 .mcctl .mcdrop.armed { background: var(--ink); color: #000; animation: mcpulse .5s ease-in-out infinite alternate; }
 @keyframes mcpulse { from { opacity: 1; } to { opacity: .55; } }
+.pflbar { display: flex; align-items: center; gap: 6px; flex: 0 0 auto; }
+.pflbar .seg-rail { flex: 1 1 auto; }
+.pflbar .pfed { flex: 0 0 auto; height: 28px; padding: 0 10px; font-size: 8px !important; letter-spacing: .06em; }
+.pflbar .pfed.on { background: var(--ink); color: #000; border-color: var(--ink); }
+.perf.lay-2x6 { flex: 1.15 1 0; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr; }
+.perf.lay-1x8 { flex: 1 1 0; grid-template-columns: 1fr; grid-template-rows: 1fr; }
+.perf.lay-12p { display: none; }
+.pfpunch { flex: 1 1 0; min-height: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.pfpunch.g8 { flex: 1.15 1 0; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); }
+.pfpunch.g12 { flex: 1 1 0; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(4, minmax(0, 1fr)); }
+.pfp { position: relative; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; padding: 8px 8px 6px; background: #080a09; border: 1px solid var(--line); border-top: 3px solid var(--pc, var(--ink)); color: var(--ink); text-align: left; touch-action: none; user-select: none; -webkit-user-select: none; overflow: hidden; transition: background .08s, border-color .08s; }
+.pfp::after { content: ''; position: absolute; inset: 0; background: var(--dots); background-size: 6px 6px; opacity: .28; pointer-events: none; }
+.pfp-top { position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between; width: 100%; gap: 4px; }
+.pfp-cat { font: 7.5px var(--wide, var(--px)); letter-spacing: .08em; color: var(--pc, var(--ink2)); opacity: .85; }
+.pfp-tgt { font: 7.5px var(--wide, var(--px)); letter-spacing: .05em; color: var(--ink2); padding: 1px 4px; border: 1px solid var(--line); background: #040505; }
+.pfp-lbl { position: relative; z-index: 1; font: 11px var(--wide, var(--px)); letter-spacing: .04em; color: var(--ink); line-height: 1.15; }
+.pfp.on { background: color-mix(in srgb, var(--pc, var(--ink)) 26%, #080a09); border-color: var(--pc, var(--ink)); box-shadow: inset 0 0 14px color-mix(in srgb, var(--pc, var(--ink)) 32%, transparent); }
+.pfp.on .pfp-lbl { color: #fff; }
+.pfp.on .pfp-tgt { border-color: var(--pc, var(--ink)); color: var(--pc, var(--ink)); }
+.pfp.editing { border-style: dashed; border-color: color-mix(in srgb, var(--ink) 55%, var(--line)); }
+.pfp.editing .pfp-cat::after { content: ' · EDIT'; color: var(--ink); }
+.pf-xyswap { flex: 0 0 auto; width: 24px !important; padding: 0 !important; font-size: 11px !important; color: var(--ink2) !important; }
 .mcadd { display: flex; gap: 6px; margin: 8px 0 0 26px; }
 .mcadd .btn { flex: 0 0 auto; width: auto; padding: 0 12px; height: 26px; }
 .mcpkg { font: 10px var(--wide, var(--px)); color: var(--mag); letter-spacing: .06em; margin: 14px 0 4px; }
@@ -2906,18 +2928,26 @@ function perfTarget(id) {   // an id from the pickers -> { get, set, def, label 
 }
 function renderPerf() {
   const mac = !!HAS.macro;
-  if (mac) mcInit();
+  if (mac) { mcInit(); if (typeof pfPunchInit === 'function') pfPunchInit(); }
   drawPerfPads();
   if (!HAS.ab) return;
   const wrap = pfWrap(); if (!wrap) return;
-  if (mac && mcLay()) { mcPads(); pfSc(); wrap.insertAdjacentHTML('beforeend', mcCtlHtml()); }   // macro pads, with LATCH, RESET and DROP under them
+  if (mac && mcLay()) {
+    if (typeof pfLayoutBarHtml === 'function') wrap.insertAdjacentHTML('afterbegin', pfLayoutBarHtml());
+    mcPads(); pfSc();
+    if (typeof pfPunchGridHtml === 'function') { const ph = pfPunchGridHtml(); if (ph) wrap.insertAdjacentHTML('beforeend', ph); }
+    wrap.insertAdjacentHTML('beforeend', mcCtlHtml());
+  }   // macro pads + punch-in FX, with LATCH, RESET and DROP under them
   else { wrap.insertAdjacentHTML('beforeend', pfBarHtml()); pfPaintBar(); }   // plain pads, with the A/B bar
 }
 function drawPerfPads() {
   const pads = perfPads(), groups = perfOptions();
+  const useLay = HAS.macro && typeof mcLay === 'function' && mcLay() && typeof pfXyIndices === 'function';
+  const lay = useLay ? (S.perf.layout || '2x6') : '4xy';
+  const idxs = useLay ? pfXyIndices(lay) : [0, 1, 2, 3];
   const sel = (i, ax) => `<select class="vsel pfsel" data-pf="${i}.${ax}" aria-label="Pad ${i + 1} ${ax.toUpperCase()}"><option value="-">${ax.toUpperCase()}: -</option>${groups.map(([g, list]) => `<optgroup label="${g}">${list.map(([id, l]) => `<option value="${id}" ${pads[i][ax] === id ? 'selected' : ''}>${l}</option>`).join('')}</optgroup>`).join('')}</select>`;
-  $('#main').innerHTML = `<div class="perf" id="perf">${pads.map((p, i) => `<div class="pcell"><div class="pfh">${sel(i, 'x')}${sel(i, 'y')}${sel(i, 'z')}<button class="btn sm" data-act="pfmode:${i}" aria-label="Pad ${i + 1} on release">${p.mode === 'hold' ? 'HOLD' : 'SPRING'}</button></div><div class="pp" data-pp="${i}"><i class="pxh"></i><i class="pxv"></i><i class="pd"></i><span class="pr"></span></div></div>`).join('')}</div>`;
-  S.perf.pads.forEach((p, i) => perfPaint(i, p.px ?? .5, p.py ?? .5, true));
+  $('#main').innerHTML = `<div class="perf lay-${lay}" id="perf">${idxs.map((i, slot) => { const p = pads[i]; return `<div class="pcell" data-xyslot="${slot}"><div class="pfh">${sel(i, 'x')}${sel(i, 'y')}${sel(i, 'z')}<button class="btn sm" data-act="pfmode:${i}" aria-label="Pad ${i + 1} on release">${p.mode === 'hold' ? 'HOLD' : 'SPRING'}</button></div><div class="pp" data-pp="${i}"><i class="pxh"></i><i class="pxv"></i><i class="pd"></i><span class="pr"></span></div></div>`; }).join('')}</div>`;
+  idxs.forEach(i => { const p = S.perf.pads[i]; if (p) perfPaint(i, p.px ?? .5, p.py ?? .5, true); });
 }
 function perfPaint(i, vx, vy, quiet) {
   paintPad(i, vx, vy, quiet);
@@ -4175,6 +4205,7 @@ function sheetCrumb(sd) {
   if (k === 'wtpick') return `<span>WAVETABLE //</span><b>${typeof PRE_UI !== 'undefined' && PRE_UI.tab === 'presets' ? 'PRESETS' : 'TABLES'}</b>`;
   if (k === 'wtwarp' || k === 'f4warp') return '<span>WARP //</span><b>MODE</b>';
   if (k === 'macro') return '<span>PERF //</span><b>MACRO</b>';
+  if (k === 'punch') return `<span>PERF //</span><b>PUNCH PAD ${(sd.i ?? 0) + 1}</b>`;
   if (k === 'cap') return '<span>REC //</span><b>CAPTURE</b>';
   if (k === 'pmodes') return `<span>MACRO //</span><b>${typeof PRE_UI !== 'undefined' && PRE_UI.tab === 'presets' ? 'PRESETS' : 'MODES'}</b>`;
   if (k === 'srcpick') { const E = ENGINES[tr().engine]; const pre = typeof PRE_UI !== 'undefined' && PRE_UI.tab === 'presets'; return `<span>${E.label.toUpperCase()} //</span><b>${pre ? 'PRESETS' : (E.pick ? E.pick[0].toUpperCase() + (E.pick[0].endsWith('h') ? 'ES' : 'S') : 'PRESETS')}</b>`; }
@@ -4314,6 +4345,9 @@ function f4warpSheet(sd) {
 }
 function macroSheet(sd) {
   return typeof macSheetHtml === 'function' ? macSheetHtml() : '';
+}
+function punchSheet(sd) {
+  return typeof pfPunchSheetHtml === 'function' ? pfPunchSheetHtml(sd) : '';
 }
 function projectsSheet(sd) {
   return typeof projHtml === 'function' ? projHtml() : '';
@@ -4479,6 +4513,7 @@ const SHEETS = {
   cap: capSheet,
   f4warp: f4warpSheet,
   macro: macroSheet,
+  punch: punchSheet,
   proj: projectsSheet,
   bounce: () => typeof gbBounceSheetHtml === 'function' ? gbBounceSheetHtml() : '',
   settings: settingsSheet,
@@ -4925,7 +4960,7 @@ document.addEventListener('click', e => {
   if (act.startsWith('smp') || act.startsWith('brk') || act.startsWith('mg')) { smpAct(act, x, y); return; }
   if (act.startsWith('vc_') && typeof voiceAct === 'function') { voiceAct(act, x); return; }
   if (act.startsWith('mm_')) { midiAct(act, x, y); return; }
-  if (act.startsWith('mc_') && typeof macAct === 'function') { macAct(act, x, y); return; }
+  if ((act.startsWith('mc_') || /^pf_(lay|edit|xyswap|pset|ptgt|prst)$/.test(act)) && typeof macAct === 'function') { macAct(act, x, y); return; }
   switch (act) {
     case 'play': if (typeof preAudStop === 'function') preAudStop(); togglePlay(); if (!S.playing && typeof GB_BNC !== 'undefined' && GB_BNC.on && GB_BNC.mode === 'live') gbBounceStop(); return;
     case 'capture': capStart(); return;
@@ -5504,7 +5539,7 @@ requestAnimationFrame(frame);
 </script>
 <script src="gb-wasm.js"></script>
 <script>
-const GB_VERSION = "v233";
+const GB_VERSION = "v234";
 /* ============================ real sound: Plaits + drum kit compiled to WebAssembly ============================
    The same C++ as the Android app's engine (Mutable Instruments Plaits, MIT) runs here in an AudioWorklet.
    Keys, the sequencer, and every knob on the screen drive it. The old oscillator blip stays as a fallback. */
@@ -6496,7 +6531,7 @@ const projectShape = perf => ({
   },
 });
 // keys starting with _ are runtime state (where the sequencer is up to), never saved
-const projectJson = () => JSON.stringify(projectShape(S.perf), (k, v) => k[0] === '_' ? undefined : v);
+const projectJson = () => JSON.stringify(projectShape(S.perf), (k, v) => k[0] === '_' ? undefined : k === 'chain' && Array.isArray(v) ? v.filter(e => e && !e.pfSlot) : v);
 /* what undo compares and stores: the music and settings, not what the sequencer is doing. Launched clips, playhead pages and values that a playing automation lane keeps rewriting would otherwise make every tap look like a change. */
 const HIST_SKIP = new Set(['play', 'queue', 'start', 'pg', '_ix', '_clip']);
 function histJson() {
@@ -6509,8 +6544,8 @@ function histJson() {
   });
   try {
     held.forEach(([p]) => { try { p.set(0); } catch (e) { /* skip */ } });   // automated values are held at a fixed number while the snapshot is taken, then put back
-    const pads = S.perf && { pads: S.perf.pads.map(p => ({ x: p.x, y: p.y, z: p.z, mode: p.mode })) };
-    return JSON.stringify(projectShape(pads), (k, v) => HIST_SKIP.has(k) ? undefined : v);
+    const pads = S.perf && { pads: S.perf.pads.map(p => ({ x: p.x, y: p.y, z: p.z, mode: p.mode })), layout: S.perf.layout, xySlots: S.perf.xySlots, punch: S.perf.punch };
+    return JSON.stringify(projectShape(pads), (k, v) => HIST_SKIP.has(k) ? undefined : k === 'chain' && Array.isArray(v) ? v.filter(e => e && !e.pfSlot) : v);
   } finally { held.forEach(([p, v]) => { try { p.set(v); } catch (e) { /* skip */ } }); }
 }
 /* Projects from before the shared reverb and delay: a reverb or delay whose settings were changed from the defaults stays an insert,
@@ -11768,8 +11803,14 @@ function mcBypass() {
 /* ---- the default bus mix chains + pads (one chain per bus; PERF drives the bus's real FX) ---- */
 function mcDefaults(i) {   // bus i gets its role's mix FX, and pad i directly controls them
   const b = S.buses[i], tag = `b${i}|`;
-  b.chain = b.chain.filter(e => !e.mk);
-  const fx = (type, v, opt) => { if (b.chain.length >= 6) return null; const e = Object.assign({ id: b.fxid++, type, on: false, mk: true, v: Object.assign({}, v) }, opt || {}); b.chain.push(e); return `${tag}x${e.id}|`; };
+  b.chain = b.chain.filter(e => !e.mk && !e.pfSlot);
+  const fx = (type, v, opt) => {
+    const prev = b.chain.find(e => e.type === type);   // reuse existing unit of this type; never stack duplicates
+    if (prev) { Object.keys(v || {}).forEach(k => { if (prev.v[k] === undefined) prev.v[k] = v[k]; }); return `${tag}x${prev.id}|`; }
+    if (b.chain.length >= 6) return null;
+    const e = Object.assign({ id: b.fxid++, type, on: false, mk: true, v: Object.assign({}, v) }, opt || {});
+    b.chain.push(e); return `${tag}x${e.id}|`;
+  };
   const T = (pre, p, a, z, curve) => pre ? [{ k: pre + p, a, b: z, curve: curve || 'lin' }] : [];
   let dj, Y, Z;
   if (i === 0) {
@@ -11814,6 +11855,7 @@ function mcDefaults(i) {   // bus i gets its role's mix FX, and pad i directly c
 }
 function mcInit() {   // every project gets the four bus pads once (v109 and before could keep older custom pads)
   const pads = perfPads();
+  if (typeof pfBusDedupe === 'function') pfBusDedupe(S.buses);
   if (!S.perf.v3) { S.perf.v3 = 1; S.perf.v4 = 1; S.perf.v2 = 1; if (!pads.every(p => p.bus !== undefined)) pads.forEach((p, i) => mcDefaults(i)); }
   if (!S.perf.v4) { S.perf.v4 = 1; [2, 3].forEach(i => { const p = pads[i]; if (p && p.m && p.m.y.name === ['', '', 'WASH', 'ECHO'][i] && S.buses[i].chain.some(e => e.mk && e.ins)) mcDefaults(i); }); }   // v110's WASH and ECHO used insert copies: rebuilt as sends into the bus's own reverb and delay
   if (S.perf.v2) return pads;
@@ -11842,14 +11884,17 @@ function mcOptions(g) {   // the B layout's dropdowns can pick any pad's macro t
   return list.length ? [['PAD MACROS', list], ...g] : g;
 }
 
-/* ---- the perform page: the same four pads; the header is the pad's name, the macros are written on the pad itself ---- */
+/* ---- the perform page: layout-aware XY pads + Punch-In FX ---- */
 function mcPads() {
-  document.querySelectorAll('#perf .pcell').forEach((cell, i) => {
-    const p = S.perf.pads[i], h = cell.querySelector('.pfh'), pad = cell.querySelector('.pp'); if (!h || !p.m) return;
+  const lay = (S.perf && S.perf.layout) || '2x6', canSwap = lay === '2x6' || lay === '1x8';
+  document.querySelectorAll('#perf .pcell').forEach(cell => {
+    const h = cell.querySelector('.pfh'), pad = cell.querySelector('.pp'); if (!h || !pad) return;
+    const i = +pad.dataset.pp, slot = +(cell.dataset.xyslot ?? 0), p = S.perf.pads[i]; if (!p || !p.m) return;
     const c = BUS_COL[p.bus ?? i] || 'var(--ink)';
     cell.style.setProperty('--c', c);
     h.classList.add('mch');
-    h.innerHTML = `<button class="mcpad" data-act="mc_pad:${i}" aria-label="Pad ${i + 1}: edit its macros"><b>${p.name}</b><span>&rsaquo;</span></button><button class="btn sm" data-act="pfmode:${i}" aria-label="Pad ${i + 1} on release">${p.mode === 'hold' ? 'HOLD' : 'SPRING'}</button>`;
+    const swapBtn = canSwap ? `<button class="btn sm pf-xyswap" data-act="pf_xyswap:${slot}" aria-label="Switch bus in XY slot ${slot + 1}" title="Switch bus">⇄</button>` : '';
+    h.innerHTML = `<button class="mcpad" data-act="mc_pad:${i}" aria-label="Pad ${i + 1}: edit its macros"><b>${p.name}</b><span>&rsaquo;</span></button>${swapBtn}<button class="btn sm" data-act="pfmode:${i}" aria-label="Pad ${i + 1} on release">${p.mode === 'hold' ? 'HOLD' : 'SPRING'}</button>`;
     pad.classList.add('mcp');
     pad.insertAdjacentHTML('afterbegin', '<i class="mcxh"></i><i class="mcyh"></i><i class="mcg"></i><i class="mcz"></i>');
     pad.insertAdjacentHTML('beforeend', ['x', 'y', 'z'].map(a => `<span class="mcl ${a}" data-mcl="${a}"></span>`).join(''));
@@ -11865,7 +11910,11 @@ function mcRestPad(i) {
   delete PERF[i]; p.v = { x: .5, y: 0, z: 0 }; p.px = .5; p.py = 0;
   ['x', 'y', 'z'].forEach(a => mcApply(i, a));
 }
-function mcResetAll() { S.perf.pads.forEach((p, i) => mcRestPad(i)); perfLive(); if (S.view === 'perf') S.perf.pads.forEach((p, i) => perfPaint(i, .5, 0)); }
+function mcResetAll() {
+  if (typeof pfPunchResetAll === 'function') pfPunchResetAll();
+  S.perf.pads.forEach((p, i) => mcRestPad(i)); perfLive();
+  if (S.view === 'perf') S.perf.pads.forEach((p, i) => perfPaint(i, .5, 0));
+}
 const mcNextScene = () => { const nx = (S.scene || 0) + 1; return nx < PF_SCENES && tracks.some(t => t.clips[nx]) ? nx : -1; };
 function mcCtlHtml() {
   const latch = S.perf.pads.every(p => p.mode === 'hold'), nx = mcNextScene();
@@ -11886,6 +11935,240 @@ function mcDropArm() {
   }
   const el = document.getElementById('mcctl'); if (el) el.outerHTML = mcCtlHtml();
 }
+
+/* PF_PUNCH_START */
+const PF_LAYOUTS = [
+  { id: '2x6', lbl: '2×6', xy: 2, p: 6 },
+  { id: '4xy', lbl: '4 XY', xy: 4, p: 0 },
+  { id: '1x8', lbl: '1×8', xy: 1, p: 8 },
+  { id: '12p', lbl: '12P', xy: 0, p: 12 },
+];
+const PF_PUNCH_FX = {
+  stut4:   { id: 'stut4',   lbl: 'STUT 1/4',  cat: 'STUT',  col: '#e06b50', fxType: 'repeat', params: { Grid: .32, Repeat: 1, Decay: .25, Mix: 1 } },
+  stut8:   { id: 'stut8',   lbl: 'STUT 1/8',  cat: 'STUT',  col: '#e06b50', fxType: 'repeat', params: { Grid: .56, Repeat: 1, Decay: .28, Mix: 1 } },
+  stut16:  { id: 'stut16',  lbl: 'STUT 1/16', cat: 'STUT',  col: '#e06b50', fxType: 'repeat', params: { Grid: .78, Repeat: 1, Decay: .32, Mix: 1 } },
+  ring:    { id: 'ring',    lbl: 'RING REP',  cat: 'STUT',  col: '#e08a50', fxType: 'repeat', params: { Grid: .96, Repeat: 1, Decay: .62, Mix: 1 } },
+  hplift:  { id: 'hplift',  lbl: 'HP LIFT',   cat: 'FILT',  col: '#70c890', fxType: 'dj',     params: { Sweep: .80, Reso: .36, Mix: 1 } },
+  lpdive:  { id: 'lpdive',  lbl: 'LP DIVE',   cat: 'FILT',  col: '#70c890', fxType: 'dj',     params: { Sweep: .20, Reso: .34, Mix: 1 } },
+  lowkill: { id: 'lowkill', lbl: 'LOW KILL',  cat: 'FILT',  col: '#70c890', fxType: 'eq',     params: { Low: 0, 'Low cut': .58 }, altType: 'dj', altParams: { Sweep: .66, Reso: .12, Mix: 1 } },
+  wash:    { id: 'wash',    lbl: 'WASH',      cat: 'SPACE', col: '#70a8e0', fxType: 'reverb', params: { Mix: .72, Size: .92, Damp: .28 }, sh: { Size: .92, Damp: .28 } },
+  dub:     { id: 'dub',     lbl: 'DUB ECHO',  cat: 'SPACE', col: '#70a8e0', fxType: 'delay',  params: { Mix: .68, Fdbk: .84, Tone: .32, Sync: 1, Time: .38 }, sh: { Fdbk: .84, Tone: .32, Sync: 1, Time: .38 } },
+  freeze:  { id: 'freeze',  lbl: 'FREEZE',    cat: 'SPACE', col: '#9a88e0', fxType: 'beads',  params: { Size: .75, Density: .85, Texture: .5, Mix: .88, Fdbk: .78, Reverb: .45 } },
+  crush:   { id: 'crush',   lbl: 'CRUSH',     cat: 'GRIT',  col: '#e0b050', fxType: 'crush',  params: { Bits: .32, Rate: .28, Mix: .9 } },
+  smash:   { id: 'smash',   lbl: 'SMASH',     cat: 'GRIT',  col: '#e0b050', fxType: 'drive',  params: { Amt: .82, Tone: .58, Mix: .92 } },
+  mute:    { id: 'mute',    lbl: 'MUTE DROP', cat: 'DROP',  col: '#d9674f', fxType: 'vol',    params: {} },
+};
+const PF_PUNCH_DEF = [
+  { fx: 'stut8',  tgt: 'all' },
+  { fx: 'stut16', tgt: 'all' },
+  { fx: 'hplift', tgt: 'all' },
+  { fx: 'dub',    tgt: 'all' },
+  { fx: 'wash',   tgt: 'all' },
+  { fx: 'mute',   tgt: 'all' },
+  { fx: 'lpdive', tgt: 'all' },
+  { fx: 'crush',  tgt: 'all' },
+  { fx: 'stut4',  tgt: 'all' },
+  { fx: 'ring',   tgt: 0 },
+  { fx: 'freeze', tgt: 'all' },
+  { fx: 'smash',  tgt: 0 },
+];
+const PF_PUNCH_LIVE = new Set();
+const PF_PUNCH_SNAP = {};
+const PF_UI = { edit: false };
+
+function pfBusDedupe(buses) {   // ensure no bus stacks duplicate FX types (e.g. double OTT on Bus A) or retains stale pfSlot entries
+  (buses || []).forEach(b => {
+    if (!b || !Array.isArray(b.chain)) return;
+    const clean = b.chain.filter(e => e && !e.pfSlot);
+    const byType = new Map();
+    clean.forEach(e => {
+      const prev = byType.get(e.type);
+      if (!prev) { byType.set(e.type, e); return; }
+      if (prev.mk && !e.mk) byType.set(e.type, e);   // prefer user-customized unit over duplicate default
+    });
+    const keep = new Set(byType.values());
+    b.chain = clean.filter(e => keep.has(e));
+  });
+}
+
+function pfPunchInit() {
+  perfPads();
+  pfBusDedupe(S.buses);
+  if (!PF_LAYOUTS.some(l => l.id === S.perf.layout)) S.perf.layout = '2x6';
+  if (!Array.isArray(S.perf.xySlots) || S.perf.xySlots.length < 2) S.perf.xySlots = [0, 3];
+  else S.perf.xySlots = S.perf.xySlots.slice(0, 2).map((n, idx) => (Number.isInteger(n) && n >= 0 && n < 4 ? n : [0, 3][idx]));
+  if (!Array.isArray(S.perf.punch) || S.perf.punch.length < 12) {
+    const old = Array.isArray(S.perf.punch) ? S.perf.punch : [];
+    S.perf.punch = PF_PUNCH_DEF.map((d, i) => {
+      const o = old[i];
+      if (o && PF_PUNCH_FX[o.fx]) return { fx: o.fx, tgt: o.tgt === 'all' || (Number.isInteger(o.tgt) && o.tgt >= 0 && o.tgt < 4) ? o.tgt : d.tgt };
+      return Object.assign({}, d);
+    });
+  }
+}
+
+function pfXyIndices(lay) {
+  const l = lay || (S.perf && S.perf.layout) || '2x6';
+  const slots = (S.perf && S.perf.xySlots) || [0, 3];
+  if (l === '4xy') return [0, 1, 2, 3];
+  if (l === '2x6') return [slots[0] ?? 0, slots[1] ?? 3];
+  if (l === '1x8') return [slots[0] ?? 0];
+  return [];
+}
+
+function pfPunchSnapBus(bi) {
+  if (PF_PUNCH_SNAP[bi]) return PF_PUNCH_SNAP[bi];
+  const b = S.buses[bi]; if (!b) return null;
+  const sh = typeof busSh === 'function' ? busSh(bi) : b.shfx;
+  return (PF_PUNCH_SNAP[bi] = {
+    vol: undefined,
+    shfx: sh ? JSON.parse(JSON.stringify(sh)) : null,
+    chain: b.chain.map(e => ({ id: e.id, on: e.on, v: Object.assign({}, e.v) })),
+  });
+}
+
+function pfPunchRestoreAllSnaps() {
+  Object.keys(PF_PUNCH_SNAP).forEach(k => {
+    const bi = +k, b = S.buses[bi], snap = PF_PUNCH_SNAP[bi]; if (!b || !snap) return;
+    if (snap.vol !== undefined) b.vol = snap.vol;
+    b.chain = b.chain.filter(e => !e.pfSlot);
+    snap.chain.forEach(sc => {
+      const e = b.chain.find(q => q.id === sc.id);
+      if (e) { e.on = sc.on; e.v = Object.assign({}, sc.v); }
+    });
+    if (snap.shfx) {
+      const sh = typeof busSh === 'function' ? busSh(bi) : b.shfx;
+      if (sh) {
+        sh.reverb = Object.assign({}, snap.shfx.reverb || {});
+        sh.delay = Object.assign({}, snap.shfx.delay || {});
+      }
+    }
+  });
+}
+
+function pfPunchApplyToBus(bi, def) {
+  const b = S.buses[bi]; if (!b || !def) return;
+  const snap = pfPunchSnapBus(bi);
+  if (def.fxType === 'vol') { if (snap && snap.vol === undefined) snap.vol = b.vol; b.vol = 0; return; }
+  let e = b.chain.find(q => q.type === def.fxType);
+  let params = def.params;
+  if (!e && def.altType) {
+    const alt = b.chain.find(q => q.type === def.altType);
+    if (alt) { e = alt; params = def.altParams || def.params; }
+  }
+  if (e) {
+    e.on = true;
+    Object.assign(e.v, params);
+    if (def.sh && typeof FX_SENDABLE !== 'undefined' && FX_SENDABLE[e.type] && !e.ins) {
+      const sh = typeof busSh === 'function' ? busSh(bi) : b.shfx;
+      if (sh) sh[e.type] = Object.assign({}, sh[e.type] || {}, def.sh);
+    }
+    return;
+  }
+  if (b.chain.length < 6) {
+    b.chain.push({ id: b.fxid++, type: def.fxType, on: true, pfSlot: true, ins: true, v: Object.assign({}, def.params) });
+  }
+}
+
+function pfPunchSync() {
+  pfPunchRestoreAllSnaps();
+  if (PF_PUNCH_LIVE.size === 0) {
+    Object.keys(PF_PUNCH_SNAP).forEach(k => delete PF_PUNCH_SNAP[k]);
+    if (typeof mcBypass === 'function') mcBypass();
+  } else {
+    const list = (S.perf && S.perf.punch) || PF_PUNCH_DEF;
+    PF_PUNCH_LIVE.forEach(idx => {
+      const slot = list[idx]; if (!slot) return;
+      const def = PF_PUNCH_FX[slot.fx]; if (!def) return;
+      const targets = slot.tgt === 'all' ? [0, 1, 2, 3] : [slot.tgt];
+      targets.forEach(bi => pfPunchApplyToBus(bi, def));
+    });
+  }
+  if (typeof gbSync === 'function') gbSync();
+  if (typeof document !== 'undefined') {
+    document.querySelectorAll('#pfpunch .pfp').forEach(el => {
+      el.classList.toggle('on', PF_PUNCH_LIVE.has(+el.dataset.pfp));
+    });
+  }
+}
+
+function pfPunchSet(idx, on) {
+  const has = PF_PUNCH_LIVE.has(idx);
+  if (on && !has) PF_PUNCH_LIVE.add(idx);
+  else if (!on && has) PF_PUNCH_LIVE.delete(idx);
+  else return;
+  pfPunchSync();
+}
+
+function pfPunchResetAll() {
+  if (!PF_PUNCH_LIVE.size && !Object.keys(PF_PUNCH_SNAP).length) return;
+  PF_PUNCH_LIVE.clear();
+  pfPunchSync();
+}
+/* PF_PUNCH_END */
+
+function pfLayoutBarHtml() {
+  const lay = (S.perf && S.perf.layout) || '2x6';
+  return `<div class="pflbar"><div class="seg-rail">${PF_LAYOUTS.map(l => `<button class="btn sm ${lay === l.id ? 'on' : ''}" data-act="pf_lay:${l.id}">${l.lbl}</button>`).join('')}</div><button class="btn sm pfed ${PF_UI.edit ? 'on' : ''}" data-act="pf_edit">${PF_UI.edit ? 'DONE' : 'EDIT'}</button></div>`;
+}
+
+function pfTgtLabel(tgt) {
+  if (tgt === 'all') return 'ALL';
+  const b = S.buses[tgt];
+  return b ? `${b.name} ${BUS_ROLE[tgt]}` : 'ALL';
+}
+
+function pfPunchGridHtml() {
+  const lay = (S.perf && S.perf.layout) || '2x6';
+  const spec = PF_LAYOUTS.find(l => l.id === lay) || PF_LAYOUTS[0];
+  if (!spec.p) return '';
+  const cls = spec.p === 8 ? ' g8' : spec.p === 12 ? ' g12' : '';
+  const list = (S.perf && S.perf.punch) || PF_PUNCH_DEF;
+  const ed = PF_UI.edit ? ' editing' : '';
+  return `<div class="pfpunch${cls}" id="pfpunch">${list.slice(0, spec.p).map((slot, i) => {
+    const def = PF_PUNCH_FX[slot.fx] || PF_PUNCH_FX.stut8;
+    const on = PF_PUNCH_LIVE.has(i) ? ' on' : '';
+    const tc = slot.tgt === 'all' ? def.col : (BUS_COL[slot.tgt] || def.col);
+    return `<button class="pfp${on}${ed}" data-pfp="${i}" style="--pc:${tc}" aria-label="${def.lbl} (${pfTgtLabel(slot.tgt)})"><span class="pfp-top"><span class="pfp-cat">${def.cat}</span><span class="pfp-tgt">${pfTgtLabel(slot.tgt)}</span></span><span class="pfp-lbl">${def.lbl}</span></button>`;
+  }).join('')}</div>`;
+}
+
+function pfPunchSheetHtml(sd) {
+  pfPunchInit();
+  const idx = sd.i ?? 0, slot = S.perf.punch[idx] || PF_PUNCH_DEF[idx];
+  const tgts = [['all', 'ALL'], [0, 'A DRUMS'], [1, 'B BASS'], [2, 'C CHORDS'], [3, 'D MELODIC']];
+  const cats = ['STUT', 'FILT', 'SPACE', 'GRIT', 'DROP'];
+  const catNames = { STUT: 'STUTTER & GLITCH', FILT: 'FILTER & EQ', SPACE: 'SPACE & THROW', GRIT: 'GRIT & DRIVE', DROP: 'DROP' };
+  const fxList = Object.values(PF_PUNCH_FX);
+  return `<div class="lbl" style="margin-top:0">TARGET BUS</div><div class="seg-rail" style="margin-bottom:10px">${tgts.map(([v, l]) => `<button class="btn sm ${String(slot.tgt) === String(v) ? 'on' : ''}" data-act="pf_ptgt:${idx}:${v}">${l}</button>`).join('')}</div>` +
+    cats.map(cat => {
+      const items = fxList.filter(f => f.cat === cat);
+      return `<div class="lbl">${catNames[cat]}</div><div class="gdraw-grid">${items.map(f => `<button class="btn sm ${slot.fx === f.id ? 'on' : ''}" style="--gc:${f.col};border-left:3px solid ${f.col} !important" data-act="pf_pset:${idx}:${f.id}"><span class="gt-lbl"><b>${f.lbl}</b></span>${slot.fx === f.id ? '<small>NOW</small>' : ''}</button>`).join('')}</div>`;
+    }).join('') +
+    `<button class="mcreset" data-act="pf_prst">RESET ALL PUNCH PADS TO DEFAULTS</button>`;
+}
+
+if (typeof addEventListener === 'function') {
+  addEventListener('pointerdown', e => {
+    const el = e.target && e.target.closest && e.target.closest('#pfpunch .pfp');
+    if (!el) return;
+    e.preventDefault();
+    const idx = +el.dataset.pfp;
+    if (PF_UI.edit) { S.sheet = { kind: 'punch', i: idx }; renderSheet(); return; }
+    if (typeof buzz === 'function') buzz(10);
+    const latch = S.perf.pads.every(p => p.mode === 'hold');
+    if (latch) { pfPunchSet(idx, !PF_PUNCH_LIVE.has(idx)); return; }
+    const pid = e.pointerId;
+    pfPunchSet(idx, true);
+    const up = ev => {
+      if (ev.pointerId !== pid) return;
+      removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
+      pfPunchSet(idx, false);
+    };
+    addEventListener('pointerup', up); addEventListener('pointercancel', up);
+  }, true);
+}
+if (typeof LOADED !== 'undefined') LOADED.push(() => { pfPunchResetAll(); pfBusDedupe(S.buses); });
 
 function mcLabels(i) {   // each axis's name and value, on the pad
   const p = S.perf.pads[i], pad = document.querySelector(`#perf .pp[data-pp="${i}"]`); if (!pad || !p || !p.m) return;
@@ -12062,13 +12345,41 @@ function macAct(act, x, y) {
     case 'mc_reset': if (c && confirm('Reset ' + c.p.name + ' to its default macros?')) { mcDefaults(c.i); renderSheet(); renderPerf(); if (typeof histPush === 'function') histPush(); } return;
     case 'mc_learn': if (c && c.p.m[x]) { MC.learn = { i: c.i, ax: x, snap: pfSnap() }; S.sheet = null; S.view = 'track'; renderAll(); mcLearnBar(); } return;
     case 'mc_done': mcLearnEnd(true); return;
-    case 'mc_latch': { const all = S.perf.pads.every(p => p.mode === 'hold'); S.perf.pads.forEach(p => { p.mode = all ? 'spring' : 'hold'; }); renderPerf(); return; }
+    case 'mc_latch': { const all = S.perf.pads.every(p => p.mode === 'hold'); S.perf.pads.forEach(p => { p.mode = all ? 'spring' : 'hold'; }); if (all) pfPunchResetAll(); renderPerf(); return; }
     case 'mc_rst': MC.drop = false; mcResetAll(); renderPerf(); return;
     case 'mc_dropgo': mcDropArm(); return;
     case 'mc_sess': S.view = 'sess'; renderAll(); return;
     case 'mc_perf': if (S.view === 'perf') S.view = MC.prev && MC.prev !== 'perf' ? MC.prev : 'sess'; else { MC.prev = S.view; S.view = 'perf'; } S.sheet = null; renderAll(); return;   // PERF: there and back
     case 'mc_learnx': mcLearnEnd(false); return;
     case 'mc_aroute': S.theme.aroute = x; try { localStorage.setItem('gb-theme', JSON.stringify(S.theme)); } catch (e) { /* ignore */ } if (x !== 'off') tracks.forEach(t => { if (t.mix.auto) mcRouteOne(t); }); renderAll(); return;
+    case 'pf_lay': { pfPunchInit(); if (PF_LAYOUTS.some(l => l.id === x)) { S.perf.layout = x; renderPerf(); if (typeof histPush === 'function') histPush(); } return; }
+    case 'pf_edit': { PF_UI.edit = !PF_UI.edit; if (PF_UI.edit) pfPunchResetAll(); renderPerf(); return; }
+    case 'pf_xyswap': {
+      pfPunchInit();
+      const slot = +x, cur = S.perf.xySlots[slot] ?? 0, other = S.perf.layout === '2x6' ? S.perf.xySlots[1 - slot] : -1;
+      let next = (cur + 1) % 4;
+      if (next === other) next = (next + 1) % 4;
+      S.perf.xySlots[slot] = next;
+      renderPerf(); if (typeof histPush === 'function') histPush(); return;
+    }
+    case 'pf_pset': {
+      pfPunchInit();
+      const idx = +x;
+      if (S.perf.punch[idx] && PF_PUNCH_FX[y]) { S.perf.punch[idx].fx = y; pfPunchSync(); renderSheet(); renderPerf(); if (typeof histPush === 'function') histPush(); }
+      return;
+    }
+    case 'pf_ptgt': {
+      pfPunchInit();
+      const idx = +x, tgt = y === 'all' ? 'all' : +y;
+      if (S.perf.punch[idx] && (tgt === 'all' || (tgt >= 0 && tgt < 4))) { S.perf.punch[idx].tgt = tgt; pfPunchSync(); renderSheet(); renderPerf(); if (typeof histPush === 'function') histPush(); }
+      return;
+    }
+    case 'pf_prst': {
+      pfPunchInit();
+      pfPunchResetAll();
+      S.perf.punch = PF_PUNCH_DEF.map(d => Object.assign({}, d));
+      S.sheet = null; renderSheet(); renderPerf(); if (typeof histPush === 'function') histPush(); return;
+    }
   }
 }
 

@@ -2,6 +2,14 @@
 
 All notable changes to **Groovebox** are documented here.
 
+## [v234] - 2026-12-24
+### Perform Punch-In FX, Flexible Layouts (`2×6` Default) & Reuse-First Bus Chain
+- **Perform Layout Switcher (`2×6 | 4 XY | 1×8 | 12P`) + `EDIT` Customizer:** Defaults Perform to **`2×6`** (2 large XY macro pads on top + 6 tactile Punch-In FX pads below), with one-tap switching to classic **`4 XY`**, **`1×8`**, or **`12P`** full Punch-In mode, plus a `⇄` bus-swap button on XY slots and an `EDIT` mode opening the `PERF // PUNCH PAD` sheet to pick any FX and target bus (`ALL | A DRUMS | B BASS | C CHORDS | D MELODIC`).
+- **Reuse-First Signal Chain & Bus Deduplication (`pfBusDedupe`, `mcDefaults`, `pfPunchApplyToBus`):** Punch-In FX activate and modulate existing bus units (`dj`, `repeat`, `reverb`, `delay`, `drive`, `eq`) without stacking duplicates (only borrowing a single temporary `pfSlot` if a bus lacks that FX type, stripped cleanly on release and never persisted). Deduplicates any stacked FX types (such as double `OTT` on Bus A) on init and project load.
+- **13 Multi-Touch Punch-In FX (`PF_PUNCH_FX`):** `STUT 1/4`, `STUT 1/8`, `STUT 1/16`, `RING REP`, `HP LIFT`, `LP DIVE`, `LOW KILL`, `WASH`, `DUB ECHO`, `FREEZE`, `CRUSH`, `SMASH`, and `MUTE DROP` with momentary hold, `LATCH` toggle, and bar-locked `RESET` / `DROP → SCENE N` cleanup.
+- Added zero-dependency Node 22 unit tests in `tests/perform_punch.test.mjs`.
+- Bumped `GB_VERSION` to `"v234"` and `sw.js` cache key to `'gb-v234'`.
+
 ## [v233] - 2026-12-24
 ### Draggable Bar Warp Markers & WSOLA Piecewise Time-Stretch
 - **WSOLA Piecewise Time-Stretch Engine (`smpWsolaRender`, `smpBakeWarp`):** Replaced granular-only stretch on Looper with phase-coherent stereo WSOLA (50% Hann overlap-add with cross-correlated splice matching) rendered per bar segment, playing back cleanly at 1:1 in WASM at the current song BPM with zero metallic granular artifacts.
