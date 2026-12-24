@@ -19,7 +19,8 @@
 - **Next Session Plan (`docs/TOMORROW_PLAN.md`):**
   - **Mixer Fader Taper (`0` to `-12 dB` sweet spot)** — Reshape console fader curve so most travel lives in the usable `0` to `-12 dB` mixing range instead of below `-20 dB`
   - **Sampled Engine Loudness Match** — Bring `Sampler` / `Looper` / `Mangle` / `Breaks` (`smpLevel` + gain staging) up to match synth engine loudness
-  - **Radio Sampler Strict Recordable Filter** — Remove unrecordable fallback stations, verify `audio/*` stream headers in `radProbeCors`, and expand curated CORS-open stations across genres
+  - **Radio Sampler Polish (Strict CORS + Long Bar-Synced Capture + Slice-to-Clips)** — Remove unrecordable fallback stations, verify `audio/*` headers, expand curated stations, add longer capture with live BPM bar counter, and slice long radio captures into separate Scene clips
+  - **Fix Audio Skip on Track Reroute / Delete** — Eliminate brief audio dropout when rerouting buses (`setout`) or deleting/reordering tracks
   - **Breaks Engine (`v219`) Iteration** — Refine Breakbeat Gen + 4-Bar FX Sequencer after hands-on testing vs. `CLASSIC CHOP`
 - **Punch-In Performance FX (Perform page)** — Tabled for later (see `docs/PERFORM_FX_PROPOSAL.md`); 1–3 custom Perform pages combining Bus X/Y macros with momentary/latched punch-in FX pads (1/4–1/16 Stutter / Sophie-style Beat Repeat, HP/LP Sweep, Reverb Wash, Freeze, Crush, Drive, Dub Echo, Tape/Mute Drop)
 - **Expressive Slide Play Surface** — Tabled prototype at `docs/mocks/expressive-play-mock.html` (LinnStrument/GeoShred-style continuous X pitch-glide + Y filter/vibrato; needs ergonomics polish to separate intentional pitch-bend from dragging across notes)
