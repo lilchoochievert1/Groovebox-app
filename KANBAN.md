@@ -1,6 +1,7 @@
 # Groovebox Kanban
 
 ## Done
+- **v233** — Draggable Bar Warp Markers & WSOLA Piecewise Time-Stretch (stereo phase-coherent WSOLA time-stretch engine `smpWsolaRender` + clean 1:1 WASM playback; auto-snapped & draggable numbered bar warp pins `2, 3, 4…` on the big Looper waveform with warp-mapped playhead; per-scene `c.warps` persistence and stem-switch continuity)
 - **v232** — Auto Beat/Downbeat Sync & Live Stem Audition (kick-weighted 180 Hz + full-band `smpAnalyzeBeats` at 0.5 BPM resolution + Beat-1 downbeat phase alignment; auto-syncs new Looper captures on load + one-tap `AUTO` button; live in-sheet `▶ AUDITION LOOP` in Sample `EDIT` with seamless phase-preserved `ORIG | DRUMS | BASS | VOX | OTHER` stem A/B switching)
 - **v231** — Looper Visual Beat Grid & Two-Tap `CATCH` (`IN`/`OUT`) (numbered bar & beat grid overlay on Looper waveform; raw-audio `CATCH` → `● TAP IN (BEAT 1)` → `■ TAP OUT (NEXT 1)` with ±75 ms transient micro-snap, auto bar-count/BPM derivation, and automatic transport resume; span-preserving `End` drag that updates `clipBpm`)
 - **v230** — Looper Workflow Redesign, 3-Tab Sample Sheet & `RECORDED` Library (6 clean Looper macros `Start / Length / Nudge / Pitch / Tone / Level` with stepped `1/2B–16B` `Length` and bar-locked waveform `Start` sliding; main-page `SNAP 1` transient snap + `→ SCENE ▾` popover; 3-tab `BROWSE | RADIO | EDIT` Sample sheet with `PRESETS ›` inside `EDIT`; `RECORDED` IndexedDB user folder in `BROWSE` with delete)

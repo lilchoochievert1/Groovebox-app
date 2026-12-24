@@ -2,6 +2,13 @@
 
 All notable changes to **Groovebox** are documented here.
 
+## [v233] - 2026-12-24
+### Draggable Bar Warp Markers & WSOLA Piecewise Time-Stretch
+- **WSOLA Piecewise Time-Stretch Engine (`smpWsolaRender`, `smpBakeWarp`):** Replaced granular-only stretch on Looper with phase-coherent stereo WSOLA (50% Hann overlap-add with cross-correlated splice matching) rendered per bar segment, playing back cleanly at 1:1 in WASM at the current song BPM with zero metallic granular artifacts.
+- **Draggable Bar Warp Pins (`smpEnsureWarps`, `smpAutoWarps`, `smpDraw`):** Auto-snaps interior bar markers (`2`, `3`, `4`…) to kick transients on `AUTO` / `CATCH`, renders draggable numbered warp pins directly on the big Looper waveform with a warp-mapped playhead, and re-bakes WSOLA on release so even drifting live drummers lock dead-on every bar.
+- **Scene & Stem Continuity (`smpSendToScene`, `clipRecall`, `smpLoad`):** Per-scene Looper clips save and recall their own `c.warps` markers, and switching stems (`ORIG | DRUMS | BASS | VOX | OTHER`) carries your exact warp markers straight onto the new stem.
+- Bumped `GB_VERSION` to `"v233"` and `sw.js` cache key to `'gb-v233'`.
+
 ## [v232] - 2026-12-24
 ### Auto Beat/Downbeat Sync & Live In-Sheet Stem Audition
 - **Kick-Weighted Auto Beat & Beat-1 Phase Finder (`smpAnalyzeBeats`, `smpAutoSync`):** Combines 180 Hz low-band kick flux (65%) with full-band onset flux (35%) across 0.5 BPM steps (`70–170 BPM`), then aligns Beat 1 across the 4-beat bar phase and locks `Start..End` automatically when loading a new sample onto a Looper track — or on demand via the **`AUTO`** toolbar button / **`AUTO SYNC BEATS`** in `EDIT`.
