@@ -18,6 +18,7 @@
 - **Punch-In Performance FX (Perform page)** — Tabled for later (see `docs/PERFORM_FX_PROPOSAL.md`); 1–3 custom Perform pages combining Bus X/Y macros with momentary/latched punch-in FX pads (1/4–1/16 Stutter / Sophie-style Beat Repeat, HP/LP Sweep, Reverb Wash, Freeze, Crush, Drive, Dub Echo, Tape/Mute Drop)
 - **FM & Metallic Percussion Expansion** — Monomachine / Sophie-inspired metallic FM drum presets, per-voice FM/ring-mod tone shaping & resonant ring delay
 - **Practice Mode (Piano & Rhythm Drills)** — Optional scrolling chord / note / rhythm trainer using Groovebox's built-in keys, pads, and synth engines
+- **Audio-to-Highway Drum / Groove Hero** — Drop any MP3/WAV or Radio clip → split `DRUMS` stem into 4 frequency bands (Kick / Snare / Hat / Perc) → auto-chart a playable 4-lane Guitar Hero highway with timing feedback and optional `CAPTURE TO SEQ` to steal grooves into a Groovebox drum pattern
 - Sync with local `roadmap.md` once pushed/shared
 - Standalone `.gbpresets` preset pack export/import
 - Further modularization of `index.html` (CSS / presets / banks) if needed
