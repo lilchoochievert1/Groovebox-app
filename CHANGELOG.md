@@ -2,6 +2,13 @@
 
 All notable changes to **Groovebox** are documented here.
 
+## [v231] - 2026-12-24
+### Looper Visual Beat Grid & Two-Tap `CATCH` (`IN` / `OUT`)
+- **Visual Bar & Beat Grid on Looper Waveform (`smpDraw`):** Draws numbered bar lines (`1, 2, 3, 4…`) and beat ticks inside the `Start..End` bracket so you can visually align kick transients and spot tempo drift immediately.
+- **Two-Tap `CATCH` (`● TAP IN` → `■ TAP OUT`, `lpCatchTap`):** Auditions the raw recording straight through (pausing transport cleanly while you tap, and auto-resuming when you finish) with a live red playhead; tap `IN` on beat 1 and `OUT` on the next beat 1 to micro-snap both to transients (±75 ms), auto-pick the cleanest bar count, derive the exact BPM, and lock straight into your song.
+- **Span-Preserving `End` Drag:** Dragging `End` on the big Looper waveform now updates `clipBpm` from your exact `End − Start` span so subsequent `Start` slides, `SNAP 1`, and `Length` changes preserve your true tempo instead of snapping back to an auto-guess.
+- Bumped `GB_VERSION` to `"v231"` and `sw.js` cache key to `'gb-v231'`.
+
 ## [v230] - 2026-12-24
 ### Looper Workflow Redesign, 3-Tab Sample Sheet & `RECORDED` Library
 - **6 Streamlined Looper Macros (`Start`, `Length`, `Nudge`, `Pitch`, `Tone`, `Level`):** Added stepped **`Length`** (`1/2B`, `1B`, `2B`, `4B`, `8B`, `16B`) and bar-locked `Start` sliding (`lpSyncLock`) so dragging `Start` on the big waveform or turning the `Start`/`Length` knobs slides/resizes an exact bar-locked loop live while playing. Moved set-and-forget `Fade` (`OFF | SHORT | SMOOTH`) and `Grain` (`TIGHT | STD | WIDE`) into `EDIT`.

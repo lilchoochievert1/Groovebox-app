@@ -5504,7 +5504,7 @@ requestAnimationFrame(frame);
 </script>
 <script src="gb-wasm.js"></script>
 <script>
-const GB_VERSION = "v230";
+const GB_VERSION = "v231";
 /* ============================ real sound: Plaits + drum kit compiled to WebAssembly ============================
    The same C++ as the Android app's engine (Mutable Instruments Plaits, MIT) runs here in an AudioWorklet.
    Keys, the sequencer, and every knob on the screen drive it. The old oscillator blip stays as a fallback. */
@@ -8388,7 +8388,27 @@ function smpDraw(cv, t) {
     g.font = smpFont(8); g.textAlign = 'left'; g.fillStyle = ink2;
     starts.forEach((m, k) => { const x = Math.round(fx(m / n)); if (x >= -2 && x <= w - 8) g.fillText(String(k + 1), x + 3, 11); });
   }
-  if (sampler) { if (ends) [[sa, 1], [sb, -1]].forEach(([f, d]) => { const x = Math.round(fx(f)); if (x < -2 || x > w + 2) return; g.fillStyle = ink; g.fillRect(x, 0, 2, h); g.fillRect(d > 0 ? x : x - 6, 0, 8, 2); g.fillRect(d > 0 ? x : x - 6, h - 2, 8, 2); }); }
+  if (sampler) {
+    if (ends) {
+      if (t.engine === 'looper' && sb > sa + .002) {
+        const bars = o.lpBars || 4, beats = Math.max(1, Math.round(bars * 4));
+        g.font = smpFont(8); g.textAlign = 'left';
+        for (let k = 0; k < beats; k++) {
+          const bf = sa + (sb - sa) * (k / beats), bx = Math.round(fx(bf));
+          if (bx < 0 || bx > w) continue;
+          const isBar = k % 4 === 0;
+          if (k > 0) {
+            g.fillStyle = isBar ? ink2 : dim;
+            g.globalAlpha = isBar ? .6 : .3;
+            for (let y = 0; y < h; y += isBar ? 3 : 5) g.fillRect(bx, y, 1, isBar ? 2 : 2);
+            g.globalAlpha = 1;
+          }
+          if (isBar && bx <= w - 10) { g.fillStyle = ink2; g.fillText(String(k / 4 + 1), bx + 3, 11); }
+        }
+      }
+      [[sa, 1], [sb, -1]].forEach(([f, d]) => { const x = Math.round(fx(f)); if (x < -2 || x > w + 2) return; g.fillStyle = ink; g.fillRect(x, 0, 2, h); g.fillRect(d > 0 ? x : x - 6, 0, 8, 2); g.fillRect(d > 0 ? x : x - 6, h - 2, 8, 2); });
+    }
+  }
   else {
     [[sa, 1], [sb, -1]].forEach(([f, d]) => { const x = Math.round(fx(f)); if (x < -2 || x > w + 2) return; g.fillStyle = ink; g.fillRect(x, 0, 2, h); g.fillRect(d > 0 ? x : x - 6, 0, 8, 2); g.fillRect(d > 0 ? x : x - 6, h - 2, 8, 2); });
     if (o.snaps) {
@@ -8403,6 +8423,14 @@ function smpDraw(cv, t) {
     const posF = sa + val(t, 'Position') * Math.max(.005, sb - sa);
     const px = Math.round(fx(posF)), sz = Math.min(sb - sa, .005 * SMP_RATE * Math.pow(2, val(t, 'Size') * 9) / n) / (vw.b - vw.a) * w;
     g.fillStyle = ink; g.fillRect(px - 1, 0, 2, h); g.globalAlpha = .35; g.fillRect(px - sz / 2, 0, sz, h); g.globalAlpha = 1; g.fillRect(px - sz / 2, h - 3, sz, 3);
+  }
+  if (typeof LP_CATCH !== 'undefined' && LP_CATCH && t === tr()) {
+    if (LP_CATCH.inFrac !== null) {
+      const ix = Math.round(fx(LP_CATCH.inFrac));
+      if (ix >= 0 && ix <= w) { g.fillStyle = '#ff6464'; g.fillRect(ix, 0, 2, h); g.font = smpFont(8); g.textAlign = 'left'; g.fillText('IN', ix + 3, h - 5); }
+    }
+    const cf = lpCatchFrac();
+    if (cf >= 0 && cf <= 1) { g.fillStyle = '#ff6464'; g.fillRect(Math.round(fx(cf)), 0, 2, h); }
   }
   const ph = GB.ph; if (GB.ready && ph !== undefined && t === tr() && ph > 0) { g.fillStyle = '#fff'; g.globalAlpha = .85; g.fillRect(Math.round(fx(ph)), 0, 1, h); g.globalAlpha = 1; }
   if (cv.classList.contains('smpbig')) { const ov = document.getElementById('smpov'); if (ov) smpOverview(ov, r, vw); }
@@ -8434,8 +8462,11 @@ function smpPageSrc(t) {
   const modeBtn = `<button class="btn sm smpmode ${pop === 'mode' ? 'on' : ''}" data-act="smppop:mode" aria-label="Switch sample manipulation mode">${modeLbl} \u25BE</button>`;
   const lpBars = o.lpBars || 4, lpStr = o.lpStretch !== false;
   const barLbl = (lpBars < 1 ? '1/2' : +lpBars.toFixed(1)) + 'B';
+  const catching = typeof LP_CATCH !== 'undefined' && LP_CATCH && LP_CATCH.ti === tracks.indexOf(t);
   const tools = mode === 'looper'
-    ? `<div class="smptools">${modeBtn}<button class="btn sm ${pop === 'bars' ? 'on' : ''}" data-act="smppop:bars" aria-label="Loop bar length and half/double">${barLbl} \u25BE</button><button class="btn sm" data-act="smpsnap1" aria-label="Snap loop start to nearest downbeat transient">SNAP 1</button><button class="btn sm ${pop === 'scene' ? 'on' : ''}" data-act="smppop:scene" aria-label="Send locked section to a scene">→ SCENE \u25BE</button><button class="btn sm ${lpStr ? 'on' : ''}" style="margin-left:auto" data-act="smplpstr:${lpStr ? 0 : 1}">${lpStr ? 'WARP' : 'TAPE'}</button></div>`
+    ? (catching
+      ? `<div class="smptools">${modeBtn}<button class="btn sm on" style="flex:1;background:var(--rec,#e05252) !important;border-color:var(--rec,#e05252) !important;color:#fff !important" data-act="smplpcatch">${LP_CATCH.inFrac === null ? '● TAP IN (BEAT 1)' : '■ TAP OUT (NEXT 1)'}</button><button class="btn sm" data-act="smplpcatchx" aria-label="Cancel catch">✕</button></div>`
+      : `<div class="smptools">${modeBtn}<button class="btn sm ${pop === 'bars' ? 'on' : ''}" data-act="smppop:bars" aria-label="Loop bar length and half/double">${barLbl} \u25BE</button><button class="btn sm" data-act="smplpcatch" aria-label="Play raw sample and tap IN and OUT on beat 1">CATCH</button><button class="btn sm" data-act="smpsnap1" aria-label="Snap loop start to nearest downbeat transient">SNAP 1</button><button class="btn sm ${pop === 'scene' ? 'on' : ''}" data-act="smppop:scene" aria-label="Send locked section to a scene">→ S \u25BE</button><button class="btn sm ${lpStr ? 'on' : ''}" style="margin-left:auto" data-act="smplpstr:${lpStr ? 0 : 1}">${lpStr ? 'WARP' : 'TAPE'}</button></div>`)
     : mode === 'slices'
     ? `<div class="smptools">${modeBtn}<button class="btn sm ${pop === 'chop' ? 'on' : ''}" data-act="smppop:chop" aria-label="Auto chop slices">AUTO \u25BE</button><button class="btn sm smpmark ${SMP_MARK_ON ? 'on' : ''}" data-act="smpmark" aria-label="Tap to drop a slice marker while playing">MARK</button><button class="btn sm smpbadge ${o.sliceScope === 'all' ? 'on' : ''}" style="margin-left:auto" data-act="smpscope:${o.sliceScope === 'all' ? 'slice' : 'all'}" aria-label="Toggle single slice or all slices">${o.sliceScope === 'all' ? 'ALL' : 'S' + ((o.curSlice || 0) + 1)}</button></div>`
     : mode === 'oneshot'
@@ -8513,7 +8544,12 @@ addEventListener('pointerdown', e => {
     } else if (t.engine === 'looper') {
       const sa = val(t, 'Start'), sb = val(t, 'End'), tol = 12 / Math.max(1, rect().width) * (vw.b - vw.a);
       if (G.mode === '') G.mode = Math.abs(f - sb) < tol ? 'end' : 'start';
-      if (G.mode === 'end') t.vals['looper:End'] = Math.max(f, sa + .005);
+      if (G.mode === 'end') {
+        const ne = Math.max(f, sa + .005);
+        t.vals['looper:End'] = ne;
+        const durSecs = (ne - sa) * (r.data.length / SMP_RATE);
+        if (durSecs > 0.25) { o.clipBpm = Math.max(50, Math.min(220, ((o.lpBars || 4) * 4 * 60) / durSecs)); o.clipBpmId = o.id; }
+      }
       else setVal(t, 'Start', f);
     } else if (!sliceMode) {
       const sa = val(t, 'Start'), sb = val(t, 'End');
@@ -9382,13 +9418,11 @@ function lpSyncLock(t, n, v) {
   } finally { _lpLocking = false; }
 }
 
-function smpSnapDownbeat(t, o, r) {
-  if (!r || !r.data || r.data.length < SMP_RATE) return;
-  const d = r.data, n = d.length, hop = 256;
-  const center = Math.round(val(t, 'Start') * n);
-  const win = Math.round(SMP_RATE * 0.35);
-  const a0 = Math.max(hop, center - win), a1 = Math.min(n - hop, center + win);
-  let bestPos = center, bestFlux = -1, prevE = 0;
+function smpMicroSnap(d, centerFrame, winSecs) {
+  const n = d.length, hop = 128, win = Math.round(SMP_RATE * (winSecs || 0.08));
+  const c = Math.max(hop, Math.min(n - hop, Math.round(centerFrame)));
+  const a0 = Math.max(hop, c - win), a1 = Math.min(n - hop, c + win);
+  let bestPos = c, bestFlux = -1, prevE = 0;
   for (let i = a0; i < a1; i += hop) {
     let s = 0;
     for (let j = 0; j < hop; j++) { const x = d[i + j]; s += x * x; }
@@ -9397,11 +9431,105 @@ function smpSnapDownbeat(t, o, r) {
     if (i > a0 && flux > bestFlux) { bestFlux = flux; bestPos = i; }
     prevE = e;
   }
-  const snapped = smpSnapZero(d, bestPos);
+  return smpSnapZero(d, bestPos);
+}
+
+function smpSnapDownbeat(t, o, r) {
+  if (!r || !r.data || r.data.length < SMP_RATE) return;
+  const n = r.data.length;
+  const snapped = smpMicroSnap(r.data, val(t, 'Start') * n, 0.35);
   t.vals['looper:Nudge'] = 0.5;
   setVal(t, 'Start', snapped / n);
   if (typeof gbSync === 'function') gbSync();
   if (typeof renderPage === 'function') renderPage('');
+  if (typeof kRefreshSoon === 'function') kRefreshSoon();
+}
+
+let LP_CATCH = null;
+function lpCatchFrac() {
+  if (!LP_CATCH) return -1;
+  const sec = LP_CATCH.startSec + (LP_CATCH.ctx.currentTime - LP_CATCH.t0);
+  return Math.max(0, Math.min(1, sec / Math.max(0.01, LP_CATCH.totalSecs)));
+}
+function lpCatchStop(silent) {
+  if (!LP_CATCH) return;
+  const c = LP_CATCH; LP_CATCH = null;
+  if (c.raf) cancelAnimationFrame(c.raf);
+  try { c.src.onended = null; c.src.stop(); c.src.disconnect(); } catch (e) {}
+  if (!silent && typeof renderPage === 'function') renderPage('');
+}
+function lpCatchTap() {
+  const t = tr(), o = smpOf(t), r = REELS.get(o.id), ti = tracks.indexOf(t);
+  if (!r || !r.data || r.data.length < SMP_RATE * 0.5) return;
+  const n = r.data.length, totalSecs = n / SMP_RATE;
+  // 1) Start raw audition
+  if (!LP_CATCH || LP_CATCH.ti !== ti) {
+    lpCatchStop(true);
+    const wasPlaying = !!S.playing;
+    if (wasPlaying && typeof togglePlay === 'function') togglePlay();
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    const ctx = (typeof GB !== 'undefined' && GB.ctx) ? GB.ctx : (window._lpCatchCtx || (window._lpCatchCtx = new Ctx({ sampleRate: SMP_RATE })));
+    if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+    const ch = r.side ? 2 : 1;
+    const ab = ctx.createBuffer(ch, n, SMP_RATE);
+    if (ch === 2) {
+      const L = ab.getChannelData(0), R = ab.getChannelData(1);
+      for (let i = 0; i < n; i++) { L[i] = r.data[i] + r.side[i]; R[i] = r.data[i] - r.side[i]; }
+    } else {
+      ab.getChannelData(0).set(r.data);
+    }
+    const src = ctx.createBufferSource();
+    src.buffer = ab;
+    src.connect(ctx.destination);
+    const vw = smpView(o), startSec = Math.max(0, Math.min(totalSecs - 0.5, vw.a * totalSecs));
+    src.start(0, startSec);
+    const state = LP_CATCH = { ti, ctx, src, t0: ctx.currentTime, startSec, totalSecs, inFrac: null, wasPlaying, raf: 0 };
+    src.onended = () => { if (LP_CATCH === state) lpCatchStop(); };
+    const tick = () => {
+      if (LP_CATCH !== state) return;
+      const cv = document.getElementById('scope');
+      if (cv && tr() === t) smpDraw(cv, t);
+      state.raf = requestAnimationFrame(tick);
+    };
+    state.raf = requestAnimationFrame(tick);
+    renderPage('');
+    return;
+  }
+  // 2) Tap IN on beat 1
+  if (LP_CATCH.inFrac === null) {
+    const curSec = LP_CATCH.startSec + (LP_CATCH.ctx.currentTime - LP_CATCH.t0);
+    const snapped = smpMicroSnap(r.data, curSec * SMP_RATE, 0.075);
+    LP_CATCH.inFrac = snapped / n;
+    t.vals['looper:Start'] = LP_CATCH.inFrac;
+    renderPage('');
+    return;
+  }
+  // 3) Tap OUT on next beat 1 -> lock exact span, derive bars + BPM, resume drums if playing
+  const curSec = LP_CATCH.startSec + (LP_CATCH.ctx.currentTime - LP_CATCH.t0);
+  const outSnap = smpMicroSnap(r.data, curSec * SMP_RATE, 0.075);
+  const inSec = LP_CATCH.inFrac * totalSecs;
+  const outSec = Math.max(inSec + 0.4, outSnap / SMP_RATE);
+  const durSec = outSec - inSec;
+  const targetBpm = Math.max(68, Math.min(172, S.bpm || 120));
+  let bestBars = 4, bestErr = 1e9;
+  for (const b of LP_LEN_BARS) {
+    const bpm = (b * 4 * 60) / durSec;
+    const err = Math.abs(Math.log2(bpm / targetBpm));
+    if (bpm >= 60 && bpm <= 190 && err < bestErr) { bestErr = err; bestBars = b; }
+  }
+  const exactBpm = Math.max(50, Math.min(220, (bestBars * 4 * 60) / durSec));
+  const wasPlaying = LP_CATCH.wasPlaying;
+  lpCatchStop(true);
+  o.lpBars = bestBars; o.secBars = bestBars;
+  o.clipBpm = exactBpm; o.clipBpmId = o.id;
+  t.vals['looper:Start'] = inSec / totalSecs;
+  t.vals['looper:End'] = Math.min(1, outSec / totalSecs);
+  t.vals['looper:Length'] = lpBarsToNorm(bestBars);
+  t.vals['looper:Nudge'] = 0.5;
+  if (typeof gbSyncLoopers === 'function') gbSyncLoopers();
+  if (typeof gbSync === 'function') gbSync();
+  if (wasPlaying && !S.playing && typeof togglePlay === 'function') togglePlay();
+  renderPage('');
   if (typeof kRefreshSoon === 'function') kRefreshSoon();
 }
 
@@ -9499,6 +9627,8 @@ function smpAct(act, x, y) {
   const t = tr(), o = smpOf(t);
   switch (act) {
     case 'smpstem': smpUseStem(x); return;
+    case 'smplpcatch': lpCatchTap(); return;
+    case 'smplpcatchx': lpCatchStop(); return;
     case 'smpsnap1': { const r = REELS.get(o.id); if (r) smpSnapDownbeat(t, o, r); return; }
     case 'smpudel': smpUserDel(decodeURIComponent(x || '')); return;
     case 'smplpfade': t.vals['looper:Fade'] = clamp01(+x || 0); if (typeof gbSync === 'function') gbSync(); renderSheet(); return;
