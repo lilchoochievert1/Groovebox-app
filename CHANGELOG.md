@@ -2,6 +2,12 @@
 
 All notable changes to **Groovebox** are documented here.
 
+## [v232] - 2026-12-24
+### Auto Beat/Downbeat Sync & Live In-Sheet Stem Audition
+- **Kick-Weighted Auto Beat & Beat-1 Phase Finder (`smpAnalyzeBeats`, `smpAutoSync`):** Combines 180 Hz low-band kick flux (65%) with full-band onset flux (35%) across 0.5 BPM steps (`70–170 BPM`), then aligns Beat 1 across the 4-beat bar phase and locks `Start..End` automatically when loading a new sample onto a Looper track — or on demand via the **`AUTO`** toolbar button / **`AUTO SYNC BEATS`** in `EDIT`.
+- **Live In-Sheet Loop Audition & Seamless Stem A/B (`SMP_AUD`, `smpAudStart`):** Added **`▶ AUDITION LOOP`** right below the waveform in Sample `EDIT` with a live playhead; tapping `ORIG | DRUMS | BASS | VOX | OTHER` while auditioning switches stems seamlessly at the exact same loop phase.
+- Bumped `GB_VERSION` to `"v232"` and `sw.js` cache key to `'gb-v232'`.
+
 ## [v231] - 2026-12-24
 ### Looper Visual Beat Grid & Two-Tap `CATCH` (`IN` / `OUT`)
 - **Visual Bar & Beat Grid on Looper Waveform (`smpDraw`):** Draws numbered bar lines (`1, 2, 3, 4…`) and beat ticks inside the `Start..End` bracket so you can visually align kick transients and spot tempo drift immediately.
