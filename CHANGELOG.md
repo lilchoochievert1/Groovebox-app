@@ -2,6 +2,13 @@
 
 All notable changes to **Groovebox** are documented here.
 
+## [v226] - 2026-12-24
+### Mixing & Stability Polish
+- **Pro Console Mixer Fader Taper (`faderPos` / `faderGain`):** Replaced `p^3` curve (which wasted 40% of travel below `-24 dB`) with a piecewise-dB console curve putting **60% of fader travel in the `0 dB` to `-12 dB` sweet spot** (`0`, `-3`, `-6`, `-12`, `-24 dB` marks) while keeping stored linear gain values 100% backward-compatible.
+- **Sampled Engine Loudness Match (`smpLevel` + Sampler/Looper defaults):** Raised `smpLevel` target RMS from `0.22` to `0.38` with a transparent soft-ceiling limiter above `0.85` (preserving stereo `side` scaling) and raised default `Sampler`/`Looper` `Level` from `0.75` to `0.95` so sampled engines match synth loudness.
+- **Glitch-Free Track Rerouting, Duplication & Deletion (`routeTo`, `duptrack`, `retrack`):** Stopped permuting WASM track slots on bus reroute (`sessOrder()` already groups the UI by bus), appended duplicated tracks instead of shifting existing slots, and updated `retrack()` to selectively invalidate only moved/deleted slots with immediate `gbSync()` instead of nuking all 8 tracks' WASM caches.
+- Bumped `GB_VERSION` to `"v226"` and `sw.js` cache key to `'gb-v226'`.
+
 ## [v225] - 2026-12-24
 ### Expanded Wavetables & Folder Browser
 - **6 new procedural multi-frame wavetables (`WT_EXTRA`, indices 40–45):** Added `BASIC SHAPES`, `MODULAR18`, `FFT ADD 2NDS`, `FM FREAK`, `HARM MORPH`, and `4088` powered by a pure-JS AudioWorklet dual-wavetable synth (`gbSwtMk`) routed through `gb_ext_buf`, keeping existing `0..39` WASM tables and saved projects 100% intact.

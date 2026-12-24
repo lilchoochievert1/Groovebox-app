@@ -1761,9 +1761,9 @@ const ENGINES = {
   analogdrums: { label: 'Analog Drums', tag: 'ADRM', desc: 'Analog and synthetic drum voices: kick, snare, clap, hats, tom, rim, perc', drum: true, params: ['Tune', 'Decay', 'Tone', 'Attack', 'Drive'],
     pick: ['Kit', ['Analog', 'Synthetic']] },
   sampler: { label: 'Sampler', tag: 'SMPL', smp: true, desc: 'One-shots & 8-macro per-slice vocal chopping', drum: false, params: ['Start', 'End', 'Slice', 'Tune'], extra: ['Slice atk', 'Slice dec', 'Stutter', 'Level', 'Pan', 'Filter', 'Reverse'],
-    defs: { Start: 0, End: 1, Slice: 0, Tune: .5, 'Slice atk': 0, 'Slice dec': 1, Stutter: 0, Level: .75, Pan: .5, Filter: .5, Reverse: 0 } },
+    defs: { Start: 0, End: 1, Slice: 0, Tune: .5, 'Slice atk': 0, 'Slice dec': 1, Stutter: 0, Level: .95, Pan: .5, Filter: .5, Reverse: 0 } },
   looper: { label: 'Looper', tag: 'LOOP', smp: true, desc: 'Phase-locked long loops & vocals', drum: false, params: ['Start', 'End', 'Pitch', 'Window', 'Nudge', 'Tone', 'Fade', 'Level'],
-    defs: { Start: 0, End: 1, Pitch: .5, Window: .4, Nudge: .5, Tone: .5, Fade: .15, Level: .75 } },
+    defs: { Start: 0, End: 1, Pitch: .5, Window: .4, Nudge: .5, Tone: .5, Fade: .15, Level: .95 } },
   drums: { label: 'Drum Sampler', tag: 'DRUMS', desc: '8 pads, each with its own sample', drum: true, params: ['Tune', 'Decay', 'Tone', 'Drive'],
     pick: ['Kit', ['Tape 808', 'Dusty 909', 'Rim & wood', 'Lo-fi break']] },
   breaks: { label: 'Breaks', tag: 'BRKS', brk: true, desc: 'Drum breaks cut into slices: each octave (or two) is a different break, and the notes are the slices', drum: false, params: ['Tune', 'Tail', 'Nudge'],
@@ -2523,8 +2523,22 @@ function knobDown(e, el) {
 /* ============================ vertical sliders: for values with no good picture (envelopes, faders) ============================ */
 /* Mixer faders use an audio taper: the stored value is still the linear gain the engine plays (so projects sound the same), but the
    fader's travel is spread by decibels, 0 dB at the top, so the useful range gets most of the throw instead of the top inch. */
-const FADER_DB = [0, -6, -12, -24];   // marks on the fader
-const faderPos = g => g <= 0 ? 0 : Math.min(1, Math.cbrt(g)), faderGain = p => p <= 0 ? 0 : p * p * p;   // p^3 is 60 dB over the travel
+const FADER_DB = [0, -3, -6, -12, -24];   // marks on the fader
+const _F_G12 = Math.pow(10, -12 / 20), _F_G24 = Math.pow(10, -24 / 20);
+const faderPos = g => {
+  if (g <= 0) return 0;
+  if (g >= 1) return 1;
+  if (g >= _F_G12) return 0.40 + 0.60 * (20 * Math.log10(g) + 12) / 12;
+  if (g >= _F_G24) return 0.15 + 0.25 * (20 * Math.log10(g) + 24) / 12;
+  return 0.15 * Math.sqrt(g / _F_G24);
+};
+const faderGain = p => {
+  if (p <= 0) return 0;
+  if (p >= 1) return 1;
+  if (p >= 0.40) return Math.pow(10, (-12 + 12 * (p - 0.40) / 0.60) / 20);
+  if (p >= 0.15) return Math.pow(10, (-24 + 12 * (p - 0.15) / 0.25) / 20);
+  return _F_G24 * Math.pow(p / 0.15, 2);
+};
 const dbFmt = g => g <= 1e-4 ? '-INF' : (20 * Math.log10(g)).toFixed(1) + ' DB';
 const eqFmt = v => { const d = (v - .5) * 24; return Math.abs(d) < .05 ? '0 DB' : (d > 0 ? '+' : '') + d.toFixed(1) + ' DB'; };
 function vslider(label, get, set, o) {
@@ -3625,10 +3639,37 @@ function retrack(to, resetEngine) {
     (S.perf.scenes || []).forEach(sc => ['A', 'B'].forEach(k => { if (sc && sc[k]) { const o = {}; Object.keys(sc[k]).forEach(key => { if (!gone(key)) o[re(key)] = sc[k][key]; }); sc[k] = o; } }));
   }
   [...tracks.map(t => t.chain || []), ...S.buses.map(b => b.chain || [])].forEach(ch => ch.forEach(e => { if (e.type === 'duck' && e.v) { const src = Math.round((e.v.Source ?? 0) * 7); if (to[src] !== undefined) e.v.Source = to[src] / 7; } }));
-  tracks.forEach(t => t.clips.forEach(c => { if (c && c.gen) c.gen._init = false; }));   // Marbles sequencers are rebuilt at their new slots, on the same seed, so the melody carries on
+  const changed = new Set();
+  for (let o = 0; o < to.length; o++) {
+    if (to[o] !== o) { changed.add(o); if (to[o] !== undefined) changed.add(to[o]); }
+  }
+  for (let s = tracks.length; s < 8; s++) changed.add(s);
+  tracks.forEach((t, idx) => { if (changed.has(idx)) t.clips.forEach(c => { if (c && c.gen) c.gen._init = false; }); });
   if (resetEngine && typeof GB !== 'undefined') {
-    Object.keys(GB.cache || {}).forEach(k => { if (/^vi\d+$/.test(k) && GB.cache[k] === 1 && typeof gbSend === 'function') gbSend({ k: 'vi', t: +k.slice(2), on: 0 }); });   // InfeKt instances are rebuilt where their tracks now are
-    Object.assign(GB, { cache: {}, models: {}, drums: {}, eng: {}, reelOn: {}, brkOn: {}, kit: {}, fmPatch: {}, mask: -1 });
+    changed.forEach(s => {
+      if (GB.cache && GB.cache['vi' + s] === 1 && typeof gbSend === 'function') gbSend({ k: 'vi', t: s, on: 0 });
+      if (s >= tracks.length) {
+        if (typeof gbInfOff === 'function') gbInfOff(s);
+        if (typeof gbDsOff === 'function') gbDsOff(s);
+        if (typeof gbKpOff === 'function') gbKpOff(s);
+      }
+      const keyRe = new RegExp('^(?:[a-z]+|p[234])' + s + '(?:\\.|$)');
+      if (GB.cache) Object.keys(GB.cache).forEach(k => {
+        if (/^\d+$/.test(k) ? Math.floor(+k / 64) === s : keyRe.test(k)) delete GB.cache[k];
+      });
+      if (GB.brkOn) {
+        const bkRe = new RegExp('^(?:bm|bw)?' + s + '\\.');
+        Object.keys(GB.brkOn).forEach(k => { if (bkRe.test(k)) delete GB.brkOn[k]; });
+      }
+      if (GB.models) delete GB.models[s];
+      if (GB.drums) delete GB.drums[s];
+      if (GB.eng) delete GB.eng[s];
+      if (GB.reelOn) delete GB.reelOn[s];
+      if (GB.kit) delete GB.kit[s];
+      if (GB.fmPatch) delete GB.fmPatch[s];
+    });
+    GB.mask = -1;
+    if (typeof gbSync === 'function') gbSync();
   }
 }
 /* A duplicated scene goes in right below the original; the rows under it shift down into the first empty scene below (no clip on any
@@ -3636,7 +3677,7 @@ function retrack(to, resetEngine) {
 const scnGap = s0 => { for (let r = s0 + 1; r < PF_SCENES; r++) { const sc = typeof pfScenes === 'function' ? pfScenes()[r] : null; if (!tracks.some(k => k.clips[r]) && !(sc && (sc.A || sc.B))) return r; } return -1; };
 const sessFreeRow = (k, s0) => { for (let r = s0 + 1; r < 6; r++) if (!k.clips[r]) return r; for (let r = 0; r < s0; r++) if (!k.clips[r]) return r; return -1; };   // a clip's copy goes to the next empty scene below (or above)
 function setOut(i, b) { const t = tracks[i]; if (t) t.mix.auto = 0; routeTo(i, b); }   // routed by hand: smart routing leaves it alone
-function routeTo(i, b) { const k = tracks[i]; if (!k) return; k.mix.out = b; S.track = i; tracksToBusOrder(); renderAll(); }
+function routeTo(i, b) { const k = tracks[i]; if (!k) return; k.mix.out = b; S.track = i; if (typeof gbSync === 'function') gbSync(); renderAll(); }
 const sessOrder = () => tracks.map((t, i) => i).sort((a, b) => ((tracks[a].mix.out || 0) || 9) - ((tracks[b].mix.out || 0) || 9) || a - b);   // grouped by where they go: bus A, B, C, D, then master
 /* Each bar only clips change state (queued ones start, playing ones stop): repaint just those buttons in place instead of rebuilding the
    whole page (every strip, knob canvas and fader), which on a phone was a real load on the main thread every bar. */
@@ -4917,7 +4958,7 @@ document.addEventListener('click', e => {
     case 'duptrack': {
       const i = +x; if (tracks.length >= 8 || !tracks[i]) return;
       const src = tracks[i], c = JSON.parse(JSON.stringify(src)); c.name = (src.name.replace(/\s*\d+$/, '') + ' ' + (tracks.length + 1)).trim(); c.play = -1; c.queue = S.playing && src.play >= 0 ? src.play : undefined; c.start = 0;
-      c.color = COLORS[tracks.length % COLORS.length]; c.base = c.color; const to = tracks.map((t, k) => k > i ? k + 1 : k); tracks.splice(i + 1, 0, c); retrack(to, true); tracksToBusOrder(); S.track = tracks.indexOf(c); S.sheet = null; renderAll(); return;
+      c.color = COLORS[tracks.length % COLORS.length]; c.base = c.color; tracks.push(c); S.track = tracks.length - 1; if (typeof gbSync === 'function') gbSync(); S.sheet = null; renderAll(); return;
     }
     case 'addsend': { const k = tracks[+x]; if (k && (k.chain || []).length < 6 && FX_SENDABLE[y]) { k.chain.push({ id: k.fxid++, type: y, on: true, v: { Mix: .3 } }); renderPage(''); } return; }
     case 'clipdup': { const k = tracks[+x], s0 = +y, s2 = k ? sessFreeRow(k, s0) : -1; if (s2 >= 0 && k.clips[s0]) k.clips[s2] = JSON.parse(JSON.stringify(k.clips[s0])); S.sheet = null; renderSheet(); renderAll(); return; }
@@ -5466,7 +5507,7 @@ requestAnimationFrame(frame);
 </script>
 <script src="gb-wasm.js"></script>
 <script>
-const GB_VERSION = "v225";
+const GB_VERSION = "v226";
 /* ============================ real sound: Plaits + drum kit compiled to WebAssembly ============================
    The same C++ as the Android app's engine (Mutable Instruments Plaits, MIT) runs here in an AudioWorklet.
    Keys, the sequencer, and every knob on the screen drive it. The old oscillator blip stays as a fallback. */
@@ -8194,10 +8235,18 @@ async function smpGet(id) {
 function smpLevel(d, side) {
   let s = 0, pk = 1e-6; for (let i = 0; i < d.length; i += 7) { const v = d[i]; s += v * v; if (Math.abs(v) > pk) pk = Math.abs(v); }
   for (let i = 0; i < d.length; i++) if (Math.abs(d[i]) > pk) pk = Math.abs(d[i]);
-  const rms = Math.sqrt(s / Math.ceil(d.length / 7)) || 1e-6, k = Math.min(.22 / rms, .98 / pk, 10);
+  const rms = Math.sqrt(s / Math.ceil(d.length / 7)) || 1e-6, k = Math.min(.38 / rms, 1.85 / pk, 12);
   if (Math.abs(k - 1) > .02) {
-    for (let i = 0; i < d.length; i++) d[i] *= k;
-    if (side && side.length === d.length) for (let i = 0; i < side.length; i++) side[i] *= k;
+    const soft = pk * k > .96;
+    for (let i = 0; i < d.length; i++) {
+      let x = d[i] * k;
+      if (soft) { const a = Math.abs(x); if (a > .85) x = Math.sign(x) * (.85 + .13 * Math.tanh((a - .85) / .13)); }
+      d[i] = x;
+    }
+    if (side && side.length === d.length) {
+      const sk = Math.min(k, .98 / Math.max(pk, 1e-6));
+      for (let i = 0; i < side.length; i++) side[i] *= sk;
+    }
   }
 }
 const SMP_FAIL = new Set();

@@ -1,6 +1,8 @@
 # Groovebox Kanban
 
 ## Done
+- **v226** — Mixing & Stability Polish (piecewise-dB console fader taper putting 60% of fader travel in the `0` to `-12 dB` sweet spot with `-3 dB` mark; boosted `smpLevel` RMS target to `0.38` with transparent soft-ceiling limiter + `Sampler`/`Looper` default Level `0.95` to match synth loudness; eliminated audio skips on track bus rerouting, duplication, and deletion by preserving unaffected WASM slots and syncing immediately)
+- **v225** — Expanded Wavetables & Folder Browser (6 new procedural wavetables `WT_EXTRA`, unified folder/search/favourites browser, 4 curated presets, `tests/wavetable.test.mjs`)
 - **v224** — Hexagonal Harmonic Table (`HEX` play mode in `PLAY`: isomorphic 5th/Maj3rd/Min3rd hex lattice, multi-touch polyphony + drag-across-hexes strumming, `SCALE | ALL` lock, native BUBBLE/TICK haptics + visual pop ripples, and live `REC` recording) + saved tabled Expressive Slide prototype at `docs/mocks/expressive-play-mock.html`
 - **v223** — Fast Offline DSP Stem Splitter (`Stems` bar in Sample `EDIT`: `ORIG | DRUMS | BASS | VOX | OTHER` using in-browser STFT HPSS + Mid/Side Wiener masking with stereo `side` preservation on Radio captures & File imports, instant cached switching, and IDB persistence)
 - **v220–v222** — Live World Radio Sampler (`RADIO` tab inside Sample sheet for Sampler / Looper / Mangle: 12 curated CORS-open streams [NTS 1/2, FIP channels, France Culture, Radio Paradise, UK Bass, Yojosuknam], Radio Browser global genre & search directory with parallel CORS pre-probe + `● REC ONLY` filter & `REC`/`LISTEN` badges, custom HTTPS stream URL tuner, `🎲 RANDOM` channel surfer, direct `fetch` stream capture up to 20s straight into `REELS` + IndexedDB and `EDIT` waveform view) + tabled Perform Punch-In FX design in `docs/PERFORM_FX_PROPOSAL.md`
@@ -16,11 +18,8 @@
 - **v210** — `.gdraw-grid` hardware tile visual language & Look Lab refinements
 
 ## Up Next
-- **Next Session Plan (`docs/TOMORROW_PLAN.md`):**
-  - **Mixer Fader Taper (`0` to `-12 dB` sweet spot)** — Reshape console fader curve so most travel lives in the usable `0` to `-12 dB` mixing range instead of below `-20 dB`
-  - **Sampled Engine Loudness Match** — Bring `Sampler` / `Looper` / `Mangle` / `Breaks` (`smpLevel` + gain staging) up to match synth engine loudness
+- **Active Session Plan (`docs/TOMORROW_PLAN.md`):**
   - **Radio Sampler Polish (Strict CORS + Long Bar-Synced Capture + Slice-to-Clips)** — Remove unrecordable fallback stations, verify `audio/*` headers, expand curated stations, add longer capture with live BPM bar counter, and slice long radio captures into separate Scene clips
-  - **Fix Audio Skip on Track Reroute / Delete** — Eliminate brief audio dropout when rerouting buses (`setout`) or deleting/reordering tracks
   - **Breaks Engine (`v219`) Iteration** — Refine Breakbeat Gen + 4-Bar FX Sequencer after hands-on testing vs. `CLASSIC CHOP`
 - **Punch-In Performance FX (Perform page)** — Tabled for later (see `docs/PERFORM_FX_PROPOSAL.md`); 1–3 custom Perform pages combining Bus X/Y macros with momentary/latched punch-in FX pads (1/4–1/16 Stutter / Sophie-style Beat Repeat, HP/LP Sweep, Reverb Wash, Freeze, Crush, Drive, Dub Echo, Tape/Mute Drop)
 - **Expressive Slide Play Surface** — Tabled prototype at `docs/mocks/expressive-play-mock.html` (LinnStrument/GeoShred-style continuous X pitch-glide + Y filter/vibrato; needs ergonomics polish to separate intentional pitch-bend from dragging across notes)
