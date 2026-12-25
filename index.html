@@ -2437,14 +2437,21 @@ function paintStep() {
 /* v167: a step shows how hard it plays (brighter is harder) and where it sits in its slot: a step nudged early or late is drawn as a
    narrower block slid towards that side. */
 const mtOf = v => Math.max(-.5, Math.min(.5, v || 0));
-function dcLook(clip, r, s) {
+function dcGhostMap(clip) {
+  const g = clip && clip.gen;
+  if (!g || !g.on || typeof drumGenPreview !== 'function' || typeof DRUMGEN === 'undefined' || !DRUMGEN[g.type]) return null;
+  return drumGenPreview(g, clip, S.bar || 0);
+}
+function dcLook(clip, r, s, dgMap) {
   const L = clipLen(clip), oob = s >= L, on = !oob && !!(clip && clip.hits[r] && clip.hits[r][s]), k = r + ':' + s, mode = S.seqEdit || 'note';
   const v = clip && clip.hv && clip.hv[k] !== undefined ? clip.hv[k] : .85, mt = on && clip.hm ? mtOf(clip.hm[k]) : 0;
   const rt = on && clip.hr ? clip.hr[k] || 1 : 1, ch = on && clip.hc && clip.hc[k] !== undefined ? clip.hc[k] : 1, cond = on && clip.hcd ? clip.hcd[k] : '';
-  return { cls: 'dc' + (on ? ' on' : '') + (s % 4 === 0 ? ' b4' : '') + (mt ? ' mt' : '') + (oob ? ' oob' : ''), style: (on && mode !== 'vel' ? `opacity:${(.4 + .6 * v).toFixed(2)};` : '') + (mt ? `--mt:${mt.toFixed(2)}` : ''), inner: on ? stepBadge(mode, v, rt, ch, cond, clip && clip.hm ? clip.hm[k] : 0) : '' };
+  const dm = dgMap !== undefined ? dgMap : dcGhostMap(clip), gv = !oob && dm ? dm.get(r + ':' + (s % 16)) : undefined;
+  const isGhost = !on && gv > 0, isSkip = on && gv === -1;
+  return { cls: 'dc' + (on ? ' on' : '') + (isGhost ? ' dg' : '') + (isSkip ? ' dskip' : '') + (s % 4 === 0 ? ' b4' : '') + (mt ? ' mt' : '') + (oob ? ' oob' : ''), style: (on && mode !== 'vel' ? `opacity:${(.4 + .6 * v).toFixed(2)};` : isGhost ? `opacity:${(.22 + .55 * gv).toFixed(2)};` : '') + (mt ? `--mt:${mt.toFixed(2)}` : ''), inner: on ? stepBadge(mode, v, rt, ch, cond, clip && clip.hm ? clip.hm[k] : 0) : '' };
 }
 const dcAttr = (clip, r, s) => { const l = dcLook(clip, r, s); return `class="${l.cls}"${l.style ? ` style="${l.style}"` : ''}`; };
-function paintDgrid() { const t = tr(), clip = clipOf(t, curClipIdx(t), false); document.querySelectorAll('#dgrid .dc').forEach(c => { const l = dcLook(clip, +c.dataset.pad, +c.dataset.s); c.className = l.cls; c.setAttribute('style', l.style); if (c.innerHTML !== l.inner) c.innerHTML = l.inner; }); paintPlayhead(); }
+function paintDgrid() { const t = tr(), clip = clipOf(t, curClipIdx(t), false), dm = dcGhostMap(clip); document.querySelectorAll('#dgrid .dc').forEach(c => { const l = dcLook(clip, +c.dataset.pad, +c.dataset.s, dm); c.className = l.cls; c.setAttribute('style', l.style); if (c.innerHTML !== l.inner) c.innerHTML = l.inner; }); paintPlayhead(); }
 function thumbHtml(rows) {
   const span = 96, y = p => (1 - (p - 12) / span) * 100, top = Math.max(...rows), bot = Math.min(...rows);
   return `<div class="rthumb" style="top:${y(top + 1)}%;height:${Math.max(3, (top - bot + 1) / span * 100)}%"></div>`;
@@ -4172,7 +4179,7 @@ requestAnimationFrame(frame);
 </script>
 <script src="gb-wasm.js"></script>
 <script>
-const GB_VERSION = "v244.4";
+const GB_VERSION = "v245";
 /* ============================ real sound: Plaits + drum kit compiled to WebAssembly ============================
    The same C++ as the Android app's engine (Mutable Instruments Plaits, MIT) runs here in an AudioWorklet.
    Keys, the sequencer, and every knob on the screen drive it. The old oscillator blip stays as a fallback. */
@@ -10234,7 +10241,7 @@ function genAdvanceCapture(t, g) {
 function genAll() {
   tracks.forEach((t, i) => { const g = genPlaying(t); if (!g || i > 7) return; try { if (g.cap && g.cap.wait && S.step === 0) { g.cap.wait = false; g.cap.at = 0; } genStep(t, i, g); genAdvanceCapture(t, g); } catch (e) { /* a missing engine instance just skips a step */ } });
   if (S.view === 'track' && S.page === GEN_PAGE) genPaint();
-  if (S.step === 0 && S.panes && S.panes.seq && genOf(tr()) && typeof paintRoll === 'function') paintRoll();   // the preview moves on each bar
+  if (S.step === 0 && S.panes && S.panes.seq && genOf(tr())) { if (isDrum(tr()) && typeof paintDgrid === 'function') paintDgrid(); else if (typeof paintRoll === 'function') paintRoll(); }   // the preview moves on each bar
 }
 function genReset(t) {
   if (!t) return; genAll1(t, genRestart);
@@ -10266,6 +10273,7 @@ const genCell = (c, i, cur) => `<div class="cc ${c.g ? 'on' : ''} ${cur ? 'cur' 
 function genPaint() {
   const t = tr(), g = genOf(t); if (!g) return;
   const live = S.playing && g.on && genPlaying(t) === g;
+  if (typeof DRUMGEN !== 'undefined' && DRUMGEN[g.type] && typeof drumGenPaint === 'function') { drumGenPaint(t, g, live); return; }
   if (g.type === 'awake') {
     document.querySelectorAll('#aw1 .awc').forEach(el => el.classList.toggle('cur', live && +el.dataset.i === (g._awp1 || 0)));
     document.querySelectorAll('#aw2 .awc').forEach(el => el.classList.toggle('cur', live && +el.dataset.i === (g._awp2 || 0)));
@@ -10339,13 +10347,13 @@ function genAct(act, x, y) {
   const play = () => { if (t.play !== k) t.queue = k; };   // a generator clip sounds while it plays: launch it (on the next bar)
   switch (act) {
     case 'gx_menu': S.page = GEN_PAGE; renderHeader(); renderStrip(); renderPage(''); return;
-    case 'gx_add': { const ng = genAttach(t, genNew(x), k); if (x === 'voice') { ng.on = false; if (typeof VC !== 'undefined') { VC.userMode = false; VC.msg = ''; } } else { genRestart(ng); play(); } S.page = GEN_PAGE; renderStrip(); renderPage(''); return; }
-    case 'gx_type': S.gClip = false; if (g && g.type !== x) { g.type = x; if (x === 'voice') { g.on = false; if (typeof VC !== 'undefined') VC.userMode = false; } else genRestart(g); } renderPage(''); return;
-    case 'gx_on': if (g) { g.on = x === '1'; if (g.on) { genRestart(g); play(); } } renderPage(''); return;
-    case 'gx_del': S.gClip = false; if (g) { genDetach(t, k); if (!genAny(t)) S.page = 0; renderStrip(); renderPage(''); } return;
+    case 'gx_add': { const ng = genAttach(t, genNew(x), k); if (x === 'voice') { ng.on = false; if (typeof VC !== 'undefined') { VC.userMode = false; VC.msg = ''; } } else { genRestart(ng); play(); } S.page = GEN_PAGE; renderStrip(); renderPage(''); if (isDrum(t) && S.panes && S.panes.seq && typeof paintDgrid === 'function') paintDgrid(); return; }
+    case 'gx_type': S.gClip = false; if (g && g.type !== x) { g.type = x; if (x === 'voice') { g.on = false; if (typeof VC !== 'undefined') VC.userMode = false; } else { if (typeof DRUMGEN !== 'undefined' && DRUMGEN[x]) g.m = Object.assign({}, DRUMGEN[x].defs, g.m); genRestart(g); } } renderPage(''); if (isDrum(t) && S.panes && S.panes.seq && typeof paintDgrid === 'function') paintDgrid(); return;
+    case 'gx_on': if (g) { g.on = x === '1'; if (g.on) { genRestart(g); play(); } } renderPage(''); if (isDrum(t) && S.panes && S.panes.seq && typeof paintDgrid === 'function') paintDgrid(); return;
+    case 'gx_del': S.gClip = false; if (g) { genDetach(t, k); if (!genAny(t)) S.page = 0; renderStrip(); renderPage(''); if (isDrum(t) && S.panes && S.panes.seq && typeof paintDgrid === 'function') paintDgrid(); } return;
     case 'gx_awrand': if (g) { awakeRand(g, +x || 0); if (typeof histPush === 'function') histPush(); renderPage(''); } return;
     case 'gx_awlen': if (g) { const a = awakeOf(g), lk = x === '2' ? 'l2' : 'l1'; a[lk] = Math.max(1, Math.min(8, (a[lk] || 8) + (+y || 0))); if (typeof histPush === 'function') histPush(); renderPage(''); } return;
-    case 'gx_dice': if (g) { g.seed = genSeed(); if (g.type === 'awake') awakeRand(g, 0); genRestart(g); const b = document.querySelector('.gdice'), cv = b && b.querySelector('canvas'); if (b && cv) { b.classList.remove('roll'); void b.offsetWidth; b.classList.add('roll'); let n = 0; const spin = setInterval(() => { genPaintDie(cv, Math.floor(Math.random() * 6)); if (++n > 7) { clearInterval(spin); renderPage(''); } }, 55); } else renderPage(''); } return;   // a new sequence, with a roll
+    case 'gx_dice': if (g) { g.seed = genSeed(); if (g.type === 'awake') awakeRand(g, 0); if (g.type === 'grids' && g.m) { g.m.x = +(Math.random() * .92 + .04).toFixed(2); g.m.y = +(Math.random() * .92 + .04).toFixed(2); } genRestart(g); if (isDrum(t) && S.panes && S.panes.seq && typeof paintDgrid === 'function') paintDgrid(); const b = document.querySelector('.gdice'), cv = b && b.querySelector('canvas'); if (b && cv) { b.classList.remove('roll'); void b.offsetWidth; b.classList.add('roll'); let n = 0; const spin = setInterval(() => { genPaintDie(cv, Math.floor(Math.random() * 6)); if (++n > 7) { clearInterval(spin); renderPage(''); } }, 55); } else renderPage(''); } return;   // a new sequence, with a roll
     case 'gx_var': { S.gClip = false; const row = sessFreeRow(t, k); if (row < 0 || !t.clips[k]) return; const copy = JSON.parse(JSON.stringify(t.clips[k])); if (copy.gen) { genRestart(copy.gen); delete copy.gen.cap; } t.clips[row] = copy;   // VARIATION: the same clip in the next empty slot, and you land in it
       t.queue = row; S.scene = row; if (!S.playing) t.play = -1; if (typeof histPush === 'function') histPush(); renderAll(); return; }   // it starts on the next bar (or when you press play), and the page follows it now
     case 'gx_cfg': S.gCfg = !S.gCfg; renderPage(''); return;
@@ -10353,7 +10361,16 @@ function genAct(act, x, y) {
     case 'gx_write': S.gWrite = !S.gWrite; renderPage(''); return;   // WRITE, then a bar number
     case 'gx_phrase': if (g && g.type === 'cart') { g.cart.phrase = x === '1'; if (typeof histPush === 'function') histPush(); } renderPage(''); return;
     case 'gx_lock': if (g) g.lock = x === '1'; renderPage(''); return;
-    case 'gx_print': if (g) { const row = g.cap ? g.cap.row : sessFreeRow(t, k); if (row < 0) { renderPage(''); return; } g.cap = { n: +x, wait: true, at: 0, row }; t.clips[row] = melClip([]); if (!g.on) { g.on = true; genRestart(g); } play(); if (!S.playing) togglePlay(); } renderPage(''); return;   // into the next empty clip: the generator clip stays as it is
+    case 'gx_print': if (g) {
+      if (isDrum(t) && typeof DRUMGEN !== 'undefined' && DRUMGEN[g.type] && typeof drumGenBake === 'function') {
+        const row = sessFreeRow(t, k); if (row < 0) { renderPage(''); return; }
+        t.clips[row] = drumGenBake(g, t.clips[k], +x || 1); g.printed = row;
+        if (typeof histPush === 'function') histPush();
+        if (typeof gbChip === 'function') gbChip(`PRINTED ${+x || 1}B → CLIP ${row + 1}`);
+        renderPage(''); if (S.view === 'sess') renderSession(); return;
+      }
+      const row = g.cap ? g.cap.row : sessFreeRow(t, k); if (row < 0) { renderPage(''); return; } g.cap = { n: +x, wait: true, at: 0, row }; t.clips[row] = melClip([]); if (!g.on) { g.on = true; genRestart(g); } play(); if (!S.playing) togglePlay();
+    } renderPage(''); return;   // into the next empty clip: the generator clip stays as it is
   }
 }
 function genChange(el) {
@@ -12344,55 +12361,46 @@ document.addEventListener('input', e => {
   const now = performance.now(); if (now - (haplabAt || 0) > 60) { haplabAt = now; hapFeel(k); } if (typeof applyTheme === 'function') applyTheme();
 });
 
-/* ============================ drum generators: GROOVE (and GRIDS in the personal build) ============================
+/* DRUMGEN_V2_START */
+/* ============================ drum generators: GROOVE v2 + GRIDS (topographic drum map) ============================
    A drum track's clip can hold a drummer (the GEN page, +).
-   GROOVE (v168.3): a drummer on top of your own beat. Picking a STYLE writes its plain beat into the clip as ordinary steps (edit them
-   in SEQ like any clip); the clip's steps play, and the knobs play around them: FILLS at the end of each phrase, VARIATION (busier
-   hits from the style, bar to bar), GHOSTS (quiet snares), ROLLS (a hat now and then split into a quick roll), OPEN (closed hats
-   on the offbeats opening up), DROPS (the kick and hats pulling out before the phrase turns), FEEL (small pushes and pulls in
-   timing and loudness) and SHUFFLE. PHRASE is how many bars to the fill. Everything comes from the clip's own seed, so a clip plays
-   the same way each time it launches (the dice picks another); every knob lives in g.m, so scenes keep and morph it and automation
-   lanes can draw it.
-   GRIDS (personal build) still plays the whole kit from its map.
+   GROOVE: a drummer layered on top of your clip's own steps (Style writes the A+B backbone; knobs add Fills, Variation, Ghosts,
+   Rolls, Open hats, Drops, Feel, and Shuffle).
+   GRIDS: Mutable Instruments Grids-inspired 5x5 bilinear topographic drum map — drag X/Y across 25 classic drum grooves and dial
+   Kick, Snare, Hats density, Chaos, and Shuffle.
+   Both render live #000 OLED visualizers, ghost cells on SEQ's #dgrid, and support instant deterministic PRINT TO SEQ.
    Pads: 0 kick, 1 snare, 2 clap, 3 closed hat, 4 open hat, 5 tom, 6 rim, 7 perc. */
-const DRUMGEN = {};   // type -> { name, defs, step(t, g, st, bar) -> [[pad, vel], ...], page(t, g, K) }
+const DRUMGEN = {};   // type -> { name, defs, step(t, g, st, bar, w) -> [[pad, vel, d?], ...], page(t, g, K) }
 const GROOVE_STYLES = ['GARAGE', 'HOUSE', 'BREAKS', 'HALFTIME'];
-/* v168.2: each style is written in layers. A: the plain beat's backbone, B: the rest of the plain beat (at the default DENSITY you hear
-   A and B: house is four on the floor, garage a 2-step), C: what a busier version adds, D: the busiest extras. DENSITY adds the layers
-   in that order and never takes the backbone away. One string per pad, a character per 16th ('.' is a rest). GHOSTS brings in quiet
-   snares at the style's ghost spots, in the order listed. VARIATION adds, each bar, a few of the C and D hits that are not playing
-   (and now and then drops a B hat), from the clip's seed: the kick and snare stay put. */
 const GROOVE_MAP = [
-  {   // GARAGE: a 2-step: kick on the one and the skip before beat 4, snare and clap on 2 and 4, open hats on the offbeats
+  {   // GARAGE: 2-step kick on 1 and skip before 4, snare+clap on 2 and 4, open hats on offbeats
     0: 'A.........A.....', 1: '....A.......A...', 2: '....B.......B...', 3: 'B...B...B...B...', 4: '..B...B...B...B.',
     6: '.......C......D.', 7: '.D.......C...D..', kick: '.......C.....D.D', hat: '.C.C.C.C.C.C.C.C', ghost: [11, 15, 6, 9, 2], swing: .55,
   },
-  {   // HOUSE: four on the floor, clap on 2 and 4, open hats on the offbeats
+  {   // HOUSE: four on the floor, clap on 2 and 4, open hats on offbeats
     0: 'A...A...A...A...', 2: '....A.......A...', 4: '..A...A...A...A.', 3: 'B...B...B...B...', 1: '............C...',
     7: '...C.......C.D..', kick: '...............D', hat: '.C.C.C.C.C.C.C.C', ghost: [7, 15, 10], swing: .15,
   },
-  {   // BREAKS: a breakbeat: kick on the one and the and of 3, snare on 2 and 4, eighth hats
+  {   // BREAKS: breakbeat kick on 1 and the and of 3, snare on 2 and 4, eighth hats
     0: 'A.B.......A.....', 1: '....A.......A...', 3: 'A.A.A.A.A.A.A.A.', 4: '..............C.', 6: '..............D.',
     kick: '.......C...C....', snare: '.......C.C.....D', hat: '.D.D.D.D.D.D.D.D', ghost: [6, 9, 14, 3, 11], swing: .25,
   },
-  {   // HALFTIME: kick on the one, snare on beat 3, room in between (dubstep, trap)
+  {   // HALFTIME: kick on 1, snare on beat 3, room in between (dubstep, trap)
     0: 'A.........B.....', 1: '........A.......', 3: 'B.B.B.B.B.B.B.B.', 4: '..............C.', 6: '......D......D..',
     kick: '.......D........', hat: '.C.C.C.C.C.C.C.C', ghost: [3, 13, 11, 15], swing: .2,
   },
 ];
 const GROOVE_TIER = { A: 255, B: 190, C: 120, D: 60 };
-// the extra rows add to a pad's row (kick, snare, hat = pads 0, 1, 3)
 const GROOVE_EXTRA = { kick: 0, snare: 1, hat: 3 };
 function grooveRows(map) {
   const rows = {}; for (const k in map) { const pad = GROOVE_EXTRA[k] ?? (/^\d$/.test(k) ? +k : -1); if (pad < 0) continue; const r = rows[pad] || (rows[pad] = Array(16).fill(0)); [...map[k]].forEach((c, i) => { r[i] = Math.max(r[i], GROOVE_TIER[c] || 0); }); }
   return rows;
 }
 const GROOVE_ROWS = GROOVE_MAP.map(grooveRows);
-const dgRand = (seed, n) => { let x = (Math.imul(seed | 0, 2654435761) ^ Math.imul(n | 0, 40503)) >>> 0; x ^= x >>> 15; x = Math.imul(x, 2246822519) >>> 0; x ^= x >>> 13; return (x >>> 0) / 4294967296; };   // the clip's seed, the bar and the step: the same every time
+const dgRand = (seed, n) => { let x = (Math.imul(seed | 0, 2654435761) ^ Math.imul(n | 0, 40503)) >>> 0; x ^= x >>> 15; x = Math.imul(x, 2246822519) >>> 0; x ^= x >>> 13; return (x >>> 0) / 4294967296; };
 const grooveStyle = m => Math.max(0, Math.min(GROOVE_STYLES.length - 1, Math.round(m.style)));
 const GROOVE_PHRASE = [2, 4, 8];
 const grooveCi = g => { for (const t of tracks) { const k = t.clips.findIndex(c => c && c.gen === g); if (k >= 0) return [t, k]; } return [null, -1]; };
-// write a style's plain beat (layers A and B) into a clip as steps, over the clip's whole length
 function grooveWrite(clip, si) {
   const rows = GROOVE_ROWS[si], L = clipLen(clip);
   clip.hits = clip.hits.map(() => Array(L).fill(false)); clip.hv = {}; clip.hm = {}; clip.hc = {};
@@ -12401,76 +12409,359 @@ function grooveWrite(clip, si) {
       const hat = pad === '3' || pad === '4', v = w >= 255 ? .95 : .8; clip.hv[pad + ':' + i] = +(hat ? v * (i % 4 === 0 ? .9 : .72) : v).toFixed(2); } }
 }
 const grooveEmpty = clip => !clip.hits.some(r => r && r.some(Boolean));
-function grooveEnsure(t, g) {   // a drummer from before v168.3 (or a new one) on an empty clip: write its style's beat so there is something to play around
+function grooveEnsure(t, g) {
   if (g.type !== 'groove' || g.w) return; const k = t.clips.findIndex(c => c && c.gen === g); if (k < 0) return;
   g.m = Object.assign({}, DRUMGEN.groove.defs, g.m); if (grooveEmpty(t.clips[k])) grooveWrite(t.clips[k], grooveStyle(g.m)); g.w = 1;
 }
-// what the drummer does to the clip's own hit of a pad on this step (bar, st: the song's): skip it, or move and shade it
 function grooveMod(g, pad, st, bar) {
   const m = g.m, P = GROOVE_PHRASE[Math.max(0, Math.min(2, Math.round(m.phrase)))] || 4, last = bar % P === P - 1, R = n => dgRand(g.seed, bar * 977 + n);
   const fillOn = last && R(1) < m.fill, fillFrom = m.fill > .6 ? 8 : 12;
-  if (fillOn && st >= fillFrom && (pad === 1 || pad === 2 || pad === 5)) return { skip: true };   // the fill takes the snare and toms
-  if (last && R(2) < m.drop) { const from = m.drop > .6 ? 8 : 12; if (st >= from && (pad === 0 || (m.drop > .8 && (pad === 3 || pad === 4)))) return { skip: true }; }   // DROPS: the kick (and at the top, the hats) pull out before the turn
-  if (pad === 3 && st % 4 === 2 && R(10 + st) < m.open * .6) return { skip: true, open: true };   // OPEN: this offbeat hat opens (drumGenStep plays the open one)
+  if (fillOn && st >= fillFrom && (pad === 1 || pad === 2 || pad === 5)) return { skip: true };
+  if (last && R(2) < m.drop) { const from = m.drop > .6 ? 8 : 12; if (st >= from && (pad === 0 || (m.drop > .8 && (pad === 3 || pad === 4)))) return { skip: true }; }
+  if (pad === 3 && st % 4 === 2 && R(10 + st) < m.open * .6) return { skip: true, open: true };
   const f = m.feel, late = st % 2 ? m.shuffle * .55 : 0;
   return { mt: late + (f ? (R(30 + st * 8 + pad) - .5) * f * .16 : 0), dv: f ? (R(60 + st * 8 + pad) - .5) * f * .3 : 0 };
 }
+
+/* ---- GRIDS: 5x5 topographic drum map (25 classic patterns, 3 lanes [BD, SD, HH], hex 0..f -> 0..255 weight) ---- */
+const GRIDS_HEX = s => [...s].map(c => parseInt(c, 16) * 17);
+const GRIDS_RAW = [
+  // Row 0: Four-on-the-floor (Minimal -> Deep House -> Classic House -> Acid -> Techno)
+  ['f000c000f000c000', '0000e0000000e000', '60a060a060a060a0'],
+  ['f000d000f000d020', '0000f0000000f004', '82d482d482d482d4'],
+  ['f002e000f002e040', '0000f0020000f006', 'a4f4a4f4a4f4a4f6'],
+  ['f020e010f020e060', '0000f0200010f030', 'c6f8c6f8c6f8c6fa'],
+  ['f040f020f040f080', '0020f0000020f040', 'f8faf8faf8faf8fc'],
+  // Row 1: Funk / Electro / 2-Step / UKG / Broken Techno
+  ['f0040080c0040040', '0000f0020020f004', 'a4c4a4c4a4c4a4c6'],
+  ['f0080040c0200060', '0000f0000000f020', 'c2a4c2a4c2a4c2e6'],
+  ['f000004000c00020', '0000f0000000f000', '84d484d484d484d8'],
+  ['f004002000d00240', '0000f0040200f024', 'a4e6a4e6a4e6a4f8'],
+  ['f02000a000c04020', '0000f0200040f010', 'c6e4c6e4c6e4c6f8'],
+  // Row 2: Boom-Bap -> Breaks -> Funky Drummer -> Amen -> Jungle
+  ['f0000020a0400000', '0000f0020000f002', 'a284a284a284a286'],
+  ['f060000000c00000', '0000f0040400f002', 'c4a4c4a4c4a4c4a6'],
+  ['f040008000c00400', '0000f0060600f024', 'd6b6d6b6d6b6d6c8'],
+  ['f0a0000000c04000', '0000f0080800f048', 'e6c6e6c6e6c6e6ea'],
+  ['f080004000d00060', '0000f00a0a00f06a', 'f8d8f8d8f8d8f8fa'],
+  // Row 3: Dub / Halftime / Trap / Footwork / Drum & Bass
+  ['f000000000800000', '00000000f0000000', '80a080a080a080a0'],
+  ['f000004000a00020', '00000000f0040020', 'a4c4a4c4a4c4c8e8'],
+  ['f000006000a00040', '00000000f0000040', 'd8d8f8d8d8f8fafa'],
+  ['f00800c000800c00', '00000040f0000080', 'c4e4c4e4c4e4c4e6'],
+  ['f000000000e00020', '0000f0000000f006', 'e6f6e6f6e6f6e6fa'],
+  // Row 4: Afro/Clave -> Polyrhythm -> Industrial -> Syncopated -> IDM Glitch
+  ['f00600c000600040', '0000a00800c00060', 'a6c4a6c4a6c4a6c6'],
+  ['f008008000c00800', '004000c00400c020', 'c2a6c2a6c2a6c2a8'],
+  ['f040c020f020c060', '0080f0040080f040', 'e4c4e4c4e4c4e4f8'],
+  ['f02008c00400a040', '0040e0200840e020', 'd4b8d4b8d4b8d4fa'],
+  ['f04802a00620c048', '0260d0480480d064', 'f4c8e6a8f4c8e6fa'],
+];
+const GRIDS_NODES = GRIDS_RAW.map(r => r.map(GRIDS_HEX));
+const GRIDS_LABELS = [[.12, .12, 'HOUSE'], [.88, .12, 'TECHNO'], [.5, .5, 'BREAKS'], [.14, .86, 'HALFTIME'], [.88, .86, 'IDM']];
+function gridsRead(x, y, ch, st) {
+  const fx = clamp01(x) * 4, fy = clamp01(y) * 4;
+  const x0 = Math.min(3, Math.floor(fx)), y0 = Math.min(3, Math.floor(fy));
+  const tx = fx - x0, ty = fy - y0;
+  const n00 = GRIDS_NODES[y0 * 5 + x0][ch][st], n10 = GRIDS_NODES[y0 * 5 + x0 + 1][ch][st];
+  const n01 = GRIDS_NODES[(y0 + 1) * 5 + x0][ch][st], n11 = GRIDS_NODES[(y0 + 1) * 5 + x0 + 1][ch][st];
+  return (n00 * (1 - tx) + n10 * tx) * (1 - ty) + (n01 * (1 - tx) + n11 * tx) * ty;
+}
+
+function dgRefreshVisuals(t, g) {
+  if (g.type === 'groove') { const cv = document.getElementById('grvcv'); if (cv) drawGrooveCanvas(cv, g, t); }
+  else if (g.type === 'grids') { const cv = document.getElementById('grdxy'); if (cv) drawGridsCanvas(cv, g, t); }
+  if (S.panes && S.panes.seq && typeof paintDgrid === 'function') paintDgrid();
+}
+
 DRUMGEN.groove = {
   name: 'GROOVE', layer: true, defs: { style: 0, phrase: 1, fill: .45, vary: .15, ghost: .25, roll: .2, open: 0, drop: 0, feel: .2, shuffle: .55 },
-  // the drummer's own hits on this step, around what the clip plays (w(pad): the clip's hit of that pad here, 0 if none)
   step(t, g, st, bar, w) {
     const m = g.m, si = grooveStyle(m), map = GROOVE_MAP[si], rows = GROOVE_ROWS[si], out = [], R = n => dgRand(g.seed, bar * 977 + n);
-    w = w || (pad => (rows[pad] && rows[pad][st] >= GROOVE_TIER.B ? 1 : 0));   // no clip (a test, a preview): the style's own beat
+    w = w || (pad => (rows[pad] && rows[pad][st] >= GROOVE_TIER.B ? 1 : 0));
     const P = GROOVE_PHRASE[Math.max(0, Math.min(2, Math.round(m.phrase)))] || 4, last = bar % P === P - 1;
     const fill = last && R(1) < m.fill, fillFrom = m.fill > .6 ? 8 : 12;
-    if (fill && st >= fillFrom) {   // FILLS: one of three shapes, rising into the next bar
+    if (fill && st >= fillFrom) {
       const k = st - fillFrom, n = 16 - fillFrom, up = .5 + .45 * k / (n - 1), shape = Math.floor(R(3) * 3);
-      if (shape === 0) out.push([1, up]);                                      // a snare roll
-      else if (shape === 1) out.push([k % 3 === 2 ? 1 : 5, up]);               // toms down to the snare
-      else { if (k % 2 === 0) out.push([1, up]); else out.push([5, up * .8]); if (k === n - 1) out.push([2, .9]); }   // snare and tom trading, a clap to land
+      if (shape === 0) out.push([1, up]);
+      else if (shape === 1) out.push([k % 3 === 2 ? 1 : 5, up]);
+      else { if (k % 2 === 0) out.push([1, up]); else out.push([5, up * .8]); if (k === n - 1) out.push([2, .9]); }
       return out;
     }
-    // VARIATION: the style's busier hits (layers C and D) that the clip does not play, a few per bar
     for (const pad in rows) { const v = rows[pad][st]; if (!v || v >= GROOVE_TIER.B || w(+pad)) continue; if (R(100 + st * 8 + +pad) < m.vary * (v >= 120 ? .6 : .3)) out.push([+pad, v >= 120 ? .62 : .5]); }
-    // GHOSTS: quiet snares at the style's ghost spots, in their order
     const gn = Math.round(m.ghost * map.ghost.length), gi = map.ghost.indexOf(st);
     if (gi >= 0 && gi < gn && !w(1) && !out.some(h => h[0] === 1)) out.push([1, .2 + .08 * R(200 + st)]);
-    // ROLLS: a hat the clip plays splits into a quick roll (32nds, or a triplet at the top of the knob), more likely late in the bar
     if (w(3) && R(300 + st) < m.roll * (st >= 12 ? .7 : .25)) { const tri = m.roll > .7 && R(301 + st) < .5; (tri ? [1 / 3, 2 / 3] : [.5]).forEach(d => out.push([3, .45, d])); }
-    // OPEN: the offbeat hat grooveMod took away, open
     if (w(3) && grooveMod(g, 3, st, bar).open) out.push([4, .72]);
     return out;
   },
   page(t, g, K) {
-    grooveEnsure(t, g); const m = g.m, si = grooveStyle(m), ph = Math.round(m.phrase), chip = (a, l, on) => `<button class="btn sm ${on ? 'on' : ''}" data-act="${a}" style="flex:1 1 0">${l}</button>`;
-    return `<div class="chips" style="margin:5px 0 0;flex-wrap:nowrap">${GROOVE_STYLES.map((n, i) => chip('gx_style:' + i, n, i === si)).join('')}</div>
-    <div class="rowline" style="margin:4px 0 0;gap:4px"><span class="hint" style="margin:0 4px 0 0;white-space:nowrap">FILL EVERY</span>${GROOVE_PHRASE.map((n, i) => chip('gx_fevery:' + i, n + ' BARS', i === ph)).join('')}</div>
-    <div class="knobs" style="padding-top:2px;grid-template-columns:repeat(4,1fr)">${K('Fill', 'fill', 'Gate')}${K('Variation', 'vary', 'Scatter')}${K('Ghosts', 'ghost', 'Jitter')}${K('Rolls', 'roll', 'Stairs')}</div>
-    <div class="knobs" style="padding-top:2px;grid-template-columns:repeat(4,1fr)">${K('Open', 'open', 'Amt')}${K('Drops', 'drop', 'Deja')}${K('Feel', 'feel', 'Spread')}${K('Shuffle', 'shuffle', 'Lean')}</div>`;
+    grooveEnsure(t, g); const m = g.m, si = grooveStyle(m), ph = Math.round(m.phrase);
+    requestAnimationFrame(() => { const cv = document.getElementById('grvcv'); if (cv) drawGrooveCanvas(cv, g, t); });
+    return `<div class="grv-rails"><div class="seg-rail grv-sty">${GROOVE_STYLES.map((n, i) => `<button class="seg-b ${i === si ? 'on' : ''}" data-act="gx_style:${i}">${n}</button>`).join('')}</div><div class="seg-rail grv-phr">${GROOVE_PHRASE.map((n, i) => `<button class="seg-b ${i === ph ? 'on' : ''}" data-act="gx_fevery:${i}">${n}B</button>`).join('')}</div></div>
+    <div class="grvbox"><canvas id="grvcv" class="grvcv" aria-label="GROOVE live phrase and hit monitor"></canvas></div>
+    <div class="knobs" style="padding-top:3px;grid-template-columns:repeat(4,1fr)">${K('Fill', 'fill', 'T:grFill')}${K('Variation', 'vary', 'T:grVary')}${K('Ghosts', 'ghost', 'T:grGhost')}${K('Rolls', 'roll', 'T:grRoll')}</div>
+    <div class="knobs" style="padding-top:2px;grid-template-columns:repeat(4,1fr)">${K('Open', 'open', 'T:grOpen')}${K('Drops', 'drop', 'T:grDrop')}${K('Feel', 'feel', 'T:grFeel')}${K('Shuffle', 'shuffle', 'T:grShuf')}</div>`;
   },
 };
-// one 16th of a drum generator: its hits, shuffled ones a little late
+
+DRUMGEN.grids = {
+  name: 'GRIDS', layer: false, defs: { x: .25, y: .35, bd: .55, sd: .5, hh: .65, chaos: .12, shuffle: .15 },
+  step(t, g, st, bar) {
+    const m = g.m, out = [], R = n => dgRand(g.seed, bar * 977 + n), ch = m.chaos || 0;
+    const dens = [m.bd ?? .55, m.sd ?? .5, m.hh ?? .65];
+    const pads = [0, 1, 3];
+    for (let lane = 0; lane < 3; lane++) {
+      const d = dens[lane]; if (d <= .01) continue;
+      const base = gridsRead(m.x ?? .25, m.y ?? .35, lane, st);
+      const jitter = ch ? (R(50 + st * 4 + lane) - .5) * ch * 110 : 0;
+      const lvl = Math.max(0, Math.min(255, base + jitter));
+      const thresh = (1 - d) * 245;
+      if (lvl > thresh) {
+        const vel = +(Math.max(.28, Math.min(1, .36 + (lvl - thresh) / Math.max(40, 255 - thresh) * .64))).toFixed(2);
+        const pad = lane === 2 && st % 4 === 2 && lvl > 215 && d > .6 ? 4 : pads[lane];
+        out.push([pad, vel]);
+      }
+    }
+    return out;
+  },
+  page(t, g, K) {
+    requestAnimationFrame(() => { const cv = document.getElementById('grdxy'); if (cv) drawGridsCanvas(cv, g, t); });
+    return `<div class="grdbox"><canvas id="grdxy" class="grdxy" aria-label="GRIDS 2D topographic drum map — drag X and Y"></canvas></div>
+    <div class="knobs" style="padding-top:4px;grid-template-columns:repeat(3,1fr)">${K('Kick', 'bd', 'T:gdKick')}${K('Snare', 'sd', 'T:gdSnare')}${K('Hats', 'hh', 'T:gdHats')}</div>
+    <div class="knobs" style="padding-top:2px;grid-template-columns:repeat(3,1fr)">${K('Chaos', 'chaos', 'T:paJit')}${K('Shuffle', 'shuffle', 'T:grShuf')}<div class="knob gdicew"><span class="kl">ROLL</span><button class="gdice" data-act="gx_dice" aria-label="Jump to random map groove"><canvas class="gdice-cv" width="48" height="48" data-die="${(g.seed || 1) % 6}"></canvas></button><div class="kbar" style="opacity:.28"><u style="width:100%"></u></div></div></div>`;
+  },
+};
+
+/* ---- Live OLED visualizers for GROOVE and GRIDS ---- */
+function drawGrooveCanvas(cv, g, t) {
+  const r = cv.getBoundingClientRect(); if (!r.width || !r.height) return;
+  const dpr = Math.min(2, window.devicePixelRatio || 1), W = Math.round(r.width * dpr), H = Math.round(r.height * dpr);
+  if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+  const ctx = cv.getContext('2d'); ctx.save(); ctx.scale(dpr, dpr);
+  const w = r.width, h = r.height, col = (t && t.color) || '#f0913d';
+  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, w, h);
+  const m = Object.assign({}, DRUMGEN.groove.defs, g.m);
+  const P = GROOVE_PHRASE[Math.max(0, Math.min(2, Math.round(m.phrase)))] || 4;
+  const bar = S.bar || 0, barInP = bar % P, last = barInP === P - 1, R = n => dgRand(g.seed || 1, bar * 977 + n);
+  const fillOn = last && R(1) < m.fill, dropOn = last && R(2) < m.drop;
+  const live = S.playing && g.on && typeof genPlaying === 'function' && genPlaying(t) === g;
+  const curSt = live ? (S.step % 16) : -1;
+
+  // Top telemetry header: phrase bar pips + FILL / DROP badges
+  const topH = 17;
+  ctx.font = '700 8.5px monospace'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = 'rgba(255,255,255,.45)'; ctx.fillText(`BAR ${barInP + 1}/${P}`, 7, topH / 2 + 1);
+  const pipX0 = 56, pipW = Math.min(14, (w - 150) / P - 3);
+  for (let i = 0; i < P; i++) {
+    ctx.fillStyle = i === barInP ? (last && (fillOn || dropOn) ? '#ffaa33' : col) : 'rgba(255,255,255,.15)';
+    ctx.fillRect(pipX0 + i * (pipW + 3), 6, pipW, 5);
+  }
+  // Status badges on right
+  let bx = w - 6;
+  const drawBadge = (txt, active, clr) => {
+    const bw = txt.length * 5.6 + 8; bx -= bw;
+    ctx.fillStyle = active ? clr : 'rgba(255,255,255,.07)';
+    ctx.fillRect(bx, 3.5, bw, 11);
+    ctx.fillStyle = active ? '#000' : 'rgba(255,255,255,.28)';
+    ctx.fillText(txt, bx + 4, 9.5);
+    bx -= 4;
+  };
+  drawBadge('DROP', dropOn, '#ff5555');
+  drawBadge('FILL', fillOn, '#ffaa33');
+  ctx.strokeStyle = 'rgba(255,255,255,.1)'; ctx.beginPath(); ctx.moveTo(0, topH); ctx.lineTo(w, topH); ctx.stroke();
+
+  // 4-lane 16-step matrix: BD (0), SD (1/2/5), HH (3/4), EX (6/7)
+  const clip = t && t.clips && t.clips.find(c => c && c.gen === g);
+  const prev = drumGenPreview(g, clip, bar);
+  const lblW = 20, gx = lblW + 2, gw = w - gx - 6, gy = topH + 4, gh = h - gy - 4;
+  const lanes = [['BD', [0]], ['SD', [1, 2, 5]], ['HH', [3, 4]], ['EX', [6, 7]]];
+  const rowH = gh / 4, cw = gw / 16;
+  lanes.forEach(([nm, pads], ri) => {
+    const ry = gy + ri * rowH;
+    ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.font = '700 7.5px monospace'; ctx.fillText(nm, 5, ry + rowH / 2 + .5);
+    for (let st = 0; st < 16; st++) {
+      const cx = gx + st * cw, ch = Math.max(3, rowH - 3);
+      const hasClip = clip && pads.some(p => clip.hits[p] && clip.hits[p][st]);
+      let gv = 0, skipped = false;
+      for (const p of pads) { const v = prev.get(p + ':' + st); if (v === -1) skipped = true; else if (v > gv) gv = v; }
+      ctx.fillStyle = st % 4 === 0 ? 'rgba(255,255,255,.07)' : 'rgba(255,255,255,.03)';
+      ctx.fillRect(cx + 1, ry + 1, cw - 2, ch);
+      if (hasClip && !skipped) {
+        ctx.fillStyle = col; ctx.globalAlpha = .9; ctx.fillRect(cx + 1, ry + 1, cw - 2, ch); ctx.globalAlpha = 1;
+      } else if (hasClip && skipped) {
+        ctx.strokeStyle = 'rgba(255,85,85,.6)'; ctx.lineWidth = 1; ctx.strokeRect(cx + 1.5, ry + 1.5, cw - 3, ch - 1);
+      }
+      if (gv > 0) {
+        ctx.fillStyle = fillOn && st >= (m.fill > .6 ? 8 : 12) ? '#ffaa33' : '#fff';
+        ctx.globalAlpha = .35 + gv * .65;
+        ctx.fillRect(cx + 2, ry + 2, Math.max(2, cw - 4), Math.max(2, ch - 2));
+        ctx.globalAlpha = 1;
+      }
+    }
+  });
+  if (curSt >= 0) {
+    ctx.fillStyle = 'rgba(255,255,255,.16)';
+    ctx.fillRect(gx + curSt * cw, gy, cw, gh);
+    ctx.fillStyle = '#fff'; ctx.fillRect(gx + curSt * cw, gy - 2, cw, 2);
+  }
+  ctx.restore();
+}
+
+function drawGridsCanvas(cv, g, t) {
+  const r = cv.getBoundingClientRect(); if (!r.width || !r.height) return;
+  const dpr = Math.min(2, window.devicePixelRatio || 1), W = Math.round(r.width * dpr), H = Math.round(r.height * dpr);
+  if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+  const ctx = cv.getContext('2d'); ctx.save(); ctx.scale(dpr, dpr);
+  const w = r.width, h = r.height, col = (t && t.color) || '#f0913d';
+  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, w, h);
+  const m = Object.assign({}, DRUMGEN.grids.defs, g.m), mx = clamp01(m.x ?? .25), my = clamp01(m.y ?? .35);
+  const stripH = 26, mapH = Math.max(32, h - stripH);
+
+  // Subtle 5x5 topographic grid + node dots
+  ctx.strokeStyle = 'rgba(255,255,255,.08)'; ctx.lineWidth = 1;
+  for (let i = 1; i < 4; i++) {
+    const gx = (i / 4) * w, gy = (i / 4) * mapH;
+    ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, mapH); ctx.moveTo(0, gy); ctx.lineTo(w, gy); ctx.stroke();
+  }
+  for (let gy = 0; gy < 5; gy++) for (let gx = 0; gx < 5; gx++) {
+    const px = 8 + (gx / 4) * (w - 16), py = 8 + (gy / 4) * (mapH - 16);
+    const dist = Math.hypot(gx / 4 - mx, gy / 4 - my), near = Math.max(0, 1 - dist * 1.6);
+    ctx.fillStyle = near > .2 ? col : 'rgba(255,255,255,.22)';
+    ctx.globalAlpha = .25 + near * .75;
+    ctx.beginPath(); ctx.arc(px, py, 1.4 + near * 2.2, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+
+  // Genre landmark labels
+  ctx.font = '700 7.5px monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  GRIDS_LABELS.forEach(([lx, ly, txt]) => {
+    ctx.fillStyle = 'rgba(255,255,255,.28)';
+    ctx.fillText(txt, lx * w, ly * mapH);
+  });
+
+  // Glowing X/Y crosshair reticle
+  const rx = 8 + mx * (w - 16), ry = 8 + my * (mapH - 16);
+  ctx.strokeStyle = 'rgba(255,255,255,.2)'; ctx.beginPath(); ctx.moveTo(rx, 0); ctx.lineTo(rx, mapH); ctx.moveTo(0, ry); ctx.lineTo(w, ry); ctx.stroke();
+  ctx.strokeStyle = col; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(rx, ry, 9, 0, Math.PI * 2); ctx.stroke();
+  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(rx, ry, 3, 0, Math.PI * 2); ctx.fill();
+  ctx.textAlign = 'right'; ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.font = '700 8px monospace';
+  ctx.fillText(`X:${Math.round(mx * 100)} Y:${Math.round(my * 100)}`, w - 6, 9);
+
+  // Bottom 3-row live BD/SD/HH 16-step strip
+  ctx.strokeStyle = 'rgba(255,255,255,.14)'; ctx.beginPath(); ctx.moveTo(0, mapH); ctx.lineTo(w, mapH); ctx.stroke();
+  const bar = S.bar || 0, prev = drumGenPreview(g, null, bar);
+  const live = S.playing && g.on && typeof genPlaying === 'function' && genPlaying(t) === g;
+  const curSt = live ? (S.step % 16) : -1;
+  const lblW = 20, sx = lblW + 2, sw = w - sx - 6, cw = sw / 16, rowH = (stripH - 4) / 3;
+  ctx.textAlign = 'left';
+  [['BD', [0]], ['SD', [1]], ['HH', [3, 4]]].forEach(([nm, pads], ri) => {
+    const y0 = mapH + 2 + ri * rowH;
+    ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.font = '700 7px monospace'; ctx.fillText(nm, 5, y0 + rowH / 2 + .5);
+    for (let st = 0; st < 16; st++) {
+      let gv = 0; for (const p of pads) { const v = prev.get(p + ':' + st); if (v > gv) gv = v; }
+      ctx.fillStyle = gv > 0 ? (ri === 0 ? col : ri === 1 ? '#fff' : '#8fd3ff') : (st % 4 === 0 ? 'rgba(255,255,255,.09)' : 'rgba(255,255,255,.04)');
+      ctx.globalAlpha = gv > 0 ? (.35 + gv * .65) : 1;
+      ctx.fillRect(sx + st * cw + 1, y0 + 1, Math.max(2, cw - 2), Math.max(2, rowH - 2));
+    }
+  });
+  ctx.globalAlpha = 1;
+  if (curSt >= 0) { ctx.fillStyle = 'rgba(255,255,255,.22)'; ctx.fillRect(sx + curSt * cw, mapH + 1, cw, stripH - 2); }
+  ctx.restore();
+}
+
+function drumGenPaint(t, g) {
+  if (g.type === 'groove') { const cv = document.getElementById('grvcv'); if (cv) drawGrooveCanvas(cv, g, t); }
+  else if (g.type === 'grids') { const cv = document.getElementById('grdxy'); if (cv) drawGridsCanvas(cv, g, t); }
+}
+
+/* ---- Preview map for SEQ #dgrid ghost cells & OLED strips ---- */
+function drumGenPreview(g, clip, bar) {
+  const out = new Map();
+  if (!g || !DRUMGEN[g.type]) return out;
+  const D = DRUMGEN[g.type], m = Object.assign({}, D.defs, g.m), g0 = Object.assign({}, g, { m, seed: g.seed || 1 });
+  const b = bar || 0;
+  for (let st = 0; st < 16; st++) {
+    const w = D.layer && clip ? (pad => (clip.hits[pad] && clip.hits[pad][st % clipLen(clip)] ? 1 : 0)) : undefined;
+    if (D.layer && clip) {
+      for (let p = 0; p < 8; p++) {
+        if (clip.hits[p] && clip.hits[p][st % clipLen(clip)]) {
+          const md = grooveMod(g0, p, st, b);
+          if (md && md.skip) out.set(p + ':' + st, -1);
+        }
+      }
+    }
+    const hits = D.step(null, g0, st, b, w);
+    hits.forEach(([pad, vel]) => {
+      const k = pad + ':' + st, cur = out.get(k);
+      if (cur === undefined || cur < 0 || vel > cur) out.set(k, vel);
+    });
+  }
+  return out;
+}
+
+/* ---- Deterministic PRINT TO SEQ: bakes N bars of GROOVE or GRIDS into a regular drumClip ---- */
+function drumGenBake(g, srcClip, bars) {
+  const D = DRUMGEN[g.type], nBars = Math.max(1, Math.min(4, bars || 1)), L = nBars * 16;
+  const clip = { hits: Array.from({ length: PADS.length }, () => Array(L).fill(false)), hv: {}, hm: {}, hr: {}, hc: {}, notes: [], auto: {} };
+  if (!D) return clip;
+  const m = Object.assign({}, D.defs, g.m), g0 = Object.assign({}, g, { m, seed: g.seed || 1 });
+  const srcL = srcClip ? clipLen(srcClip) : 16;
+  for (let bar = 0; bar < nBars; bar++) {
+    for (let st = 0; st < 16; st++) {
+      const absS = bar * 16 + st, ci = absS % srcL;
+      const late = st % 2 && m.shuffle !== undefined ? m.shuffle * .55 : 0;
+      if (D.layer && srcClip) {
+        for (let p = 0; p < PADS.length; p++) {
+          if (!srcClip.hits[p] || !srcClip.hits[p][ci]) continue;
+          const md = grooveMod(g0, p, st, bar);
+          if (md && md.skip) continue;
+          clip.hits[p][absS] = true;
+          const baseV = srcClip.hv && srcClip.hv[p + ':' + ci] !== undefined ? srcClip.hv[p + ':' + ci] : .85;
+          clip.hv[p + ':' + absS] = +Math.max(.1, Math.min(1, baseV + (md ? md.dv || 0 : 0))).toFixed(2);
+          const mt = (srcClip.hm && srcClip.hm[p + ':' + ci] || 0) + (md ? md.mt || 0 : 0);
+          if (Math.abs(mt) > .02) clip.hm[p + ':' + absS] = +Math.max(-.5, Math.min(.5, mt)).toFixed(2);
+        }
+      }
+      const w = D.layer && srcClip ? (pad => (srcClip.hits[pad] && srcClip.hits[pad][ci] ? 1 : 0)) : undefined;
+      const hits = D.step(null, g0, st, bar, w);
+      let rollCount = 0;
+      hits.forEach(([pad, vel, d]) => {
+        if (pad < 0 || pad >= PADS.length) return;
+        if (d > 0) { rollCount++; clip.hits[pad][absS] = true; clip.hr[pad + ':' + absS] = Math.min(4, rollCount + 1); return; }
+        clip.hits[pad][absS] = true;
+        clip.hv[pad + ':' + absS] = +Math.max(.1, Math.min(1, vel)).toFixed(2);
+        if (late > .02) clip.hm[pad + ':' + absS] = +Math.min(.5, late).toFixed(2);
+      });
+    }
+  }
+  return clip;
+}
+
 function drumGenStep(t, i, g) {
   const D = DRUMGEN[g.type]; if (!D) return;
   g.m = Object.assign({}, D.defs, g.m); if (!g.seed) g.seed = genSeed(); if (D.layer) grooveEnsure(t, g);
   const st = S.step % 16, bar = S.bar || 0, clip = D.layer && t.clips[t.play];
   const ci = clip ? ((((S.bar || 0) * 16 + S.step - (t.start || 0)) % clipLen(clip)) + clipLen(clip)) % clipLen(clip) : 0;
   const hits = D.step(t, g, st, bar, clip ? pad => (clip.hits[pad] && clip.hits[pad][ci] ? 1 : 0) : undefined), late = st % 2 && g.m.shuffle !== undefined ? g.m.shuffle * .55 : 0;
-  // shuffled 16ths land late on the audio clock, like a nudged step (GB.mt, in 16ths; a timer used to play them at the wrong moment); a roll's extra hits later still
   hits.forEach(([pad, v, d]) => { GB.mt = late + (d || 0); try { gbPad(t, pad, v); } finally { GB.mt = 0; } });
   (g._hits || (g._hits = []))[st] = hits.map(h => h[0]);
 }
-// the clip's own hits under a GROOVE drummer: glue's gbFire asks here (skip, nudge, shade)
 function grooveFireMod(t, pad) { const g = typeof genPlaying === 'function' && genPlaying(t); if (!g || !DRUMGEN[g.type] || !DRUMGEN[g.type].layer) return null; g.m = Object.assign({}, DRUMGEN[g.type].defs, g.m); if (!g.seed) g.seed = genSeed(); return grooveMod(g, pad, S.step % 16, S.bar || 0); }
-// the GEN page on a drum track: the drummers
+
 function drumPageGen(t) {
   const g = genOf(t), k = curClipIdx(t), types = Object.keys(DRUMGEN), chip = (act, label, on, w) => `<button class="btn sm ${on ? 'on' : ''}" data-act="${act}" style="flex:${w || '1 1 22%'}">${label}</button>`;
-  if (!g || !DRUMGEN[g.type]) return `<div class="lbl" style="margin-top:0">Drummer: clip ${k + 1}</div><div class="hint" style="margin:2px 0 8px">TURN CLIP ${k + 1} INTO A DRUMMER: IT PLAYS THE KIT ITSELF, STEERED BY A FEW KNOBS THAT SCENES KEEP AND AUTOMATION CAN DRAW.</div><div class="chips">${types.map(ty => `<button class="btn" style="flex:1" data-act="gx_add:${ty}">${DRUMGEN[ty].name}</button>`).join('')}<button class="btn" style="flex:1" data-act="gx_add:voice">BEATBOX</button></div>${DRUMGEN.grids ? '<div class="hint" style="margin:8px 0 0">GROOVE: STYLES (GARAGE, HOUSE, BREAKS, HALFTIME) WITH GHOSTS, SHUFFLE AND FILLS. GRIDS: MUTABLE INSTRUMENTS\' MAP OF PATTERNS, X AND Y MOVE THROUGH IT (THIS BUILD ONLY).</div>' : ''}`;
+  if (!g || !DRUMGEN[g.type]) return `<div class="lbl" style="margin-top:0">Drummer: clip ${k + 1}</div><div class="hint" style="margin:2px 0 8px">TURN CLIP ${k + 1} INTO A DRUMMER: GROOVE LAYERS FILLS &amp; GHOSTS ON YOUR BEAT; GRIDS MORPHS A 2D MAP OF 25 DRUM PATTERNS.</div><div class="chips">${types.map(ty => `<button class="btn" style="flex:1" data-act="gx_add:${ty}">${DRUMGEN[ty].name}</button>`).join('')}<button class="btn" style="flex:1" data-act="gx_add:voice">BEATBOX</button></div>`;
   g.m = Object.assign({}, DRUMGEN[g.type].defs, g.m);
-  const head = `<div class="chips" style="flex-wrap:nowrap">${chip('gx_on:' + (g.on ? 0 : 1), g.on ? 'ON' : 'OFF', g.on, '0 0 40px')}${types.map(ty => chip('gx_type:' + ty, DRUMGEN[ty].name, g.type === ty)).join('')}<button class="btn sm" data-act="gx_dice" style="flex:0 0 52px" aria-label="Another variation">DICE</button>${chip('gx_del', 'REMOVE', false, '0 0 56px')}</div>`;
-  const K = (n, key, gl) => knob(n, () => g.m[key], v => { g.m[key] = v; }, { glyph: gl, def: DRUMGEN[g.type].defs[key], key: 'Gen ' + n.toLowerCase(), size: 40 });
-  const sel = (id, label, opts, cur) => `<label class="hint" style="margin:0">${label}<select class="vsel" data-dg="${id}">${opts.map((o, j) => `<option value="${j}" ${j === cur ? 'selected' : ''}>${o}</option>`).join('')}</select></label>`;
-  return head + DRUMGEN[g.type].page(t, g, K, sel);
+  const modeNm = g.type === 'grids' ? 'Grids' : 'Groove';
+  const pb = S.gBars || 2, dockOpen = !!S.dockOpen, cfgOpen = !dockOpen || !!S.gCfg, hasFree = sessFreeRow(t, k) >= 0;
+  const head = `<div class="ghead"><button class="gtitle ${g.on ? '' : 'off'}" data-act="gx_clip" aria-label="Change drummer mode"><b>${modeNm}</b><i>${S.gClip ? '▴' : '▾'}</i></button><div class="ghead-r">${g.type === 'groove' ? `<button class="btn sm" data-act="gx_dice" aria-label="Roll new variation">DICE</button>` : ''}${chip('gx_on:' + (g.on ? 0 : 1), g.on ? 'ON' : 'OFF', g.on, '0 0 42px')}${dockOpen ? chip('gx_cfg', cfgOpen ? 'PRINT ▴' : 'PRINT ▾', !!S.gCfg, '0 0 auto') : ''}</div></div>${S.gClip ? `<div class="gmdraw gclipdraw">
+    <div class="chips" style="margin-bottom:6px">${types.map(ty => chip('gx_type:' + ty, DRUMGEN[ty].name, g.type === ty)).join('')}${chip('gx_type:voice', 'BEATBOX', false)}</div>
+    <button class="opt" data-act="gx_del"><div class="opt-top"><b>BACK TO A DRUM CLIP</b></div><span>Removes the drummer from clip ${k + 1}. Your clip steps stay.</span></button></div>` : ''}${g.printed !== undefined && g.printed !== null ? `<div class="hint" style="margin:2px 0 0">LAST PRINT IS IN CLIP ${g.printed + 1}</div>` : ''}`;
+  const K = (n, key, gl) => knob(n, () => g.m[key], v => { g.m[key] = v; dgRefreshVisuals(t, g); }, { glyph: gl, def: DRUMGEN[g.type].defs[key], key: 'Gen ' + n.toLowerCase(), size: 48 });
+  const step = (id, label, opts, cur) => `<div class="gstep" data-gs="${id}"><span>${label}</span><div class="gsc" style="--n:${opts.length}">${opts.map((o, q) => `<b class="${q === cur ? 'on' : ''}" data-q="${q}">${o}</b>`).join('')}</div></div>`;
+  const foot = cfgOpen ? `<div class="gmdraw grv-foot" style="margin-top:5px"><div class="gsteps">${step('bars', 'PRINT BARS', ['1', '2', '4'], Math.max(0, [1, 2, 4].indexOf(pb)))}</div><div class="rowline" style="margin-top:5px"><button class="btn sm grow" data-act="gx_print:${pb}" ${hasFree ? '' : 'disabled'}>PRINT ${pb} BAR${pb > 1 ? 'S' : ''} TO SEQ</button></div></div>` : '';
+  return head + DRUMGEN[g.type].page(t, g, K) + foot;
 }
 HAS.drummers = true;
 document.addEventListener('change', e => {
@@ -12478,19 +12769,38 @@ document.addEventListener('change', e => {
   g.m[el.dataset.dg] = +el.value;
   if (typeof histPush === 'function') histPush(); renderPage('');
 });
-// automation, capture and mapping reach the drummer's knobs like the other sequencers'
+/* GRIDS 2D X/Y topographic map drag handler */
+addEventListener('pointerdown', e => {
+  const cv = e.target && e.target.id === 'grdxy' ? e.target : null; if (!cv) return;
+  e.preventDefault(); e.stopPropagation();
+  const t = tr(), g = genOf(t); if (!g || g.type !== 'grids') return;
+  g.m = Object.assign({}, DRUMGEN.grids.defs, g.m);
+  const id = e.pointerId;
+  const setXY = ev => {
+    const rb = cv.getBoundingClientRect(), stripH = 26, mapH = Math.max(24, rb.height - stripH);
+    g.m.x = +clamp01((ev.clientX - rb.left - 8) / Math.max(1, rb.width - 16)).toFixed(3);
+    g.m.y = +clamp01((ev.clientY - rb.top - 8) / Math.max(1, mapH - 16)).toFixed(3);
+    drawGridsCanvas(cv, g, t);
+    if (S.panes && S.panes.seq && typeof paintDgrid === 'function') paintDgrid();
+  };
+  setXY(e);
+  if (typeof hapFeel === 'function') hapFeel('pick');
+  const mv = ev => { if (ev.pointerId === id) setXY(ev); };
+  const up = ev => { if (ev.pointerId !== id) return; removeEventListener('pointermove', mv); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); if (typeof histPush === 'function') histPush(); };
+  addEventListener('pointermove', mv); addEventListener('pointerup', up); addEventListener('pointercancel', up);
+}, true);
 function drummerParams(t, l) {
   const g = genPlaying(t) || genOf(t); if (!g || !DRUMGEN[g.type]) return;
   const names = { dens: 'Density', ghost: 'Ghosts', shuffle: 'Shuffle', fill: 'Fill', vary: 'Variation', roll: 'Rolls', open: 'Open', drop: 'Drops', feel: 'Feel', x: 'Map X', y: 'Map Y', bd: 'Kick', sd: 'Snare', hh: 'Hats', chaos: 'Chaos' };
   Object.keys(DRUMGEN[g.type].defs).filter(k => names[k]).forEach(key => l.push({ k: 'Gen ' + names[key].toLowerCase(), def: DRUMGEN[g.type].defs[key], get: () => (g.m[key] ?? DRUMGEN[g.type].defs[key]), set: v => { g.m[key] = v; } }));
 }
-// GROOVE's chips: a STYLE writes its plain beat into the clip (undo brings yours back) and starts from its own swing; FILL EVERY 2, 4, 8 bars
 function grooveAct(act, x) {
   const t = tr(), g = genOf(t); if (!g || g.type !== 'groove') return; g.m = Object.assign({}, DRUMGEN.groove.defs, g.m);
   if (act === 'gx_fevery') g.m.phrase = +x;
   else { g.m.style = +x; g.m.shuffle = GROOVE_MAP[grooveStyle(g.m)].swing; const c = t.clips.find(c => c && c.gen === g); if (c) grooveWrite(c, +x); g.w = 1; if (S.panes.seq) renderSeqOnly() || renderDock(); }
   if (typeof histPush === 'function') histPush(); renderPage('');
 }
+/* DRUMGEN_V2_END */
 
 /* ============================ cats: three little pixel cats that dance on the beat (SET > CATS, all off to start) ============================
    Two orange cats and a snowshoe. Header buddy: a cat in the header where the CPU number sits (it pants when the CPU runs hot).
@@ -15514,6 +15824,142 @@ fitLayout(); drawAllKnobs();
         }
         g.beginPath(); g.moveTo(23, 78 - Math.max(10, 54 - 42 * f)); g.lineTo(77, 24); stroke(1.6, .85, C2);
         break;
+      }
+      case 'grFill': {   // rising crescendo staircase at the end of the bar (beat 4, or beats 3-4 past 60%)
+        g.beginPath(); g.moveTo(10, 78); g.lineTo(90, 78); stroke(1.1, .28);
+        for (let b = 0; b < 4; b++) { const x = 14 + b * 20; g.fillStyle = C; g.globalAlpha = .2; g.fillRect(x, 62, 6, 16); }
+        const n = f > .6 ? 7 : 4, x0 = f > .6 ? 44 : 62, stepW = (88 - x0) / n;
+        for (let i = 0; i < n; i++) {
+          const u = (i + 1) / n, h = Math.max(4, (12 + u * 44) * Math.max(.12, f));
+          g.fillStyle = i === n - 1 ? C2 : C; g.globalAlpha = .25 + f * (.45 + u * .3);
+          g.fillRect(x0 + i * stepW, 78 - h, Math.max(2.5, stepW - 2), h);
+        }
+        g.globalAlpha = 1;
+        if (f > .05) { g.beginPath(); g.moveTo(x0, 74 - 10 * f); g.lineTo(88, 76 - 54 * f); stroke(1.5, .85, C2); }
+        break;
+      }
+      case 'grVary': {   // solid backbone hits + sparkling extra hits popping into the gaps
+        g.beginPath(); g.moveTo(10, 78); g.lineTo(90, 78); stroke(1.1, .25);
+        [14, 38, 62, 82].forEach(x => { g.fillStyle = C; g.globalAlpha = .35; g.fillRect(x - 3, 40, 6, 38); });
+        const extras = [[26, 48], [50, 34], [72, 44], [20, 58], [44, 52], [68, 30], [86, 54]];
+        const cnt = Math.round(f * extras.length);
+        extras.forEach(([x, y], i) => {
+          if (i < cnt) { g.beginPath(); g.moveTo(x, 78); g.lineTo(x, y); stroke(1.8, .9, C2); dot(x, y, 3.2, 1, C2); }
+          else dot(x, 70, 1.6, .2, C);
+        });
+        g.globalAlpha = 1; break;
+      }
+      case 'grGhost': {   // tall main snare pillars + tiny quiet ghost snare ticks in the gaps
+        g.beginPath(); g.moveTo(10, 78); g.lineTo(90, 78); stroke(1.1, .25);
+        [30, 70].forEach(x => { g.fillStyle = C; g.globalAlpha = .85; g.fillRect(x - 4, 22, 8, 56); g.fillStyle = C2; g.globalAlpha = 1; g.fillRect(x - 4, 22, 8, 2.5); });
+        const spots = [16, 44, 56, 84, 22];
+        const gn = Math.round(f * spots.length);
+        spots.forEach((x, i) => {
+          const on = i < gn, h = on ? 14 + (i % 2) * 5 : 4;
+          g.fillStyle = on ? C2 : C; g.globalAlpha = on ? .78 : .18;
+          g.fillRect(x - 2.5, 78 - h, 5, h);
+        });
+        g.globalAlpha = 1; break;
+      }
+      case 'grRoll': {   // single hat hit splitting into 2x 32nd ticks or 3x triplet cluster
+        g.beginPath(); g.moveTo(10, 78); g.lineTo(90, 78); stroke(1.1, .25);
+        g.fillStyle = C; g.globalAlpha = .5; g.fillRect(18, 34, 6, 44);
+        const tri = f > .7, n = f < .06 ? 1 : (tri ? 3 : 2);
+        const xs = n === 1 ? [54] : n === 2 ? [50, 68] : [46, 62, 78];
+        xs.forEach((x, i) => {
+          const h = 44 - i * (10 - f * 4);
+          g.fillStyle = i === 0 ? C : C2; g.globalAlpha = i === 0 ? .9 : (.35 + f * .65);
+          g.fillRect(x - 2.5, 78 - h, 5, h);
+        });
+        if (n > 1) { g.beginPath(); g.moveTo(xs[0], 26); g.quadraticCurveTo((xs[0] + xs[n - 1]) / 2, 16, xs[n - 1], 26); stroke(1.5, .85, C2); }
+        g.globalAlpha = 1; break;
+      }
+      case 'grOpen': {   // closed hat ticks + expanding open-hat ring on offbeats
+        g.beginPath(); g.moveTo(10, 78); g.lineTo(90, 78); stroke(1.1, .25);
+        [16, 38, 60, 82].forEach((x, i) => {
+          const off = i % 2 === 1;
+          if (!off) { g.fillStyle = C; g.globalAlpha = .65; g.fillRect(x - 2, 44, 4, 34); }
+          else {
+            const r = 4 + f * 9;
+            g.beginPath(); g.moveTo(x, 78); g.lineTo(x, 42 + r); stroke(1.4, .45 + f * .4, C);
+            g.beginPath(); g.arc(x, 40, r, 0, TP); stroke(1.8 + f * .6, .35 + f * .65, f > .1 ? C2 : C);
+            if (f > .35) { g.beginPath(); g.arc(x, 40, r * .45, 0, TP); stroke(1, .45, C2); }
+          }
+        });
+        g.globalAlpha = 1; break;
+      }
+      case 'grDrop': {   // four kick beats where the last 1-2 hollow/drop out before the turn
+        g.beginPath(); g.moveTo(10, 78); g.lineTo(90, 78); stroke(1.1, .25);
+        const cutFrom = f > .6 ? 2 : 3;
+        for (let b = 0; b < 4; b++) {
+          const x = 14 + b * 20, cut = f > .05 && b >= cutFrom;
+          if (!cut) { g.fillStyle = C; g.globalAlpha = .88; g.fillRect(x, 30, 12, 48); }
+          else {
+            g.globalAlpha = Math.max(.12, .75 - f * .6); g.fillStyle = C; g.fillRect(x, 30, 12, 48);
+            g.globalAlpha = 1; g.beginPath(); g.rect(x, 30, 12, 48); stroke(1.4, .55, C2);
+            g.beginPath(); g.moveTo(x, 30); g.lineTo(x + 12, 78); stroke(1.6, Math.min(1, f * 1.15), C2);
+          }
+        }
+        g.globalAlpha = 1; break;
+      }
+      case 'grFeel': {   // humanization: ticks shift in both timing (X) and loudness (height)
+        g.beginPath(); g.moveTo(10, 78); g.lineTo(90, 78); stroke(1.1, .25);
+        const dx = [0, .85, -.9, .6, -.75], dv = [0, -.45, .35, -.55, .25];
+        for (let i = 0; i < 5; i++) {
+          const x = 16 + i * 17, ox = dx[i] * f * 6.5, h = 44 + dv[i] * f * 24;
+          g.beginPath(); g.moveTo(x, 78); g.lineTo(x, 30); stroke(1, .18);
+          g.beginPath(); g.moveTo(x + ox, 78); g.lineTo(x + ox, 78 - h); stroke(2.4, .95, i % 2 ? C2 : C);
+          dot(x + ox, 78 - h, 2.6, 1, i % 2 ? C2 : C);
+        }
+        break;
+      }
+      case 'grShuf': {   // paired 16ths where every second tick slides right toward swing timing
+        g.beginPath(); g.moveTo(10, 78); g.lineTo(90, 78); stroke(1.1, .25);
+        for (let p = 0; p < 3; p++) {
+          const x1 = 14 + p * 27, x2 = x1 + 12, sx = x2 + f * 7.5;
+          g.fillStyle = C; g.globalAlpha = .8; g.fillRect(x1 - 2, 28, 4, 50);
+          g.beginPath(); g.moveTo(x2, 78); g.lineTo(x2, 38); stroke(1, .2);
+          if (f > .05) { g.beginPath(); g.moveTo(x2, 52); g.lineTo(sx, 52); stroke(1.4, .6, C2); }
+          g.fillStyle = C2; g.globalAlpha = .95; g.fillRect(sx - 2, 36, 4, 42);
+        }
+        g.globalAlpha = 1; break;
+      }
+      case 'gdKick': {   // kick density: low-band pulses multiplying across a 16-step bar
+        g.beginPath(); g.moveTo(10, 78); g.lineTo(90, 78); stroke(1.1, .25);
+        const order = [0, 8, 4, 12, 10, 6, 14, 2];
+        const cnt = Math.round(f * order.length);
+        for (let i = 0; i < 8; i++) {
+          const st = order[i], on = i < cnt, x = 13 + (st / 16) * 76;
+          const h = on ? (st % 4 === 0 ? 48 : 34) : 6;
+          g.fillStyle = on ? (st % 4 === 0 ? C2 : C) : C; g.globalAlpha = on ? .92 : .16;
+          g.fillRect(x - 3, 78 - h, 6, h);
+        }
+        g.globalAlpha = 1; break;
+      }
+      case 'gdSnare': {   // snare density: backbeats (4, 12) + syncopated hits filling in
+        g.beginPath(); g.moveTo(10, 78); g.lineTo(90, 78); stroke(1.1, .25);
+        const order = [4, 12, 10, 14, 7, 2, 15];
+        const cnt = Math.round(f * order.length);
+        for (let i = 0; i < order.length; i++) {
+          const st = order[i], on = i < cnt, x = 13 + (st / 16) * 76;
+          const h = on ? (st === 4 || st === 12 ? 52 : 30) : 6;
+          g.fillStyle = on ? (st === 4 || st === 12 ? C2 : C) : C; g.globalAlpha = on ? .9 : .16;
+          g.fillRect(x - 2.5, 78 - h, 5, h);
+        }
+        g.globalAlpha = 1; break;
+      }
+      case 'gdHats': {   // hat density: crisp 16th ticks multiplying from 4 -> 8 -> 16 steps
+        g.beginPath(); g.moveTo(10, 78); g.lineTo(90, 78); stroke(1.1, .25);
+        const n = Math.round(f * 16);
+        for (let i = 0; i < 16; i++) {
+          const prio = i % 4 === 0 ? 0 : i % 2 === 0 ? 1 : 2;
+          const thresh = prio === 0 ? (i / 4) : prio === 1 ? (4 + (i - 2) / 4) : (8 + (i - 1) / 2);
+          const on = thresh < n, x = 12 + i * 5;
+          const h = on ? (prio === 0 ? 44 : prio === 1 ? 32 : 20) : 4;
+          g.fillStyle = on && prio === 0 ? C2 : C; g.globalAlpha = on ? .88 : .14;
+          g.fillRect(x, 78 - h, 2.8, h);
+        }
+        g.globalAlpha = 1; break;
       }
       default: {
         if (name.startsWith('lfo:')) {

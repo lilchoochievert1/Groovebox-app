@@ -15,3 +15,14 @@ A lightweight log of approved feature mini-plans, kept concise so we always know
   - Row actions: **`RAND 1`**, **`RAND 2`**, **`LEN 1` (`1..8`)**, **`LEN 2` (`1..8`)**.
   - 5 native `T:` telemetry knobs: `Rate` (`T:swRate`, division `1/16`–`1/2`), `Gate` (`T:drumDecay`), `Prob` (`T:paJit`), `Octave` (`T:paSpr`), `Vel` (`T:velSens`).
 - **Isolation & Tests:** Bounded `/* AWAKE_GEN_START */ ... /* AWAKE_GEN_END */` block + `tests/awake_gen.test.mjs`.
+
+---
+
+## v245 — `GROOVE` v2 & `GRIDS` Topographic Drum Generator (`GEN`)
+- **Status:** Approved & implemented (`v245`)
+- **Where it lives:** Drum track `GEN` page (`drumPageGen`), modernized to match melodic `GEN` (`.ghead`/`.gtitle` dropdown, `.seg-rail` Style & Phrase rails, `PRINT 1/2/4 BARS TO SEQ`, `.gdice`, responsive `.shed1`–`.shed5` layout).
+- **`GROOVE` v2:** Live `#000` OLED phrase/step monitor (`#grvcv`) with `BAR 1/N` pips, `FILL` / `DROP` badges, and 4-lane clip-vs-drummer matrix, plus 8 custom explanatory `T:` telemetry glyphs (`T:grFill`, `T:grVary`, `T:grGhost`, `T:grRoll`, `T:grOpen`, `T:grDrop`, `T:grFeel`, `T:grShuf`).
+- **`GRIDS`:** Pure-JS 5×5 bilinear topographic drum map (25 classic patterns) with draggable `#000` 2D X/Y pad (`#grdxy`), live BD/SD/HH trigger strip, and 5 `T:` knobs (`Kick` `T:gdKick`, `Snare` `T:gdSnare`, `Hats` `T:gdHats`, `Chaos` `T:paJit`, `Shuffle` `T:grShuf`) + `.gdice`.
+- **`SEQ` Ghost Cells & Baking:** Faint dashed `.dc.dg` ghost hits and `.dc.dskip` dropped-step indicators on `#dgrid`, plus instant deterministic `drumGenBake` (`PRINT TO SEQ`).
+- **Isolation & Tests:** Bounded `/* DRUMGEN_V2_START */ ... /* DRUMGEN_V2_END */` block + `tests/drum_gen.test.mjs`.
+

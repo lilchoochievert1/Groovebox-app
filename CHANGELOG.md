@@ -2,6 +2,13 @@
 
 All notable changes to **Groovebox** are documented here.
 
+## [v245] - 2026-12-25
+### `GROOVE` v2 & `GRIDS` Topographic Drum Generator (`GEN`)
+- **Modernized Drum `GEN` & 11 Custom Explanatory `T:` Telemetry Glyphs:** Upgraded `drumPageGen()` to match melodic `GEN` (`.ghead`/`.gtitle` mode switcher, recessed `.seg-rail` Style & Phrase controls, 48 px knobs, `.gdice`, and `.shed1`–`.shed5` responsive layout). Designed 11 custom value-reactive `T:` glyphs (`T:grFill`, `T:grVary`, `T:grGhost`, `T:grRoll`, `T:grOpen`, `T:grDrop`, `T:grFeel`, `T:grShuf`, `T:gdKick`, `T:gdSnare`, `T:gdHats`) that visually illustrate what each knob does to the beat.
+- **Live `#000` `GROOVE` OLED (`#grvcv`):** Displays live phrase progress (`BAR 1/4`), active `FILL` and `DROP` status badges, and a 4-lane 16-step monitor contrasting your clip's steps against drummer-added ghosts/variations/fills and dropped hits.
+- **New `GRIDS` 2D Topographic Drum Map (`DRUMGEN.grids`):** Mutable Instruments Grids–inspired 5×5 bilinear-interpolated map of 25 classic grooves (`HOUSE`, `TECHNO`, `BREAKS`, `HALFTIME`, `IDM`) with a draggable `#grdxy` X/Y pad, live 3-lane BD/SD/HH trigger strip, and `Kick`, `Snare`, `Hats`, `Chaos`, `Shuffle` knobs + `ROLL`.
+- **`SEQ` Ghost Cells & Instant `PRINT TO SEQ`:** Overlaid faint dashed `.dc.dg` ghost hits and `.dc.dskip` dropped-step indicators onto `SEQ`'s `#dgrid`, and added instant deterministic `drumGenBake` (`PRINT 1/2/4 BARS TO SEQ`) preserving velocities, shuffle/feel micro-timing, and hat-roll ratchets. Added `tests/drum_gen.test.mjs` and bumped `GB_VERSION` / `sw.js` cache to `v245`.
+
 ## [v244] - 2026-12-25
 ### `AWAKE` — Monome Norns Dual-Loop Polyrhythmic Sequencer (`GEN`)
 - **`AWAKE` Dual-Loop Engine (`AWAKE_GEN_START`..`AWAKE_GEN_END`):** Added a Norns-inspired dual-loop melodic sequencer inside `GEN` alongside `PACHINKO`, `CARTESIAN`, and `VOICE`. Loop 1 (scale degrees `1..8` + rests, independent length `1–8`) phases against Loop 2 (scale-degree transpositions `+0..+7`, independent length `1–8`) locked to Groovebox's global `S.root` / `S.scale`, producing evolving polyrhythmic cycles (e.g. `8 × 5 = 40` steps) with full `CLOCK ÷`, `OCTAVES`, `LOWEST`, `NOTE LENGTH`, and `PRINT 1/2/4 BARS TO SEQ` support.

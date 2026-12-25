@@ -1669,6 +1669,20 @@ body.pl-led .piano .bk.root { background: color-mix(in srgb, var(--ink) 26%, #06
 .shed3 .awbox.norns .awrow { height: 50px; } .shed3 .awbox.norns .awrow.aw2 { height: 34px; }
 .shed4 .awbox.norns .awrow { height: 40px; margin-bottom: 4px; } .shed4 .awbox.norns .awrow.aw2 { height: 28px; margin-bottom: 4px; } .shed4 .awbox.norns .awn-top { margin-bottom: 4px; }
 
-
-
-
+/* DRUMGEN v2: GROOVE OLED + GRIDS 2D X/Y map + SEQ ghost cells */
+.dc.dg { background: color-mix(in srgb, var(--c, var(--ink)) 26%, #0d0d0e) !important; border: 1px dashed color-mix(in srgb, var(--c, var(--ink)) 72%, #fff) !important; }
+.dc.dskip { opacity: .28 !important; border: 1px dashed rgba(255, 85, 85, .65) !important; background: #140e0e !important; }
+.grv-rails { display: flex; gap: 5px; margin: 4px 0 5px; align-items: stretch; }
+.grv-sty { flex: 1 1 auto; }
+.grv-phr { flex: 0 0 auto; min-width: 96px; }
+.grvbox, .grdbox { border: 1px solid var(--line); background: #000; padding: 4px; margin-bottom: 4px; }
+.grvcv { display: block; width: 100%; height: 74px; }
+.grdxy { display: block; width: 100%; height: 136px; touch-action: none; cursor: crosshair; }
+.roomy .grvcv { height: 88px; } .roomy .grdxy { height: 168px; }
+.shed1 .grvbox, .shed1 .grdbox { padding: 3px; margin-bottom: 3px; }
+.shed1 .grvcv { height: 58px; } .shed1 .grdxy { height: 104px; }
+.shed1 .grv-rails { margin: 2px 0 3px; }
+.shed2 .grvcv { height: 48px; } .shed2 .grdxy { height: 86px; }
+.shed3 .grvcv { height: 42px; } .shed3 .grdxy { height: 74px; }
+.shed4 .grvbox { display: none; } .shed4 .grdxy { height: 64px; }
+.shed5 .grv-rails, .shed5 .grv-foot { display: none; } .shed5 .grdxy { height: 54px; }
