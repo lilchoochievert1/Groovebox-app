@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Groovebox — Auto Key Detect Interactive Mock</title>
+<style>
+  :root {
+    --bg: #050507;
+    --panel: #0a0a0d;
+    --card: #111116;
+    --line: rgba(243,240,232,.13);
+    --line2: rgba(243,240,232,.24);
+    --ink: #f3f0e8;
+    --mut: rgba(243,240,232,.52);
+    --acc: #e8a855;
+    --mint: #7eb8a8;
+    --coral: #d48a6a;
+    --mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0; padding: 14px; background: var(--bg); color: var(--ink);
+    font-family: var(--mono); font-size: 11px; letter-spacing: .04em;
+    display: flex; justify-content: center;
+  }
+  .shell {
+    width: 100%; max-width: 440px; background: var(--panel);
+    border: 1px solid var(--line2); border-radius: 12px; padding: 12px;
+    box-shadow: 0 20px 60px rgba(0,0,0,.75);
+  }
+  .sh-top {
+    display: flex; align-items: center; justify-content: space-between;
+    padding-bottom: 10px; border-bottom: 1px solid var(--line); margin-bottom: 10px;
+  }
+  .sh-title { font-size: 11px; font-weight: 700; letter-spacing: .1em; }
+  .sh-title span { color: var(--mut); font-weight: 400; margin-right: 4px; }
+  .song-pill {
+    display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px;
+    border-radius: 5px; border: 1px solid var(--line2); background: #000;
+    font-size: 10px; font-weight: 700; cursor: pointer; color: var(--ink);
+  }
+  .song-pill b { color: var(--acc); }
+  .tabs {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px;
+    background: #000; padding: 3px; border-radius: 7px; border: 1px solid var(--line);
+    margin-bottom: 10px;
+  }
+  .tab {
+    border: 0; background: transparent; color: var(--mut); font: inherit;
+    font-size: 10px; font-weight: 700; padding: 6px 4px; border-radius: 5px;
+    cursor: pointer; letter-spacing: .08em;
+  }
+  .tab.on { background: var(--ink); color: #050507; }
+
+  .samples {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 10px;
+  }
+  .smp-btn {
+    text-align: left; background: #000; border: 1px solid var(--line);
+    border-radius: 7px; padding: 7px 8px; color: var(--ink); font: inherit;
+    cursor: pointer; transition: border-color .12s;
+  }
+  .smp-btn:hover { border-color: var(--line2); }
+  .smp-btn.on { border-color: var(--acc); background: rgba(232,168,85,.08); }
+  .smp-btn b { display: block; font-size: 10px; letter-spacing: .06em; }
+  .smp-btn small { display: block; font-size: 9px; color: var(--mut); margin-top: 2px; }
+
+  .wave-wrap {
+    position: relative; background: #000; border: 1px solid var(--line);
+    border-radius: 7px; overflow: hidden; margin-bottom: 8px;
+  }
+  canvas.smpwave { display: block; width: 100%; height: 74px; }
+  .wave-badge {
+    position: absolute; top: 5px; right: 6px; font-size: 9px;
+    background: rgba(0,0,0,.78); border: 1px solid var(--line);
+    padding: 2px 5px; border-radius: 4px; color: var(--mut);
+  }
+  .wave-badge b { color: var(--mint); }
+
+  .bwact { display: flex; gap: 6px; margin: 6px 0 8px; }
+  .btn {
+    border: 1px solid var(--line2); background: var(--card); color: var(--ink);
+    font: inherit; font-size: 10px; font-weight: 700; letter-spacing: .07em;
+    padding: 7px 9px; border-radius: 6px; cursor: pointer; flex: 1;
+    display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+  }
+  .btn:hover { border-color: var(--ink); }
+  .btn.on { background: var(--ink); color: #050507; border-color: var(--ink); }
+  .btn.acc { border-color: var(--acc); color: var(--acc); }
+  .btn.acc.on { background: var(--acc); color: #050507; }
+  .btn.sm { padding: 5px 7px; font-size: 9.5px; flex: 0 0 auto; }
+
+  /* 12-Note Chroma LCD */
+  .chroma-box {
+    background: #000; border: 1px solid var(--line); border-radius: 7px;
+    padding: 7px 8px 6px; margin-bottom: 8px;
+  }
+  .chroma-head {
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 9px; color: var(--mut); margin-bottom: 5px;
+  }
+  .chroma-head strong { color: var(--ink); font-size: 10px; letter-spacing: .08em; }
+  .detune-tag {
+    color: var(--coral); border: 1px solid rgba(212,138,106,.45);
+    padding: 1px 5px; border-radius: 4px; font-size: 9px; font-weight: 700;
+  }
+  .detune-tag.clean { color: var(--mint); border-color: rgba(126,184,168,.35); }
+  .chroma-bars {
+    display: grid; grid-template-columns: repeat(12, 1fr); gap: 3px;
+    height: 36px; align-items: end;
+  }
+  .cbar {
+    display: flex; flex-direction: column; align-items: center; height: 100%;
+    justify-content: flex-end; gap: 2px;
+  }
+  .cbar i {
+    display: block; width: 100%; min-height: 2px; border-radius: 2px 2px 0 0;
+    background: rgba(243,240,232,.22); transition: height .18s, background .18s;
+  }
+  .cbar.in-scale i { background: var(--mint); }
+  .cbar.is-root i { background: var(--acc); }
+  .cbar span { font-size: 8px; color: var(--mut); }
+  .cbar.is-root span { color: var(--acc); font-weight: 700; }
+
+  /* Native Groovebox .bwset rows */
+  .bwset {
+    border: 1px solid var(--line); border-radius: 8px; overflow: hidden;
+    background: #08080b; margin-bottom: 10px;
+  }
+  .bwrow {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 7px 8px; border-bottom: 1px solid var(--line);
+  }
+  .bwrow:last-child { border-bottom: 0; }
+  .bwrow.keyrow { background: rgba(232,168,85,.05); }
+  .bwlbl {
+    font-size: 9.5px; color: var(--mut); font-weight: 700; letter-spacing: .08em;
+    white-space: nowrap;
+  }
+  .bwlbl b { color: var(--ink); }
+  .bwopts { display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
+  .bwopts .btn.sm { background: #000; border-color: var(--line); color: var(--mut); }
+  .bwopts .btn.sm.on { background: var(--ink); color: #050507; border-color: var(--ink); }
+  .bwopts .btn.sm.acc-hi { border-color: rgba(232,168,85,.5); color: var(--acc); }
+  .bwopts .btn.sm.acc-hi.on { background: var(--acc); color: #050507; border-color: var(--acc); }
+
+  /* Jam Strip (Groovebox PLAY strip in SONG KEY) */
+  .jam {
+    border: 1px solid var(--line); border-radius: 8px; padding: 8px;
+    background: #000;
+  }
+  .jam-hdr {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 6px; font-size: 9.5px; color: var(--mut);
+  }
+  .jam-hdr b { color: var(--acc); }
+  .pads {
+    display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px;
+  }
+  .pad {
+    background: var(--card); border: 1px solid var(--line2); border-radius: 5px;
+    color: var(--ink); font: inherit; font-size: 9.5px; font-weight: 700;
+    padding: 11px 2px; cursor: pointer; text-align: center; user-select: none;
+  }
+  .pad.root { border-color: var(--acc); color: var(--acc); }
+  .pad:active, .pad.down { background: var(--acc); color: #050507; border-color: var(--acc); }
+
+  .foot {
+    margin-top: 8px; font-size: 9px; color: var(--mut); line-height: 1.45;
+  }
+  .foot b { color: var(--ink); }
+  .msg {
+    margin-top: 7px; font-size: 9.5px; color: var(--mint); min-height: 14px;
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <div class="sh-top">
+    <div class="sh-title"><span>SAMPLE //</span>EDIT</div>
+    <button class="song-pill" id="songKeyBtn" title="Click to cycle Song Key">SONG KEY: <b id="songKeyLbl">C MIN</b> ▾</button>
+  </div>
+
+  <div class="tabs">
+    <button class="tab" disabled>BROWSE</button>
+    <button class="tab" disabled>RADIO</button>
+    <button class="tab on">EDIT</button>
+  </div>
+
+  <div class="samples" id="sampleGrid"></div>
+
+  <div class="wave-wrap">
+    <canvas class="smpwave" id="waveCv" width="414" height="74"></canvas>
+    <div class="wave-badge">PITCH: <b id="pitchLbl">0 st</b></div>
+  </div>
+
+  <div class="bwact">
+    <button class="btn" id="playBtn">▶ AUDITION LOOP</button>
+    <button class="btn sm" id="importBtn">+ WAV/MP3</button>
+    <input type="file" id="fileIn" accept="audio/*" hidden>
+  </div>
+
+  <div class="chroma-box">
+    <div class="chroma-head">
+      <span id="keySummary">ANALYZING…</span>
+      <span class="detune-tag clean" id="detuneBadge">A4 = 440Hz</span>
+    </div>
+    <div class="chroma-bars" id="chromaBars"></div>
+  </div>
+
+  <div class="bwset">
+    <div class="bwrow">
+      <span class="bwlbl">Stems</span>
+      <div class="bwopts">
+        <button class="btn sm on">ORIG</button>
+        <button class="btn sm">DRUMS</button>
+        <button class="btn sm">BASS</button>
+        <button class="btn sm">VOX</button>
+        <button class="btn sm">OTHER</button>
+      </div>
+    </div>
+    <div class="bwrow">
+      <span class="bwlbl" id="bpmLbl">BPM <b>118</b></span>
+      <div class="bwopts">
+        <button class="btn sm">÷2</button>
+        <button class="btn sm">×2</button>
+        <button class="btn sm on">→ SONG</button>
+      </div>
+    </div>
+    <div class="bwrow keyrow">
+      <span class="bwlbl" id="keyRowLbl">KEY <b>--</b></span>
+      <div class="bwopts" id="keyRowOpts"></div>
+    </div>
+    <div class="bwrow">
+      <span class="bwlbl">Warp</span>
+      <div class="bwopts">
+        <button class="btn sm on">COMPLEX</button>
+        <button class="btn sm">BEATS</button>
+        <button class="btn sm">TAPE</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="jam">
+    <div class="jam-hdr">
+      <span>PLAY STRIP (LOCKED TO <b id="jamKeyLbl">C MIN</b>)</span>
+      <span>TAP TO JAM OVER LOOP</span>
+    </div>
+    <div class="pads" id="jamPads"></div>
+  </div>
+
+  <div class="msg" id="msgBar">Select a loop, press ▶ AUDITION, then test → SONG or MATCH while jamming!</div>
+  <div class="foot">
+    <b>Real DSP running in-browser:</b> 4096-pt radix-2 FFT + transient-gated 36-bin micro-tuning (±50¢) + bass-weighted Temperley key profiles.
+  </div>
+</div>
+
+<script>
+const NOTE = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+const SCALES = {
+  Major: [0, 2, 4, 5, 7, 9, 11],
+  Minor: [0, 2, 3, 5, 7, 8, 10],
+};
+
+// Temperley / Krumhansl-Schmuckler major & minor key profiles (normalized)
+const PROF_MAJ = [5.0, 2.0, 3.5, 2.0, 4.5, 4.0, 2.0, 4.5, 2.0, 3.5, 1.5, 4.0];
+const PROF_MIN = [5.0, 2.0, 3.5, 4.5, 2.0, 4.0, 2.0, 4.5, 3.5, 2.0, 1.5, 4.0];
+
+// --- Radix-2 FFT ---
+function fftInPlace(re, im) {
+  const N = re.length;
+  for (let i = 1, j = 0; i < N; i++) {
+    let bit = N >> 1;
+    for (; j & bit; bit >>= 1) j ^= bit;
+    j ^= bit;
+    if (i < j) {
+      let t = re[i]; re[i] = re[j]; re[j] = t;
+      t = im[i]; im[i] = im[j]; im[j] = t;
+    }
+  }
+  for (let len = 2; len <= N; len <<= 1) {
+    const ang = -2 * Math.PI / len, wRe = Math.cos(ang), wIm = Math.sin(ang);
+    for (let i = 0; i < N; i += len) {
+      let curRe = 1, curIm = 0;
+      const half = len >> 1;
+      for (let j = 0; j < half; j++) {
+        const uRe = re[i + j], uIm = im[i + j];
+        const vRe = re[i + j + half] * curRe - im[i + j + half] * curIm;
+        const vIm = re[i + j + half] * curIm + im[i + j + half] * curRe;
+        re[i + j] = uRe + vRe; im[i + j] = uIm + vIm;
+        re[i + j + half] = uRe - vRe; im[i + j + half] = uIm - vIm;
+        const nRe = curRe * wRe - curIm * wIm;
+        curIm = curRe * wIm + curIm * wRe; curRe = nRe;
+      }
+    }
+  }
+}
+
+// --- Real Auto Key Detect DSP (HPCP + 36-bin Micro-Tuning + Bass Weighting) ---
+function smpAnalyzeKey(mono, sr) {
+  const N = 4096, hop = 2048;
+  const win = new Float32Array(N);
+  for (let i = 0; i < N; i++) win[i] = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / (N - 1));
+  const re = new Float32Array(N), im = new Float32Array(N);
+  const mag36 = new Float64Array(36);
+  const frames = [];
+  const maxFrames = Math.min(90, Math.floor((mono.length - N) / hop) + 1);
+  const stepHop = maxFrames > 0 ? Math.max(hop, Math.floor((mono.length - N) / Math.max(1, maxFrames))) : hop;
+
+  let prevSpec = null;
+  for (let pos = 0; pos + N <= mono.length && frames.length < 90; pos += stepHop) {
+    for (let i = 0; i < N; i++) { re[i] = mono[pos + i] * win[i]; im[i] = 0; }
+    fftInPlace(re, im);
+    const spec = new Float32Array(N >> 1);
+    let flux = 0, energy = 0;
+    const kLo = Math.max(1, Math.floor(60 * N / sr));
+    const kHi = Math.min((N >> 1) - 1, Math.ceil(2200 * N / sr));
+    for (let k = kLo; k <= kHi; k++) {
+      const m = Math.hypot(re[k], im[k]);
+      spec[k] = m; energy += m;
+      if (prevSpec && m > prevSpec[k]) flux += (m - prevSpec[k]);
+    }
+    const fluxRatio = energy > 1e-6 ? flux / energy : 1;
+    frames.push({ spec, fluxRatio, energy, kLo, kHi });
+    prevSpec = spec;
+  }
+
+  const sortedFlux = frames.map(f => f.fluxRatio).sort((a, b) => a - b);
+  const fluxCut = sortedFlux[Math.floor(sortedFlux.length * 0.75)] || 1;
+
+  let fineSin = 0, fineCos = 0;
+  for (const fr of frames) {
+    if (fr.fluxRatio > fluxCut * 1.05 || fr.energy < 1e-4) continue;
+    for (let k = fr.kLo; k <= fr.kHi; k++) {
+      const m = fr.spec[k];
+      if (m <= 0) continue;
+      const freq = k * sr / N;
+      const midi = 69 + 12 * Math.log2(freq / 440);
+      const frac = midi - Math.round(midi);
+      const w = m * m;
+      fineSin += Math.sin(frac * 2 * Math.PI) * w;
+      fineCos += Math.cos(frac * 2 * Math.PI) * w;
+      const b36 = ((Math.round(midi * 3) % 36) + 36) % 36;
+      mag36[b36] += w;
+    }
+  }
+  const detuneSemis = Math.atan2(fineSin, fineCos) / (2 * Math.PI);
+  const detuneCents = Math.round(detuneSemis * 100);
+
+  const chroma = new Float64Array(12);
+  const bassChroma = new Float64Array(12);
+  for (const fr of frames) {
+    if (fr.fluxRatio > fluxCut * 1.05 || fr.energy < 1e-4) continue;
+    for (let k = fr.kLo; k <= fr.kHi; k++) {
+      const m = fr.spec[k];
+      if (m <= 0) continue;
+      const freq = k * sr / N;
+      const midi = 69 + 12 * Math.log2(freq / 440) - detuneSemis;
+      const pc = ((Math.round(midi) % 12) + 12) % 12;
+      const dist = Math.abs(midi - Math.round(midi));
+      if (dist > 0.38) continue;
+      const w = m * (1 - dist * 1.8);
+      chroma[pc] += w;
+      if (freq <= 260) bassChroma[pc] += w;
+    }
+  }
+  const maxC = Math.max(...chroma, 1e-9);
+  const maxB = Math.max(...bassChroma, 1e-9);
+  const normC = Array.from(chroma, v => v / maxC);
+  const normB = Array.from(bassChroma, v => v / maxB);
+
+  function corr(vec, prof, root) {
+    let meanV = 0, meanP = 0;
+    for (let i = 0; i < 12; i++) { meanV += vec[(i + root) % 12]; meanP += prof[i]; }
+    meanV /= 12; meanP /= 12;
+    let num = 0, dv = 0, dp = 0;
+    for (let i = 0; i < 12; i++) {
+      const a = vec[(i + root) % 12] - meanV, b = prof[i] - meanP;
+      num += a * b; dv += a * a; dp += b * b;
+    }
+    return num / Math.sqrt((dv * dp) + 1e-12);
+  }
+
+  const cands = [];
+  for (let r = 0; r < 12; r++) {
+    const sMaj = corr(normC, PROF_MAJ, r) + 0.18 * normB[r];
+    const sMin = corr(normC, PROF_MIN, r) + 0.18 * normB[r];
+    cands.push({ root: r, scale: 'Major', score: sMaj, label: `${NOTE[r]} MAJ` });
+    cands.push({ root: r, scale: 'Minor', score: sMin, label: `${NOTE[r]} MIN` });
+  }
+  cands.sort((a, b) => b.score - a.score);
+  const top = cands[0], alt = cands[1];
+  const conf = Math.max(52, Math.min(99, Math.round(62 + (top.score * 32) + (top.score - alt.score) * 28)));
+  return { root: top.root, scale: top.scale, label: top.label, conf, alt, detuneCents, chroma: normC };
+}
+
+const SAMPLES = [
+  { id: 'radio', name: 'RADIO · JAZZ LOOP', sub: 'F# Min · Rhodes + Bass + Drums', bpm: 118, root: 6, scale: 'Minor', detune: 0, style: 'jazz' },
+  { id: 'vinyl', name: 'VINYL · +22¢ SOUL', sub: 'D# Maj · +22¢ Sharp + Break', bpm: 94, root: 3, scale: 'Major', detune: 22, style: 'soul' },
+  { id: 'pad',   name: 'AMBIENT · PAD DRONE', sub: 'D Min · Lush 7th Wash', bpm: 88, root: 2, scale: 'Minor', detune: -6, style: 'pad' },
+  { id: 'house', name: 'HOUSE · STAB LOOP', sub: 'A Min · Chords + 4/4 Kick', bpm: 124, root: 9, scale: 'Minor', detune: 0, style: 'house' },
+];
+
+function mtof(m, cents = 0) { return 440 * Math.pow(2, (m - 69 + cents / 100) / 12); }
+
+function renderLoopBuffer(ac, def) {
+  const sr = ac.sampleRate, beats = 8, dur = beats * (60 / def.bpm);
+  const len = Math.floor(sr * dur);
+  const buf = ac.createBuffer(1, len, sr);
+  const d = buf.getChannelData(0);
+  const sc = SCALES[def.scale];
+  const prog = def.scale === 'Minor' ? [0, 5, 3, 4] : [0, 3, 4, 0];
+  const chordDur = dur / prog.length;
+
+  for (let i = 0; i < len; i++) {
+    const t = i / sr;
+    const ci = Math.min(prog.length - 1, Math.floor(t / chordDur));
+    const ct = t - ci * chordDur;
+    const deg = prog[ci];
+    const bassMidi = 36 + def.root + sc[deg % 7];
+    const n1 = 48 + def.root + sc[deg % 7];
+    const n2 = 48 + def.root + sc[(deg + 2) % 7] + (deg + 2 >= 7 ? 12 : 0);
+    const n3 = 48 + def.root + sc[(deg + 4) % 7] + (deg + 4 >= 7 ? 12 : 0);
+    const n4 = 48 + def.root + sc[(deg + 6) % 7] + (deg + 6 >= 7 ? 12 : 0);
+
+    const env = def.style === 'house'
+      ? Math.exp(-((t % (60 / def.bpm / 2)) * 9))
+      : Math.min(1, ct * 14) * Math.exp(-ct * (def.style === 'pad' ? 0.45 : 1.4));
+    let s = 0;
+    for (const m of [n1, n2, n3, n4]) {
+      const f = mtof(m, def.detune);
+      s += (Math.sin(2 * Math.PI * f * t) + 0.35 * Math.sin(4 * Math.PI * f * t)) * 0.13 * env;
+    }
+    const bf = mtof(bassMidi, def.detune);
+    const bEnv = Math.min(1, ct * 25) * Math.exp(-ct * 1.2);
+    s += (Math.sin(2 * Math.PI * bf * t) + 0.25 * Math.sin(4 * Math.PI * bf * t)) * 0.26 * bEnv;
+
+    if (def.style !== 'pad') {
+      const bt = t % (60 / def.bpm);
+      const kick = Math.sin(2 * Math.PI * (52 + 120 * Math.exp(-bt * 38)) * bt) * Math.exp(-bt * 18) * 0.42;
+      const ht = t % (30 / def.bpm);
+      const hat = ((Math.sin(i * 12.9898) * 43758.5453) % 1) * Math.exp(-ht * 45) * 0.09;
+      s += kick + hat;
+    }
+    d[i] = Math.tanh(s * 1.15);
+  }
+  return buf;
+}
+
+let ac = null, srcNode = null, playing = false, playStart = 0;
+let songRoot = 0, songScale = 'Minor';
+let curSmpIdx = 0, curBuf = null, curKey = null, useAlt = false;
+let pitchSemi = 0, pitchCents = 0;
+const bufCache = new Map();
+
+function ensureAC() {
+  if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)();
+  if (ac.state === 'suspended') ac.resume();
+  return ac;
+}
+
+function activeDetected() {
+  if (!curKey) return null;
+  return useAlt ? curKey.alt : curKey;
+}
+
+function shortestSemi(fromRoot, toRoot) {
+  let d = ((toRoot - fromRoot) % 12 + 12) % 12;
+  if (d > 6) d -= 12;
+  return d;
+}
+
+function selectSample(idx, customBuf, customName) {
+  const ctx = ensureAC();
+  stopLoop();
+  pitchSemi = 0; pitchCents = 0; useAlt = false;
+  if (customBuf) {
+    curSmpIdx = -1;
+    curBuf = customBuf;
+    document.getElementById('bpmLbl').innerHTML = `BPM <b>--</b>`;
+    setMsg(`Loaded "${customName}" — running real FFT key analysis…`);
+  } else {
+    curSmpIdx = idx;
+    const def = SAMPLES[idx];
+    if (!bufCache.has(def.id)) bufCache.set(def.id, renderLoopBuffer(ctx, def));
+    curBuf = bufCache.get(def.id);
+    document.getElementById('bpmLbl').innerHTML = `BPM <b>${def.bpm}</b>`;
+  }
+  const t0 = performance.now();
+  curKey = smpAnalyzeKey(curBuf.getChannelData(0), curBuf.sampleRate);
+  const ms = Math.round(performance.now() - t0);
+  setMsg(`Detected ${curKey.label} (${curKey.conf}% conf, ${curKey.detuneCents >= 0 ? '+' : ''}${curKey.detuneCents}¢) in ${ms} ms`);
+  renderUI();
+  drawWave();
+}
+
+function startLoop() {
+  if (!curBuf) return;
+  const ctx = ensureAC();
+  stopLoop();
+  srcNode = ctx.createBufferSource();
+  srcNode.buffer = curBuf;
+  srcNode.loop = true;
+  srcNode.playbackRate.value = Math.pow(2, (pitchSemi + pitchCents / 100) / 12);
+  const g = ctx.createGain(); g.gain.value = 0.72;
+  srcNode.connect(g).connect(ctx.destination);
+  srcNode.start();
+  playStart = ctx.currentTime;
+  playing = true;
+  document.getElementById('playBtn').classList.add('on');
+  document.getElementById('playBtn').textContent = '■ STOP AUDITION';
+}
+
+function stopLoop() {
+  if (srcNode) { try { srcNode.stop(); } catch (_) {} srcNode = null; }
+  playing = false;
+  document.getElementById('playBtn').classList.remove('on');
+  document.getElementById('playBtn').textContent = '▶ AUDITION LOOP';
+}
+
+function applyPitch() {
+  if (srcNode) srcNode.playbackRate.setTargetAtTime(Math.pow(2, (pitchSemi + pitchCents / 100) / 12), ensureAC().currentTime, 0.02);
+  const lbl = `${pitchSemi >= 0 ? '+' : ''}${pitchSemi} st` + (pitchCents ? ` (${pitchCents >= 0 ? '+' : ''}${pitchCents}¢)` : '');
+  document.getElementById('pitchLbl').textContent = (pitchSemi === 0 && pitchCents === 0) ? '0 st' : lbl;
+}
+
+function playPadNote(midi) {
+  const ctx = ensureAC();
+  const now = ctx.currentTime;
+  const osc1 = ctx.createOscillator(), osc2 = ctx.createOscillator();
+  const filt = ctx.createBiquadFilter(), g = ctx.createGain();
+  osc1.type = 'sawtooth'; osc2.type = 'triangle';
+  const f = mtof(midi);
+  osc1.frequency.value = f; osc2.frequency.value = f * 2;
+  filt.type = 'lowpass'; filt.frequency.setValueAtTime(2200, now);
+  filt.frequency.exponentialRampToValueAtTime(520, now + 0.35);
+  g.gain.setValueAtTime(0.001, now);
+  g.gain.linearRampToValueAtTime(0.22, now + 0.015);
+  g.gain.exponentialRampToValueAtTime(0.0008, now + 0.55);
+  osc1.connect(filt); osc2.connect(filt); filt.connect(g).connect(ctx.destination);
+  osc1.start(now); osc2.start(now);
+  osc1.stop(now + 0.58); osc2.stop(now + 0.58);
+}
+
+function setMsg(s) { document.getElementById('msgBar').textContent = s; }
+
+function renderUI() {
+  const skTxt = `${NOTE[songRoot]} ${songScale === 'Major' ? 'MAJ' : 'MIN'}`;
+  document.getElementById('songKeyLbl').textContent = skTxt;
+  document.getElementById('jamKeyLbl').textContent = skTxt;
+
+  const sg = document.getElementById('sampleGrid');
+  sg.innerHTML = SAMPLES.map((s, i) =>
+    `<button class="smp-btn ${i === curSmpIdx ? 'on' : ''}" data-si="${i}"><b>${s.name}</b><small>${s.sub}</small></button>`
+  ).join('');
+  sg.querySelectorAll('.smp-btn').forEach(b => b.onclick = () => selectSample(+b.dataset.si));
+
+  const det = activeDetected();
+  if (det && curKey) {
+    const sc = SCALES[det.scale];
+    const inSc = new Set(sc.map(d => (det.root + d) % 12));
+    document.getElementById('keySummary').innerHTML = `DETECTED: <strong>${det.label}</strong> · ${curKey.conf}% CONF`;
+    const db = document.getElementById('detuneBadge');
+    const off = Math.abs(curKey.detuneCents) >= 8;
+    db.className = 'detune-tag ' + (off ? '' : 'clean');
+    db.textContent = off ? `DETUNE ${curKey.detuneCents > 0 ? '+' : ''}${curKey.detuneCents}¢` : `A4 ≈ 440Hz (${curKey.detuneCents >= 0 ? '+' : ''}${curKey.detuneCents}¢)`;
+
+    document.getElementById('chromaBars').innerHTML = NOTE.map((n, i) => {
+      const h = Math.max(8, Math.round(curKey.chroma[i] * 100));
+      const cls = i === det.root ? 'is-root' : inSc.has(i) ? 'in-scale' : '';
+      return `<div class="cbar ${cls}"><i style="height:${h}%"></i><span>${n}</span></div>`;
+    }).join('');
+
+    const syncedToSong = det.root === songRoot && det.scale === songScale;
+    const neededSemi = shortestSemi(det.root, songRoot);
+    const matchedToSong = pitchSemi === neededSemi && (pitchSemi !== 0 || pitchCents !== 0);
+
+    document.getElementById('keyRowLbl').innerHTML = `KEY <b>${det.label}</b>`;
+    document.getElementById('keyRowOpts').innerHTML = `
+      <button class="btn sm ${useAlt ? 'on' : ''}" id="altBtn" title="Toggle runner-up key">${useAlt ? curKey.label : curKey.alt.label}</button>
+      <button class="btn sm acc-hi ${syncedToSong ? 'on' : ''}" id="toSongBtn">→ SONG</button>
+      <button class="btn sm acc-hi ${matchedToSong ? 'on' : ''}" id="matchBtn">MATCH ${neededSemi === 0 ? (Math.abs(curKey.detuneCents) >= 8 ? '¢' : '0') : (neededSemi > 0 ? '+' : '') + neededSemi + 'st'}</button>
+    `;
+    document.getElementById('altBtn').onclick = () => { useAlt = !useAlt; renderUI(); };
+    document.getElementById('toSongBtn').onclick = () => {
+      songRoot = det.root; songScale = det.scale;
+      pitchSemi = 0; pitchCents = -curKey.detuneCents;
+      applyPitch(); renderUI();
+      setMsg(`Song Key set to ${det.label}` + (Math.abs(curKey.detuneCents) >= 8 ? ` & compensated ${-curKey.detuneCents}¢` : '') + ' — jam on the pads below!');
+    };
+    document.getElementById('matchBtn').onclick = () => {
+      pitchSemi = neededSemi;
+      pitchCents = -curKey.detuneCents;
+      applyPitch(); renderUI();
+      setMsg(`Transposed sample ${pitchSemi >= 0 ? '+' : ''}${pitchSemi} st` + (pitchCents ? ` (${pitchCents >= 0 ? '+' : ''}${pitchCents}¢)` : '') + ` to match Song Key (${skTxt})!`);
+    };
+  }
+
+  const sc = SCALES[songScale];
+  const jp = document.getElementById('jamPads');
+  jp.innerHTML = Array.from({ length: 8 }, (_, i) => {
+    const midi = 60 + songRoot + sc[i % 7] + (i >= 7 ? 12 : 0);
+    return `<button class="pad ${i % 7 === 0 ? 'root' : ''}" data-m="${midi}">${NOTE[midi % 12]}</button>`;
+  }).join('');
+  jp.querySelectorAll('.pad').forEach(p => {
+    p.onpointerdown = e => { e.preventDefault(); p.classList.add('down'); playPadNote(+p.dataset.m); };
+    p.onpointerup = p.onpointerleave = () => p.classList.remove('down');
+  });
+  applyPitch();
+}
+
+function drawWave() {
+  const cv = document.getElementById('waveCv'), g = cv.getContext('2d');
+  const w = cv.width, h = cv.height;
+  g.fillStyle = '#000'; g.fillRect(0, 0, w, h);
+  if (!curBuf) return;
+  const d = curBuf.getChannelData(0), step = Math.max(1, Math.floor(d.length / w));
+  g.strokeStyle = 'rgba(243,240,232,.12)'; g.lineWidth = 1;
+  for (let b = 1; b < 8; b++) {
+    const x = Math.round(b * w / 8) + 0.5;
+    g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke();
+  }
+  g.strokeStyle = '#7eb8a8'; g.lineWidth = 1.2; g.beginPath();
+  for (let x = 0; x < w; x++) {
+    let mn = 1, mx = -1;
+    const base = x * step;
+    for (let j = 0; j < step; j += 4) { const v = d[base + j] || 0; if (v < mn) mn = v; if (v > mx) mx = v; }
+    g.moveTo(x + 0.5, (0.5 - mx * 0.44) * h);
+    g.lineTo(x + 0.5, (0.5 - mn * 0.44) * h);
+  }
+  g.stroke();
+  if (playing && ac && curBuf) {
+    const rate = Math.pow(2, (pitchSemi + pitchCents / 100) / 12);
+    const pos = (((ac.currentTime - playStart) * rate) % curBuf.duration) / curBuf.duration;
+    g.strokeStyle = '#e8a855'; g.lineWidth = 2;
+    g.beginPath(); g.moveTo(pos * w, 0); g.lineTo(pos * w, h); g.stroke();
+  }
+}
+
+function anim() { if (playing) drawWave(); requestAnimationFrame(anim); }
+anim();
+
+document.getElementById('playBtn').onclick = () => playing ? stopLoop() : startLoop();
+document.getElementById('songKeyBtn').onclick = () => {
+  songRoot = (songRoot + 2) % 12;
+  if (songRoot === 0) songScale = songScale === 'Minor' ? 'Major' : 'Minor';
+  renderUI();
+};
+document.getElementById('importBtn').onclick = () => document.getElementById('fileIn').click();
+document.getElementById('fileIn').onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  const ctx = ensureAC();
+  const ab = await f.arrayBuffer();
+  const decoded = await ctx.decodeAudioData(ab);
+  selectSample(-1, decoded, f.name);
+};
+
+window.addEventListener('DOMContentLoaded', () => {
+  try { selectSample(0); } catch (_) { renderUI(); }
+});
+</script>
+</body>
+</html>
