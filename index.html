@@ -1744,13 +1744,16 @@ function modSet(t, src, dst, amt) {
 const modUsed = t => new Set(t.slots.filter(sl => sl.dst && sl.dst !== '-' && Math.abs(sl.amt) > .005).map(sl => sl.src));
 /* Extra modulators are added per track with the + on the MOD page, the way sequencers are: the matrix only carries what is in use.
    Added ones come first, ahead of the built-in LFOs and envelopes. A track that already routes Tides or Marbles has them added. */
-const XMODS = { tides: { label: NMU('swell'), srcs: ['T1', 'T2', 'T3', 'T4'], desc: NMU('swell') + ': A SLOPE GENERATOR WITH FOUR OUTPUTS. AN LFO, OR AN ENVELOPE PLAYED BY THIS TRACK\'S NOTES. SLOPE, SHAPE AND SMOOTH DRAW ANY WAVE.' },
-  marb: { label: NMU('rnd'), srcs: ['M1', 'M2', 'M3', 'M4'], desc: NMU('rnd') + ': RANDOM VOLTAGES ON X1, X2, X3 AND Y. SPREAD AND BIAS SET WHERE THEY LAND, STEPS SMOOTH OR QUANTISE THEM, DEJA VU MAKES THEM REPEAT.' } };
+const XMODS = {
+  expr: { label: 'EXPR', srcs: ['EX'], desc: 'EXPR: ORIENTATION-AWARE THUMB SLIDE EXPRESSION. Y UP/DOWN ON KEYS & GRID, X LEFT/RIGHT ON HEX. ROUTE BIPOLAR DEPTH TO ANY PARAMETER IN ROUTING.' },
+  tides: { label: NMU('swell'), srcs: ['T1', 'T2', 'T3', 'T4'], desc: NMU('swell') + ': A SLOPE GENERATOR WITH FOUR OUTPUTS. AN LFO, OR AN ENVELOPE PLAYED BY THIS TRACK\'S NOTES. SLOPE, SHAPE AND SMOOTH DRAW ANY WAVE.' },
+  marb: { label: NMU('rnd'), srcs: ['M1', 'M2', 'M3', 'M4'], desc: NMU('rnd') + ': RANDOM VOLTAGES ON X1, X2, X3 AND Y. SPREAD AND BIAS SET WHERE THEY LAND, STEPS SMOOTH OR QUANTISE THEM, DEJA VU MAKES THEM REPEAT.' }
+};
 function xmodsOf(t) {
   if (!Array.isArray(t.xmods)) { const u = modUsed(t); t.xmods = Object.keys(XMODS).filter(k => XMODS[k].srcs.some(x => u.has(x))); }
   return t.xmods;
 }
-const modSrcsShown = t => [...xmodsOf(t).flatMap(k => XMODS[k].srcs), ...MOD_SRCS.filter(k => k === 'EX' || 'LE'.includes(k[0]))];
+const modSrcsShown = t => [...xmodsOf(t).flatMap(k => XMODS[k].srcs), ...MOD_SRCS.filter(k => 'LE'.includes(k[0]))];
 const modXShown = t => xmodsOf(t).length > 0;
 /* ---- what each modulator looks like: shared by the live scope's colours and the knob glyphs ---- */
 const MOD_COL = { L1: '#7fb5ad', L2: '#6f97a8', L3: '#8d83a6', E3: '#b08a72', E4: '#a99a74', EX: '#e8a855', T1: '#b07886', T2: '#bf9aa4', T3: '#9c6478', T4: '#cfb4bb', M1: '#93a878', M2: '#aeb285', M3: '#759a6c', M4: '#b3a46e' };
@@ -1849,10 +1852,10 @@ function mxBarDown(e, bar) {   // drag the window, or touch anywhere on the bar 
 function pageMod(t) {
   const added = xmodsOf(t), canAdd = Object.keys(XMODS).filter(k => !added.includes(k));
   let view = ['src', 'expr', 'tides', 'marb', 'add'].includes(S.modView) || (S.modView === 'lanes' && lanesAt() === 'mod') ? S.modView : 'route';
-  if ((view === 'tides' || view === 'marb') && !added.includes(view)) view = 'route'; if (view === 'add' && !canAdd.length) view = 'route';
+  if ((view === 'tides' || view === 'marb' || view === 'expr') && !added.includes(view)) view = 'route'; if (view === 'add' && !canAdd.length) view = 'route';
   // a live scope on each source page (not on the matrix): Tides' two outputs, Marbles' two, EXPR, or the LFOs and envelopes together
   const scope = srcs => `<div class="mscope"><canvas id="mscope" data-srcs="${srcs.join(',')}" aria-label="${srcs.map(k => SRCS[k]).join(', ')}, live"></canvas><div class="mlegend">${srcs.map(k => `<button class="mleg ${(S.modHide || {})[k] ? 'off' : ''}" data-act="mshide:${k}" style="--mc:${MOD_COL[k]}" aria-label="Show or hide ${SRCS[k]} in the scope">${SRCS[k]}</button>`).join('')}</div></div>`;
-  const tabs = `<div class="chips2 modtabs">${[['route', 'ROUTING'], ...added.map(k => [k, XMODS[k].label]), ['src', 'LFO/ENV'], ['expr', 'EXPR']].concat(lanesAt() === 'mod' ? [['lanes', 'LANES']] : []).map(([k, l]) => `<button class="btn sm ${view === k ? 'on' : ''}" data-act="modpg:${k}">${l}</button>`).join('')}${canAdd.length ? `<button class="btn sm ${view === 'add' ? 'on' : ''}" data-act="modpg:add" aria-label="Add a modulator">+</button>` : ''}</div>`;
+  const tabs = `<div class="chips2 modtabs">${[['route', 'ROUTING'], ...added.map(k => [k, XMODS[k].label]), ['src', 'LFO/ENV']].concat(lanesAt() === 'mod' ? [['lanes', 'LANES']] : []).map(([k, l]) => `<button class="btn sm ${view === k ? 'on' : ''}" data-act="modpg:${k}">${l}</button>`).join('')}${canAdd.length ? `<button class="btn sm ${view === 'add' ? 'on' : ''}" data-act="modpg:add" aria-label="Add a modulator">+</button>` : ''}</div>`;
   if (view === 'lanes') return tabs + `<div class="modlanes">${lanesHtml(t)}</div>`;
   if (view === 'add') return tabs + `<div class="lbl" style="margin-top:4px">Add a modulator</div>` + canAdd.map(k => `<button class="opt" data-act="modadd:${k}"><b>${XMODS[k].label}</b><span>${XMODS[k].desc}</span></button>`).join('');
   const xpanel = v => {
@@ -1872,7 +1875,8 @@ function pageMod(t) {
   const exprCard = showWave => {
     const c = exprCfgOf(t), ax = exprAxisFor(t, S.pm);
     const pill = (k, v, l) => `<button class="btn sm ${c[k] === v ? 'on' : ''}" data-act="exprcfg:${k}:${v}">${l}</button>`;
-    return `<div class="mcard"><div class="mhead"><b>EXPR · ${ax.toUpperCase()}-SLIDE</b>${showWave ? wave('EX') : ''}</div>
+    const rm = !showWave ? `<button class="btn sm" data-act="modrm:expr" aria-label="Remove EXPR from this track">REMOVE</button>` : '';
+    return `<div class="mcard"><div class="mhead"><b>EXPR · ${ax.toUpperCase()}-SLIDE</b>${showWave ? wave('EX') : rm}</div>
       <div class="rowline" style="gap:4px;margin:4px 0;flex-wrap:wrap">
         ${pill('axis', 'auto', 'AUTO')}${pill('axis', 'y', 'Y UP/DN')}${pill('axis', 'x', 'X L/R')}
         <span style="width:6px"></span>
@@ -4029,7 +4033,7 @@ requestAnimationFrame(frame);
 </script>
 <script src="gb-wasm.js"></script>
 <script>
-const GB_VERSION = "v238";
+const GB_VERSION = "v239";
 /* ============================ real sound: Plaits + drum kit compiled to WebAssembly ============================
    The same C++ as the Android app's engine (Mutable Instruments Plaits, MIT) runs here in an AudioWorklet.
    Keys, the sequencer, and every knob on the screen drive it. The old oscillator blip stays as a fallback. */

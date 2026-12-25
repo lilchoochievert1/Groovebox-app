@@ -2,6 +2,11 @@
 
 All notable changes to **Groovebox** are documented here.
 
+## [v239] - 2026-12-24
+### `EXPR` as Addable `MOD` Tab (Like `SWELL`, First Column on Left)
+- **`XMODS.expr` Integration:** Registered `expr` in `XMODS` alongside `SWELL` (`tides`) and `RANDOM` (`marb`), so adding **`EXPR`** via `+` on the `MOD` page immediately opens its own `EXPR` tab (with full-width live scope, axis/polarity/release/sensitivity controls, and `REMOVE`) and places **`EXPR`** as the **first column on the left** of the `ROUTING` matrix.
+- Updated `tests/expr_mod.test.mjs` and bumped `GB_VERSION` to `"v239"` and `sw.js` cache key to `'gb-v239'`.
+
 ## [v238] - 2026-12-24
 ### Dedicated `EXPR` Tab in `MOD` Page
 - **Dedicated `EXPR` Tab (`MOD → EXPR`):** Promoted `EXPR` to its own top-level tab in the `MOD` page alongside `ROUTING`, `LFO/ENV`, `SWELL`, and `RANDOM`, featuring its own full-width live scope (`scope(['EX'])`) and `AUTO | Y UP/DN | X L/R`, `0→1 | ±BI`, `SPRING | HOLD`, and `Sens` controls.
