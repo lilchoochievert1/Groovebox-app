@@ -64,3 +64,14 @@ A lightweight log of approved feature mini-plans, kept concise so we always know
 - **Host Bridge (`DSP_WORKER_START`..`DSP_WORKER_END`):** Clones input `Float32Array`s before transfer (preserving `REELS` buffers), supersedes stale jobs by key on rapid tempo/mode edits, and falls back synchronously if `Worker` is unavailable.
 - **Two-Cache Service Worker (`sw.js`):** Splits precaching into versioned `CACHE = 'gb-v250'` (app shell including `gb-dsp-worker.js`) and stable `BANK_CACHE = 'gb-banks-v1'` (the 62 bundled `banks/*.mp4` files), preserving `BANK_CACHE` across app updates so future releases don't re-download ~20 MB of samples.
 - **Isolation & Tests:** `gb-dsp-worker.js`, bounded `/* DSP_WORKER_START */ ... /* DSP_WORKER_END */` in `index.html`, updated `scripts/check.mjs` precache & worker validation, and `tests/dsp_worker.test.mjs`.
+
+---
+
+## v252 — Elektron-Style Hold-and-Twist P-Locks (Drums + Melodic, Zero Extra SEQ Buttons)
+- **Status:** Approved & implemented (`v252`)
+- **Pure Hold-and-Twist Ergonomics (Zero Extra SEQ Buttons):** Extended existing melodic step hold (`holdLock`) to Drum Grid / Pad steps (`holdDrumLock`) — hold any drum or melodic step (~260 ms) and twist any knob (`SRC`/`FILT`/`AMP`/`FX`) to parameter-lock that exact hit.
+- **Full Drum P-Locks (`clip.hk`):** Stores per-hit locks in `clip.hk[pad + ':' + step]` (matching `hv`/`hc`/`hr`/`hm`/`hcd`). `gbFire` applies both track-level (`paramList`) and per-pad drum (`t.vals[engine:pad:param]`) locks on that hit and restores base values on the next step via `gbRestoreLocks`.
+- **Live Lock Header & Double-Tap Clear:** Upgraded the existing header hold banner (`plockHeaderText`) to display the held step + locked parameter values in real time (`LOCK CH S5 · CUTOFF 82%`), and made double-tapping a locked knob while holding a step clear just that single parameter lock.
+- **Visual Lock Dots & Lifecycle:** Added `.dc.lk::after` and `.dc.held` in `styles.css` matching melodic cells, deep-cloned `clip.hk` in `dupPattern`, preserved `hk` in `quantiseClip` and drum hit moves, and cleaned up `hk` when deleting a drum hit.
+- **Isolation & Tests:** Bounded `/* PLOCK_V2_START */ ... /* PLOCK_V2_END */` helpers + `tests/plocks.test.mjs`.
+

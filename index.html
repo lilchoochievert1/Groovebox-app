@@ -1035,9 +1035,81 @@ function knobP(t, name, size) { let warp = '';
   if (!p && ENGINES[t.engine].drum && ENGINES[t.engine].params.includes(name)) p = { k: name, get: () => val(t, name), set: v => setVal(t, name, v), def: ENGINES[t.engine].padDef ? ENGINES[t.engine].padDef(S.pad, name) : .5, glyph: GLYPH[name], fmt: name === 'Tune' && !ENGINES[t.engine].padDef ? stFmt : undefined };   // a drum macro belongs to the selected pad, so it is not in the lane list
   if (!p) return ''; const mf = typeof macroFor === 'function' ? macroFor(t, name) : null, fc = typeof faceFor === 'function' ? faceFor(t, name) : null;
   return knob(fc && fc.label || (mf ? mf.label : name), p.get, p.set, { fmt: fc && fc.fmt || p.fmt, def: p.def, key: name, size, glyph: fc && fc.glyph || (mf ? mf.glyph : p.glyph || GLYPH[name]), bipolar: !mf && p.bipolar, labelHtml: warp || fc && fc.label || (mf ? undefined : p.labelHtml), step: mf ? undefined : p.step }); }
-const kLock = r => S.held && r.key && S.held.n.k && r.key in S.held.n.k;
-const kget = r => kLock(r) ? S.held.n.k[r.key] : r.get();
-function kset(r, v) { if (S.held && r.key) { const t = tr(); [[r.key, v]].concat(r.also ? [[r.also[0], r.also[1](v)]] : []).forEach(([k, x]) => { S.held.n.k[k] = x; if (!t.lanes.includes(k)) t.lanes.push(k); }); } else { r.set(v); if (r.also) paramList(tr()).find(q => q.k === r.also[0]).set(r.also[1](v)); } }
+/* PLOCK_V2_START */
+function plockMap(held, create) {
+  if (!held) return null;
+  if (held.n) {
+    if (!held.n.k && create) held.n.k = {};
+    return held.n.k || null;
+  }
+  if (held.clip && held.k) {
+    if (!held.clip.hk) {
+      if (!create) return null;
+      held.clip.hk = {};
+    }
+    if (!held.clip.hk[held.k]) {
+      if (!create) return null;
+      held.clip.hk[held.k] = {};
+    }
+    return held.clip.hk[held.k];
+  }
+  return null;
+}
+function plockHas(held, key) {
+  const m = key ? plockMap(held, false) : null;
+  return !!(m && key in m);
+}
+function plockGet(held, key) {
+  const m = plockMap(held, false);
+  return m ? m[key] : undefined;
+}
+function plockSet(held, t, key, v) {
+  if (!held || !key) return;
+  const m = plockMap(held, true);
+  if (!m) return;
+  m[key] = v;
+  if (t && Array.isArray(t.lanes) && !t.lanes.includes(key)) t.lanes.push(key);
+}
+function plockClearParam(held, key) {
+  const m = key ? plockMap(held, false) : null;
+  if (!m || !(key in m)) return;
+  delete m[key];
+  if (held.clip && held.clip.hk && held.k && Object.keys(m).length === 0) {
+    delete held.clip.hk[held.k];
+  }
+}
+function plockClearAll(held) {
+  if (!held) return;
+  if (held.n) { if (held.n.k) Object.keys(held.n.k).forEach(k => delete held.n.k[k]); else held.n.k = {}; return; }
+  if (held.clip && held.clip.hk && held.k) delete held.clip.hk[held.k];
+}
+function plockHeaderText(held, t) {
+  if (!held) return '';
+  const m = plockMap(held, false);
+  const ks = m ? Object.keys(m) : [];
+  const stepNum = (held.n ? held.n.s : held.s) + 1;
+  const tag = held.clip && held.pad !== undefined && typeof padSh === 'function' ? padSh(t, held.pad) + ' ' : '';
+  if (!ks.length) return `HOLD ${tag}S${stepNum}: TURN A KNOB`;
+  const parts = ks.slice(0, 3).map(k => {
+    const lbl = (typeof labelOf === 'function' ? labelOf(k) : k).toUpperCase();
+    return `${lbl} ${Math.round(m[k] * 100)}%`;
+  });
+  if (ks.length > 3) parts.push(`+${ks.length - 3}`);
+  return `LOCK ${tag}S${stepNum} · ${parts.join(' · ')}`;
+}
+/* PLOCK_V2_END */
+const kLock = r => S.held && r.key && plockHas(S.held, r.key);
+const kget = r => kLock(r) ? plockGet(S.held, r.key) : r.get();
+function kset(r, v) {
+  if (S.held && r.key) {
+    const t = tr();
+    [[r.key, v]].concat(r.also ? [[r.also[0], r.also[1](v)]] : []).forEach(([k, x]) => plockSet(S.held, t, k, x));
+    if (typeof renderHeader === 'function') renderHeader();
+  } else {
+    r.set(v);
+    if (r.also) paramList(tr()).find(q => q.k === r.also[0]).set(r.also[1](v));
+  }
+}
 function drawKnob(el) {
   const r = kreg[el.dataset.id]; if (!r) return;
   const c = el.querySelector('canvas'), d = window.devicePixelRatio || 1, s = r.size, sw = r.w || s, strip = el.closest && el.closest('.strip'), INK = (strip && strip.style.getPropertyValue('--c').trim()) || SK.ink;
@@ -1090,7 +1162,20 @@ function refreshKnob(el, dragging) {
 function knobDown(e, el) {
   e.preventDefault();
   const r = kreg[el.dataset.id], now = performance.now(), id = e.pointerId;
-  if (r.lastTap && now - r.lastTap < 300 && Math.hypot(e.clientX - r.lx, e.clientY - r.ly) < 14) { r.lastTap = 0; kset(r, r.def); refreshKnob(el, false); return; }
+  if (r.lastTap && now - r.lastTap < 300 && Math.hypot(e.clientX - r.lx, e.clientY - r.ly) < 14) {
+    r.lastTap = 0;
+    if (S.held && kLock(r)) {
+      plockClearParam(S.held, r.key);
+      if (r.also) plockClearParam(S.held, r.also[0]);
+      refreshKnob(el, false);
+      if (typeof renderHeader === 'function') renderHeader();
+      if (typeof refreshSeq === 'function') refreshSeq();
+    } else {
+      kset(r, r.def);
+      refreshKnob(el, false);
+    }
+    return;
+  }
   let y = e.clientY, x = e.clientX, fine = false, moved = false, acc = clamp01(kget(r));   // acc: where the drag has got to; a stepped knob (r.step) shows the nearest step unless held first (fine)
   const tag = el.querySelector('.ktag'), x0 = e.clientX, y0 = e.clientY;
   tag.hidden = false; tag.textContent = r.fmt(clamp01(kget(r))); S.touch = r.key; S.knobDrag = true; drawKnob(el);
@@ -1628,7 +1713,7 @@ function renderHeader() {
 function drawHeader() {
   const ae = document.activeElement; if (ae && ae.classList && ae.classList.contains('bpmin')) return;   // don't pull the field out from under a finger
   const t = tr(), sess = S.view === 'sess' || S.view === 'perf' || S.view === 'bus';
-  const title = S.held ? `<span class="hold">HOLD STEP: TURN A KNOB</span>` : S.view === 'bus' ? (S.fxBus === 4 ? `<span style="color:${MST_COL}">MASTER</span>` : `<span style="color:${BUS_COL[Math.max(0, S.fxBus)]}">BUS ${(S.buses[Math.max(0, S.fxBus)] || {}).name || ''}</span>`) : S.view === 'perf' ? `<span style="color:${PERF_COL}">PERFORM</span>` : sess ? 'SESSION' : `<span style="color:${t.color}"><b style="color:inherit">${S.track + 1}</b> <span data-short="${ENGINES[t.engine].tag}">${ENGINES[t.engine].label.toUpperCase()}</span></span>`;   // a track: its number and engine, as on the session page; session and perform: one tap between them
+  const title = S.held ? `<span class="hold">${plockHeaderText(S.held, t)}</span>` : S.view === 'bus' ? (S.fxBus === 4 ? `<span style="color:${MST_COL}">MASTER</span>` : `<span style="color:${BUS_COL[Math.max(0, S.fxBus)]}">BUS ${(S.buses[Math.max(0, S.fxBus)] || {}).name || ''}</span>`) : S.view === 'perf' ? `<span style="color:${PERF_COL}">PERFORM</span>` : sess ? 'SESSION' : `<span style="color:${t.color}"><b style="color:inherit">${S.track + 1}</b> <span data-short="${ENGINES[t.engine].tag}">${ENGINES[t.engine].label.toUpperCase()}</span></span>`;   // a track: its number and engine, as on the session page; session and perform: one tap between them
   const meters = S.theme.cpush !== 'set';
   $('#hdr').innerHTML = `<div class="hg ${meters ? '' : 'nom'}"><div class="t1">${title}</div>${meters ? `<span class="cpu" id="cpu" title="CPU: sound engine load">${cpuText()}</span>` : ''}<div class="hrow2"><span class="bpm"><button data-act="bpm:-1" aria-label="Slower">&lt;</button><span class="lcd"><i>888</i><input class="bpmin" inputmode="numeric" pattern="[0-9]*" value="${S.bpm}" aria-label="Tempo, tap to type"></span><button data-act="bpm:1" aria-label="Faster">&gt;</button></span>${meters ? `<span class="mm" id="mm" title="Master level"><i></i><i></i><b></b></span>` : ''}</div></div>`;
   hdrFit();
@@ -2448,7 +2533,9 @@ function dcLook(clip, r, s, dgMap) {
   const rt = on && clip.hr ? clip.hr[k] || 1 : 1, ch = on && clip.hc && clip.hc[k] !== undefined ? clip.hc[k] : 1, cond = on && clip.hcd ? clip.hcd[k] : '';
   const dm = dgMap !== undefined ? dgMap : dcGhostMap(clip), gv = !oob && dm ? dm.get(r + ':' + (s % 16)) : undefined;
   const isGhost = !on && gv > 0, isSkip = on && gv === -1;
-  return { cls: 'dc' + (on ? ' on' : '') + (isGhost ? ' dg' : '') + (isSkip ? ' dskip' : '') + (s % 4 === 0 ? ' b4' : '') + (mt ? ' mt' : '') + (oob ? ' oob' : ''), style: (on && mode !== 'vel' ? `opacity:${(.4 + .6 * v).toFixed(2)};` : isGhost ? `opacity:${(.22 + .55 * gv).toFixed(2)};` : '') + (mt ? `--mt:${mt.toFixed(2)}` : ''), inner: on ? stepBadge(mode, v, rt, ch, cond, clip && clip.hm ? clip.hm[k] : 0) : '' };
+  const isLk = on && !!(clip && clip.hk && clip.hk[k] && Object.keys(clip.hk[k]).length);
+  const isHeld = !!(S.held && S.held.clip === clip && S.held.k === k);
+  return { cls: 'dc' + (on ? ' on' : '') + (isLk ? ' lk' : '') + (isHeld ? ' held' : '') + (isGhost ? ' dg' : '') + (isSkip ? ' dskip' : '') + (s % 4 === 0 ? ' b4' : '') + (mt ? ' mt' : '') + (oob ? ' oob' : ''), style: (on && mode !== 'vel' ? `opacity:${(.4 + .6 * v).toFixed(2)};` : isGhost ? `opacity:${(.22 + .55 * gv).toFixed(2)};` : '') + (mt ? `--mt:${mt.toFixed(2)}` : ''), inner: on ? stepBadge(mode, v, rt, ch, cond, clip && clip.hm ? clip.hm[k] : 0) : '' };
 }
 const dcAttr = (clip, r, s) => { const l = dcLook(clip, r, s); return `class="${l.cls}"${l.style ? ` style="${l.style}"` : ''}`; };
 function paintDgrid() { const t = tr(), clip = clipOf(t, curClipIdx(t), false), dm = dcGhostMap(clip); document.querySelectorAll('#dgrid .dc').forEach(c => { const l = dcLook(clip, +c.dataset.pad, +c.dataset.s, dm); c.className = l.cls; c.setAttribute('style', l.style); if (c.innerHTML !== l.inner) c.innerHTML = l.inner; }); paintPlayhead(); }
@@ -2478,7 +2565,7 @@ function lensHtml(t, clip, kk, all) {   // all: every step of the clip (LANES), 
 function dpadHtml(t, clip) {   // drum steps for one pad at a time: big cells you can actually hit with a thumb
   const o = pageOf(t) * 16;
   const b0 = padBase(t);
-  return `<div class="dpad"><div class="dsel">${Array.from({ length: 8 }, (_, k) => b0 + k).map(r => `<button class="btn sm ${S.pad === r ? 'on' : ''}" data-act="pad:${r}">${smpEscK(padSh(t, r))}</button>`).join('')}</div><div class="dgrid big" id="dgrid" style="--c:${t.color}">${Array.from({ length: 16 }, (_, c) => { const s = o + c; return `<div class="dc ${clip && clip.hits[S.pad] && clip.hits[S.pad][s] ? 'on' : ''} ${s % 4 === 0 ? 'b4' : ''}" data-pad="${S.pad}" data-s="${s}"></div>`; }).join('')}</div></div>`;
+  return `<div class="dpad"><div class="dsel">${Array.from({ length: 8 }, (_, k) => b0 + k).map(r => `<button class="btn sm ${S.pad === r ? 'on' : ''}" data-act="pad:${r}">${smpEscK(padSh(t, r))}</button>`).join('')}</div><div class="dgrid big" id="dgrid" style="--c:${t.color}">${Array.from({ length: 16 }, (_, c) => { const s = o + c, k = S.pad + ':' + s, on = !!(clip && clip.hits[S.pad] && clip.hits[S.pad][s]), lk = on && !!(clip && clip.hk && clip.hk[k] && Object.keys(clip.hk[k]).length), hd = !!(S.held && S.held.clip === clip && S.held.k === k); return `<div class="dc ${on ? 'on' : ''} ${lk ? 'lk' : ''} ${hd ? 'held' : ''} ${s % 4 === 0 ? 'b4' : ''}" data-pad="${S.pad}" data-s="${s}"></div>`; }).join('')}</div></div>`;
 }
 function seqBody(t) {
   if (lanesAt() === 'seq' && S.seqLanes) return lanesHtml(t);   // LANES in place of the notes (SET > LANES: IN SEQ)
@@ -2500,7 +2587,7 @@ function dupPattern(t) {   // double the pattern: the second half starts as a co
   const c = clipOf(t, curClipIdx(t), true), L = clipLen(c); if (L > 64) return;
   c.notes.filter(n => n.s < L).forEach(n => c.notes.push(Object.assign(JSON.parse(JSON.stringify(n)), { s: n.s + L })));
   c.hits.forEach(r => { for (let i = 0; i < L; i++) if (r[i]) r[i + L] = true; });
-  ['hv', 'hc', 'hm', 'hr', 'hcd'].forEach(m => { if (c[m]) Object.keys(c[m]).forEach(k => { const [pd, st] = k.split(':').map(Number); if (st < L) c[m][pd + ':' + (st + L)] = c[m][k]; }); });
+  ['hv', 'hc', 'hm', 'hr', 'hcd', 'hk'].forEach(m => { if (c[m]) Object.keys(c[m]).forEach(k => { const [pd, st] = k.split(':').map(Number); if (st < L) c[m][pd + ':' + (st + L)] = m === 'hk' ? Object.assign({}, c[m][k]) : c[m][k]; }); });
   c.len = L * 2; t.pg = Math.floor(L / 16); S.follow = false;
 }
 function laneShape(t, name, kind) {
@@ -3945,6 +4032,11 @@ function holdLock(note, getMoved) {  // hold a step for a moment: turn a knob in
   if (!note) return 0;
   return setTimeout(() => { if (!getMoved()) { S.held = { n: note }; refreshSeq(); renderHeader(); drawAllKnobs(); } }, 260);
 }
+function holdDrumLock(clip, pad, s, getMoved) {  // hold a drum hit: turn any knob to parameter-lock it
+  if (!clip) return 0;
+  const k = pad + ':' + s;
+  return setTimeout(() => { if (!getMoved() && clip.hits[pad] && clip.hits[pad][s]) { S.held = { clip, pad, s, k }; refreshSeq(); renderHeader(); drawAllKnobs(); } }, 260);
+}
 function releaseHold() { if (S.held) { S.held = null; renderHeader(); drawAllKnobs(); } }
 /* QUANTISE: snap every note and drum hit in the clip to a coarser grid (q steps) */
 function quantiseClip(clip, q) {
@@ -3955,8 +4047,8 @@ function quantiseClip(clip, q) {
   clip.notes = notes;
   clip.hits.forEach((row, pad) => {
     const old = row.slice(), moved = {}; for (let i = 0; i < row.length; i++) row[i] = false;
-    old.forEach((on, i) => { if (!on) return; const j = snap(i); row[j] = true; ['hv', 'hc'].forEach(m => { if (clip[m] && clip[m][pad + ':' + i] !== undefined) (moved[m] || (moved[m] = {}))[pad + ':' + j] = clip[m][pad + ':' + i]; }); });
-    ['hv', 'hc'].forEach(m => { if (!clip[m]) return; Object.keys(clip[m]).filter(k => k.startsWith(pad + ':')).forEach(k => delete clip[m][k]); Object.assign(clip[m], moved[m] || {}); });
+    old.forEach((on, i) => { if (!on) return; const j = snap(i); row[j] = true; ['hv', 'hc', 'hk'].forEach(m => { if (clip[m] && clip[m][pad + ':' + i] !== undefined) (moved[m] || (moved[m] = {}))[pad + ':' + j] = clip[m][pad + ':' + i]; }); });
+    ['hv', 'hc', 'hk'].forEach(m => { if (!clip[m]) return; Object.keys(clip[m]).filter(k => k.startsWith(pad + ':')).forEach(k => delete clip[m][k]); Object.assign(clip[m], moved[m] || {}); });
   });
 }
 /* v167, pressing a step: a quick drag draws (the roll: sideways is length; the drum grid paints), a SHORT HOLD (a tick) then a drag
@@ -4080,31 +4172,32 @@ function dgridDown(e, cell) {  // drum matrix: NOTE mode toggles/paints; VEL/RTC
     const up = ev => { if (ev.pointerId !== id) return; removeEventListener('pointermove', mv); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); if (ed === 'prob' && !pMoved) setProb(p0 + 1); if (typeof gbChip === 'function') gbChip(''); if (typeof histPush === 'function') histPush(); };
     addEventListener('pointermove', mv); addEventListener('pointerup', up); addEventListener('pointercancel', up); return;
   }
-  const apply = el => { if (!el || el.dataset.pad === undefined) return; const r = +el.dataset.pad, s = +el.dataset.s; if (clip.hits[r][s] !== paint) { clip.hits[r][s] = paint; el.classList.toggle('on', paint); if (!paint) el.removeAttribute('style'); } };
+  const apply = el => { if (!el || el.dataset.pad === undefined) return; const r = +el.dataset.pad, s = +el.dataset.s; if (clip.hits[r][s] !== paint) { clip.hits[r][s] = paint; el.classList.toggle('on', paint); if (!paint) { el.removeAttribute('style'); if (clip.hk) delete clip.hk[r + ':' + s]; } } };
   if (S.pad !== r0) selectPad(r0); if (!wasOn) apply(cell);
   const x0 = e.clientX, y0 = e.clientY, cw = cell.getBoundingClientRect().width; let mode = '', at = [r0, s0];
   const key = () => at[0] + ':' + at[1], v0 = clip.hv && clip.hv[r0 + ':' + s0] !== undefined ? clip.hv[r0 + ':' + s0] : .85, mt0 = clip.hm ? clip.hm[r0 + ':' + s0] || 0 : 0;
   const stg = stepStages();
+  const lockTimer = holdDrumLock(clip, r0, s0, () => !!mode);
   const move = ev => {
     if (ev.pointerId !== id) return;
     const dx = ev.clientX - x0, dy = ev.clientY - y0;
-    if (!mode) { if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return; const g = stg.get(); stg.stop(); mode = g === 2 ? 'move' : g === 1 ? (Math.abs(dx) >= Math.abs(dy) ? 'mt' : 'vel') : 'paint'; if (mode === 'paint' && wasOn) apply(cell); }
+    if (!mode) { if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return; clearTimeout(lockTimer); releaseHold(); const g = stg.get(); stg.stop(); mode = g === 2 ? 'move' : g === 1 ? (Math.abs(dx) >= Math.abs(dy) ? 'mt' : 'vel') : 'paint'; if (mode === 'paint' && wasOn) apply(cell); }
     if (mode === 'paint') { apply(document.elementFromPoint(ev.clientX, ev.clientY)); return; }
     if (mode === 'vel') { const v = Math.max(.05, Math.min(1, v0 - dy / 110)); (clip.hv || (clip.hv = {}))[key()] = Math.round(v * 100) / 100; if (typeof gbChip === 'function') gbChip('VELOCITY ' + Math.round(v * 100) + '%'); paintDgrid(); return; }
     if (mode === 'mt') { const v = mtStep(mt0, dx, cw), k = key(); if (v) (clip.hm || (clip.hm = {}))[k] = v; else if (clip.hm) delete clip.hm[k]; if (typeof gbChip === 'function') gbChip(mtLabel(v)); paintDgrid(); return; }
-    // move: the hit (with its velocity, chance and timing) follows the finger to an empty step on any pad
+    // move: the hit (with its velocity, chance, timing and parameter locks) follows the finger to an empty step on any pad
     const el = document.elementFromPoint(ev.clientX, ev.clientY); if (!el || el.dataset.pad === undefined || !el.closest('#dgrid')) return;
     const r2 = +el.dataset.pad, s2 = +el.dataset.s; if ((r2 === at[0] && s2 === at[1]) || clip.hits[r2][s2]) return;
     const k1 = key(), k2 = r2 + ':' + s2; clip.hits[at[0]][at[1]] = false; clip.hits[r2][s2] = true;
-    ['hv', 'hc', 'hm'].forEach(m => { if (clip[m] && clip[m][k1] !== undefined) { clip[m][k2] = clip[m][k1]; delete clip[m][k1]; } });
+    ['hv', 'hc', 'hm', 'hr', 'hcd', 'hk'].forEach(m => { if (clip[m] && clip[m][k1] !== undefined) { clip[m][k2] = clip[m][k1]; delete clip[m][k1]; } });
     if (r2 !== at[0]) selectPad(r2); at = [r2, s2]; if (typeof hapFeel === 'function') hapFeel('pick'); paintDgrid();
   };
   const up = ev => {
-    if (ev.pointerId !== id) return; const g = stg.get(); stg.stop();
+    if (ev.pointerId !== id) return; const g = stg.get(); clearTimeout(lockTimer); stg.stop();
     removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
-    if (!mode && wasOn && g === 0 && ev.type === 'pointerup') apply(cell);   // a tap on a hit takes it away; a hold leaves it
+    if (!mode && wasOn && !S.held && g === 0 && ev.type === 'pointerup') apply(cell);   // a tap on a hit takes it away; a hold leaves it
     if ((mode === 'vel' || mode === 'mt') && typeof gbChip === 'function') gbChip('');
-    paintDgrid(); if (mode && typeof histPush === 'function') histPush();
+    releaseHold(); paintDgrid(); if (mode && typeof histPush === 'function') histPush();
   };
   addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', up);
 }
@@ -4182,7 +4275,7 @@ requestAnimationFrame(frame);
 </script>
 <script src="gb-wasm.js"></script>
 <script>
-const GB_VERSION = "v251";
+const GB_VERSION = "v252";
 /* ============================ real sound: Plaits + drum kit compiled to WebAssembly ============================
    The same C++ as the Android app's engine (Mutable Instruments Plaits, MIT) runs here in an AudioWorklet.
    Keys, the sequencer, and every knob on the screen drive it. The old oscillator blip stays as a fallback. */
@@ -5059,7 +5152,16 @@ setInterval(gbSync, 40);
 const gbLocked = new Map();   // by track, not by number: tracks move when they change bus
 function gbRestoreLocks(t) {
   const lb = gbLocked.get(t); if (!lb) return;
-  const pl = paramList(t); Object.keys(lb).forEach(k => { const p = pl.find(x => x.k === k); if (p) p.set(lb[k]); }); gbLocked.delete(t);
+  const pl = paramList(t);
+  Object.keys(lb).forEach(k => {
+    if (k.startsWith('@pad:')) {
+      const vk = t.engine + ':' + k.slice(5);
+      if (lb[k] === undefined) delete t.vals[vk]; else t.vals[vk] = lb[k];
+    } else {
+      const p = pl.find(x => x.k === k); if (p) p.set(lb[k]);
+    }
+  });
+  gbLocked.delete(t);
 }
 /* v201: Trig Conditions (1:2, 2:2, 1:4, 2:4, 3:4, 4:4) + probability */
 function gbCondOk(cond, cycle) {
@@ -5079,6 +5181,19 @@ function gbFire(t, clip, st, cycle) {
     if (ch < 1 && Math.random() > ch) return;
     if (clip.hcd && clip.hcd[k] && !gbCondOk(clip.hcd[k], cycle)) return;
     const gm = typeof grooveFireMod === 'function' ? grooveFireMod(t, pad) : null; if (gm && gm.skip) return;   // under a GROOVE drummer: a fill or a drop takes this hit, or it is shuffled and shaded
+    const hk = clip.hk && clip.hk[k];
+    if (hk && Object.keys(hk).length) {
+      const pl = paramList(t), base = gbLocked.get(t) || (gbLocked.set(t, {}), gbLocked.get(t));
+      Object.keys(hk).forEach(lk => {
+        const p = pl.find(x => x.k === lk);
+        if (p) { if (!(lk in base)) base[lk] = p.get(); p.set(hk[lk]); }
+        else if (t.vals) {
+          const pk = '@pad:' + pad + ':' + lk, vk = t.engine + ':' + pad + ':' + lk;
+          if (!(pk in base)) base[pk] = t.vals[vk];
+          t.vals[vk] = hk[lk];
+        }
+      });
+    }
     const rt = Math.max(1, Math.min(4, (clip.hr && clip.hr[k]) || 1));
     const baseMt = (clip.hm ? clip.hm[k] || 0 : 0) + (gm ? gm.mt : 0);
     const baseV = Math.max(.05, Math.min(1, vel(clip.hv && clip.hv[k] !== undefined ? clip.hv[k] : .85) + (gm ? gm.dv : 0)));

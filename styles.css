@@ -156,8 +156,8 @@ canvas.eqg { display: block; width: 100%; height: 56px; margin: 2px 0 4px; borde
 .cell.b4 { background: #1b1b19; } .cell.out { background: #070707; } .cell.blk { background: #0d0d0c; }
 .cell.on { background: var(--c); }
 .cell.tail { background-image: repeating-linear-gradient(45deg, var(--c) 0 2px, #111110 2px 4px); }
-.cell.lk::after { content: ""; position: absolute; right: 1px; top: 1px; width: 3px; height: 3px; background: var(--mag); }
-.cell.held { outline: 2px solid var(--mag); outline-offset: -1px; animation: blink .5s steps(2) infinite; }
+.cell.lk::after, .dc.lk::after { content: ""; position: absolute; right: 1px; top: 1px; width: 3px; height: 3px; background: var(--mag); }
+.cell.held, .dc.held { outline: 2px solid var(--mag); outline-offset: -1px; animation: blink .5s steps(2) infinite; }
 .cell.ph { box-shadow: inset 0 0 0 1px var(--ink); }
 .stepcols { display: grid; grid-template-columns: repeat(16, minmax(0, 1fr)); gap: 2px; height: 100%; touch-action: none; }
 .sc { display: grid; grid-template-rows: 22px minmax(0, 1fr); gap: 2px; min-height: 0; }
@@ -404,7 +404,7 @@ body:not(.nodots) .vs .st i, body:not(.nodots) .meter i, body:not(.nodots) .kbar
 .hdr .t1 { font-size: 20px; font-weight: 700; }
 .pt, .btn { font-weight: 700; }
 .vs .sv { font-size: 12px; }
-@media (prefers-reduced-motion: reduce) { .page.in-l, .page.in-r, .cell.held, .clip.queued, .rec.on.run { animation: none; } .meter i { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .page.in-l, .page.in-r, .cell.held, .dc.held, .clip.queued, .rec.on.run { animation: none; } .meter i { transition: none; } }
 
 /* ---- round 1: header groups, panes, side-by-side envelopes, compact source ---- */
 .pstrip { grid-template-columns: repeat(5, 1fr); }

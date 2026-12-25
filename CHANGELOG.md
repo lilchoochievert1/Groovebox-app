@@ -2,6 +2,12 @@
 
 All notable changes to **Groovebox** are documented here.
 
+## [v252] - 2026-12-25
+### Elektron-Style Hold-and-Twist P-Locks (Drums + Melodic, Zero Extra SEQ Buttons)
+- **Drum Track Parameter Locks (`clip.hk` + `holdDrumLock`):** Hold any drum step in `#dgrid` or `#dpad` (~260 ms) and twist any knob (`SRC`/`FILT`/`AMP`/`FX`) to parameter-lock that hit — zero extra buttons added to the SEQ grid. `gbFire` and `gbRestoreLocks` now apply and restore both track/FX parameters and per-pad drum parameters (`Tune`, `Decay`, `Tone`, `Snap`).
+- **Live Lock Header & Double-Tap Clear (`PLOCK_V2_START`..`PLOCK_V2_END`):** Upgraded the existing header hold bar to show live locked parameter readouts (`LOCK CH S5 · CUTOFF 82% · HAT DECAY 25%`) while holding any melodic or drum step; double-tapping a locked knob while holding a step clears just that single parameter lock.
+- **Visuals, Pattern Operations & Tests:** Added magenta `.dc.lk::after` lock dots and `.dc.held` outlines in `styles.css` matching melodic steps, deep-cloned `clip.hk` in `dupPattern`, preserved `hk` across `quantiseClip` and drum hit moves, cleaned up `hk` on hit deletion, added `tests/plocks.test.mjs`, and bumped `GB_VERSION` / `sw.js` cache to `v252`.
+
 ## [v251] - 2026-12-25
 ### Structural Foundation (Part 2) — Zero-Build Modularization of `index.html`
 - **Cut `index.html` in Half (16,510 → 8,425 lines):** Extracted three cleanly bounded zero-build `<script src="...">` modules in exact load order with zero behavioral change:
