@@ -2,6 +2,14 @@
 
 All notable changes to **Groovebox** are documented here.
 
+## [v248] - 2026-12-25
+### Sampling Cleanup — 4s Radio Pre-Roll, Clean Looper `Start`/`End`, Fine Drag, Simple Key & `AUTO SYNC | RAW` A/B
+- **4-Second Radio `● REC` Pre-Roll (`radSkipTail`):** Tapping `● REC` on a live station automatically prepends up to 4 seconds from the rolling Skip-Back buffer so starting slightly late never loses Beat 1 (and positions `looper:Start` at the pre-roll boundary when in `RAW` mode so you can pull left if needed).
+- **Clean Looper Waveform (`Start` & `End` Only):** Hid interior warp pins (`2, 3, 4…`) and disabled their touch interception by default so you only ever grab `Start` or `End`. Power users can re-enable warp pins anytime via **`Pins: OFF | ON`** inside `SAMPLE // EDIT`.
+- **Fine `Start` / `End` Control (Zero Extra Buttons):** Kept pinch-to-zoom on the waveform and added vertical-distance fine-drag scaling — pull your finger up or down while dragging `Start` or `End` to gear down into micro-precision.
+- **Simple Read-Only Key Badge (`SMP_KEY_SIMPLE_START`..`SMP_KEY_SIMPLE_END`):** Added a lightweight 12-bin FFT chroma key detector that displays the detected key right next to BPM inside `SAMPLE // EDIT` (e.g., `BPM 118 · F# MIN`).
+- **`SET // EXPERIMENTS` A/B (`LOOPER SAMPLE LOAD: AUTO SYNC | RAW`):** Defaults to **`AUTO SYNC`** (runs `smpAutoSync` on load, still fine-draggable) with **`RAW`** to test loading samples untouched. Added `tests/sampling_v248.test.mjs` and bumped `GB_VERSION` / `sw.js` cache to `v248`.
+
 ## [v247] - 2026-12-25
 ### Sampling Overhaul Phase 1 — SP-404 Style Radio Skip-Back (`⏪ GRAB 30S`)
 - **Always-Rolling 30s Skip-Back Buffer (`RAD_SKIPBACK_START`..`RAD_SKIPBACK_END`):** Listening to any recordable (CORS-open) station in `SAMPLE // RADIO` automatically maintains a rolling 30-second FIFO buffer (capped at 1.8 MB). Hear something great → tap **`⏪ GRAB 24S`** *after* it finishes to decode straight into `EDIT` with plenty of audio before and after (zero need to predict Beat 1 or lose bar 8).

@@ -32,6 +32,18 @@ A lightweight log of approved feature mini-plans, kept concise so we always know
 - **Status:** Shipped (`v247`), replacing `v246` fixed-bar prediction after real-world testing showed fixed-bar auto-stop cuts off phrases if you start 1 bar early.
 - **Where it lives:** `SAMPLE // RADIO` deck.
 - **How it works:** Tuning any recordable station starts a rolling 30-second FIFO stream ring (`RAD_SKIP_SECS = 30`, capped at 1.8 MB). Listen freely, then tap **`⏪ GRAB 24S`** *after* you hear a great phrase to decode straight into `EDIT` with generous padding before/after — plus free **`● REC`** backup up to 90s.
-- **Next Phases:** `v248` (`Start`/`End` + `+ CLICK` audition + opt-in `LAZY WARP` tap-to-pin), `v249` (Norns `MLR` live cut + SP-404 3-band/Mid-Side Isolator).
+- **Next Phases:** `v248` (4s Radio `● REC` pre-roll, uncluttered `Start`/`End` waveform + vertical fine-drag, opt-in Warp Pins in `EDIT`, simple key badge, `SET // EXPERIMENTS` `AUTO SYNC | RAW`), `v249` (Norns `MLR` live cut + SP-404 3-band/Mid-Side Isolator).
 - **Isolation & Tests:** Bounded `/* RAD_SKIPBACK_START */ ... /* RAD_SKIPBACK_END */` block + `tests/radio_skipback.test.mjs`.
+
+---
+
+## v248 — Sampling Cleanup: 4s Radio Pre-Roll, Clean `Start`/`End`, Fine Drag, Simple Key & `AUTO SYNC | RAW` A/B
+- **Status:** Approved & implemented (`v248`)
+- **4s Pre-Roll on Radio `● REC`:** Prepends up to 4 seconds from the rolling `RAD_LIVE.skip` buffer (`radSkipTail`) when tapping `● REC`, so starting slightly late never loses Beat 1 (and positions `looper:Start` at the pre-roll boundary in `RAW` mode).
+- **Clean Looper Waveform (`Start` & `End` only):** Interior warp pins (`2, 3, 4…`) are hidden and non-interactive by default; deeper warp pin editing moves to an opt-in **`Pins: OFF | ON`** row inside `SAMPLE // EDIT`.
+- **Fine `Start`/`End` Control (Zero Extra Buttons):** Existing pinch-to-zoom on the waveform plus vertical-distance fine-drag scaling when pulling a finger vertically away from `Start`/`End`.
+- **Simple Read-Only Key Badge:** Bounded `/* SMP_KEY_SIMPLE_START */ ... /* SMP_KEY_SIMPLE_END */` 12-bin FFT chroma detector displays the detected key right next to BPM inside `SAMPLE // EDIT` (e.g., `BPM 118 · F# MIN`).
+- **`SET // EXPERIMENTS` A/B (`LOOPER SAMPLE LOAD: AUTO SYNC | RAW`):** Defaults to `AUTO SYNC` (auto-syncs beat grid on load, still fine-draggable) with `RAW` to test loading samples untouched.
+- **Isolation & Tests:** `tests/sampling_v248.test.mjs`.
+
 

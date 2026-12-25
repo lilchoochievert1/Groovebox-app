@@ -2988,7 +2988,10 @@ ${seg('Breaks UI', opt('ab:brkui:gen', 'BREAKBEAT GEN', !T.brkui || T.brkui === 
 </div><div class="hint" style="margin:0 0 10px;line-height:1.5">BREAKBEAT GEN (DEFAULT): DETERMINISTIC SEED GENERATOR WITH STYLE, CHOP, FILLS &amp; 4-BAR OVERLAPPING FX LANES.<br>CLASSIC CHOP: MANUAL DRAG-AND-DROP WAVEFORM SLICER FOR DIRECT COMPARISON.</div>
 <div class="lbl">AWAKE SEQUENCER UI</div><div class="kv-b">
 ${seg('Awake OLED', opt('ab:awui:orbits', 'ORBITS', !T.awui || T.awui === 'orbits') + opt('ab:awui:norns', 'NORNS OG', T.awui === 'norns'))}
-</div><div class="hint" style="margin:0;line-height:1.5">ORBITS: TWIN CONCENTRIC PHASE RINGS + MELODIC TRACE ABOVE STEP BARS.<br>NORNS OG: FAITHFUL MONOCHROME 128×64 NORNS STEP-BAR OLED WITH ZERO EXTRA CHROME.</div>`,
+</div><div class="hint" style="margin:0 0 10px;line-height:1.5">ORBITS: TWIN CONCENTRIC PHASE RINGS + MELODIC TRACE ABOVE STEP BARS.<br>NORNS OG: FAITHFUL MONOCHROME 128×64 NORNS STEP-BAR OLED WITH ZERO EXTRA CHROME.</div>
+<div class="lbl">LOOPER SAMPLE LOAD</div><div class="kv-b">
+${seg('Auto-snap', opt('ab:lpauto:auto', 'AUTO SYNC', T.lpauto !== 'raw') + opt('ab:lpauto:raw', 'RAW', T.lpauto === 'raw'))}
+</div><div class="hint" style="margin:0;line-height:1.5">AUTO SYNC (DEFAULT): AUTO-SNAPS START/END TO DETECTED BARS ON LOAD (STILL FINE-DRAGGABLE).<br>RAW: LOADS UNTOUCHED SO YOU SET START/END BY EAR (WITH 4S RADIO PRE-ROLL).</div>`,
     look: `<div class="lbl">THEME &amp; DISPLAY</div><div class="kv-b">
 ${seg('Screen', opt('skin:green', 'GREEN', T.skin === 'green') + opt('skin:amber', 'AMBER', T.skin === 'amber') + opt('skin:paper', 'PAPER', T.skin === 'paper') + opt('skin:steel', 'STEEL', T.skin === 'steel'))}
 ${seg('Glyph display', opt('ab:gfin:scanline', 'SCANLINE', !T.gfin || T.gfin === 'scanline') + opt('ab:gfin:microdot', 'MICRO-DOT', T.gfin === 'microdot') + opt('ab:gfin:phosphor', 'PHOSPHOR', T.gfin === 'phosphor') + opt('ab:gfin:vector', 'VECTOR', T.gfin === 'vector'))}
@@ -3714,7 +3717,7 @@ document.addEventListener('click', e => {
     case 'rsnap': S.theme.rsnap = ['1', '2', '4'].includes(x) ? x : '1'; applyTheme(); renderSheet(); return;
     case 'glay': S.theme.glay = S.theme.glay === 'chrom' ? 'scale' : 'chrom'; applyTheme(); renderDock(); return;   // GRID: ALL KEYS shows every note with the scale lit; off, only the scale's notes
     case 'hlay': S.theme.hlay = S.theme.hlay === 'wicki' ? 'harm' : 'wicki'; applyTheme(); renderDock(); return;   // HEX: Harmonic Table vs Wicki-Hayden lattice
-    case 'ab': if (['arm', 'fps', 'urpos', 'rlen', 'drag', 'pfl', 'hap', 'strum', 'scn', 'htick', 'slaunch', 'hold', 'lanesAt', 'mxbar', 'gfin', 'dsplit', 'dtstyle', 'ftstyle', 'seqbg', 'plstyle', 'brkui', 'awui'].includes(x)) S.theme[x] = x === 'dsplit' ? +y : y; if (x === 'hap') { S.hapMsg = ''; buzz(20); } applyTheme(); renderAll(); if (['mxbar', 'gfin', 'dsplit', 'dtstyle', 'ftstyle', 'seqbg', 'plstyle', 'brkui', 'awui'].includes(x)) renderSheet(); return;
+    case 'ab': if (['arm', 'fps', 'urpos', 'rlen', 'drag', 'pfl', 'hap', 'strum', 'scn', 'htick', 'slaunch', 'hold', 'lanesAt', 'mxbar', 'gfin', 'dsplit', 'dtstyle', 'ftstyle', 'seqbg', 'plstyle', 'brkui', 'awui', 'lpauto'].includes(x)) S.theme[x] = x === 'dsplit' ? +y : y; if (x === 'hap') { S.hapMsg = ''; buzz(20); } applyTheme(); renderAll(); if (['mxbar', 'gfin', 'dsplit', 'dtstyle', 'ftstyle', 'seqbg', 'plstyle', 'brkui', 'awui', 'lpauto'].includes(x)) renderSheet(); return;
     case 'haptest': {   // say plainly what the phone answered, since a missing buzz is otherwise a mystery
       const r = navigator.vibrate ? navigator.vibrate(250) : null; if (r === null) { iosTick(); setTimeout(iosTick, 180); setTimeout(iosTick, 360); }
       S.hapMsg = r === null && isIOS() ? 'IPHONE: THIS BUTTON CANNOT TICK. TAP A KEY, PAD OR TRIANGLE ON THE PLAY PANE: IT TICKS AS YOUR FINGER LIFTS (NEEDS SYSTEM HAPTICS ON).' : r === true ? 'SENT A 250 MS BUZZ. NOTHING? CHECK THE PHONE\'S VIBRATION AND TOUCH FEEDBACK SETTINGS, AND BATTERY SAVER.' : r === false ? 'THE BROWSER REFUSED TO VIBRATE. TAP THE PAGE ONCE AND TRY AGAIN.' : 'THIS BROWSER CANNOT VIBRATE (IPHONE WEB PAGES CANNOT).';
@@ -4179,7 +4182,7 @@ requestAnimationFrame(frame);
 </script>
 <script src="gb-wasm.js"></script>
 <script>
-const GB_VERSION = "v247";
+const GB_VERSION = "v248";
 /* ============================ real sound: Plaits + drum kit compiled to WebAssembly ============================
    The same C++ as the Android app's engine (Mutable Instruments Plaits, MIT) runs here in an AudioWorklet.
    Keys, the sequencer, and every knob on the screen drive it. The old oscillator blip stays as a fallback. */
@@ -7410,8 +7413,11 @@ async function smpLoad(ti, id, label) {
   const r = await smpGet(id); if (!r) return;
   o.id = id; o.name = label || r.name; o.secs = Math.round(r.data.length / SMP_RATE * 10) / 10; o.marks = []; o.region = null;
   if (t.engine === 'mangle') mangleSeed(t, r.data);
-  if (t.engine === 'looper' && prevBase !== nextBase && r.data.length >= SMP_RATE * 1.5 && typeof smpAutoSync === 'function') {
+  if (t.engine === 'looper' && prevBase !== nextBase && r.data.length >= SMP_RATE * 1.5 && S.theme.lpauto !== 'raw' && typeof smpAutoSync === 'function') {
     smpAutoSync(t, o, r);
+  } else if (t.engine === 'looper' && prevBase !== nextBase) {
+    o.warps = null; o.warpId = null; o.warpReelId = null;
+    t.vals['looper:Start'] = 0; t.vals['looper:End'] = 1;
   } else if (t.engine === 'looper' && prevBase === nextBase && typeof smpBakeWarpSoon === 'function') {
     o.warpId = id;
     smpBakeWarpSoon(t, 20);
@@ -7530,13 +7536,15 @@ function smpDraw(cv, t) {
           const wx = Math.round(fx(wa));
           if (wx < -2 || wx > w + 2) continue;
           if (b > 0) {
-            g.fillStyle = ink; g.globalAlpha = .72;
-            for (let y = 11; y < h; y += 3) g.fillRect(wx, y, 1, 2);
+            g.fillStyle = ink; g.globalAlpha = o.showPins ? .72 : .28;
+            for (let y = o.showPins ? 11 : 0; y < h; y += 3) g.fillRect(wx, y, 1, 2);
             g.globalAlpha = 1;
-            // Draggable warp marker pin at top of bar line
-            g.fillStyle = ink; g.fillRect(wx - 5, 0, 11, 11);
-            g.fillStyle = '#000'; g.textAlign = 'center'; g.fillText(String(b + 1), wx, 9);
-            g.textAlign = 'left';
+            if (o.showPins) {
+              // Draggable warp marker pin at top of bar line (opt-in via EDIT -> Pins)
+              g.fillStyle = ink; g.fillRect(wx - 5, 0, 11, 11);
+              g.fillStyle = '#000'; g.textAlign = 'center'; g.fillText(String(b + 1), wx, 9);
+              g.textAlign = 'left';
+            }
           } else if (wx <= w - 10) {
             g.fillStyle = ink2; g.fillText('1', wx + 3, 11);
           }
@@ -7693,32 +7701,40 @@ addEventListener('pointerdown', e => {
       const warps = typeof smpEnsureWarps === 'function' ? smpEnsureWarps(t, o) : [sa, sb];
       if (G.mode === '') {
         let hitW = -1, bestD = tol;
-        for (let k = 1; k < warps.length - 1; k++) {
-          const d = Math.abs(f - warps[k]);
-          if (d < bestD) { bestD = d; hitW = k; }
+        if (o.showPins) {
+          for (let k = 1; k < warps.length - 1; k++) {
+            const d = Math.abs(f - warps[k]);
+            if (d < bestD) { bestD = d; hitW = k; }
+          }
         }
         if (hitW > 0) { G.mode = 'warp'; G.warpIdx = hitW; }
-        else G.mode = Math.abs(f - sb) < tol ? 'end' : 'start';
+        else { G.mode = Math.abs(f - sb) < Math.abs(f - sa) ? 'end' : 'start'; G.anchorV = G.mode === 'end' ? sb : sa; G.anchorX = x; }
       }
       if (G.mode === 'warp' && G.warpIdx > 0 && G.warpIdx < warps.length - 1) {
         const k = G.warpIdx;
         warps[k] = Math.max(warps[k - 1] + 0.004, Math.min(warps[k + 1] - 0.004, f));
-      } else if (G.mode === 'end') {
-        const ne = Math.max(f, sa + .005);
-        t.vals['looper:End'] = ne;
-        const durSecs = (ne - sa) * (r.data.length / SMP_RATE);
-        if (durSecs > 0.25) { o.clipBpm = Math.max(50, Math.min(220, ((o.lpBars || 4) * 4 * 60) / durSecs)); o.clipBpmId = o.id; }
+      } else if (G.mode === 'end' || G.mode === 'start') {
+        const fine = 1 / (1 + Math.max(0, Math.abs(G.curY - e.clientY) - 18) / 16);
+        const nf = clamp01(G.anchorV + ((x - G.anchorX) / Math.max(1, rect().width)) * (vw.b - vw.a) * fine);
+        if (G.mode === 'end') {
+          const ne = Math.max(nf, sa + .005);
+          t.vals['looper:End'] = ne;
+          const durSecs = (ne - sa) * (r.data.length / SMP_RATE);
+          if (durSecs > 0.25) { o.clipBpm = Math.max(50, Math.min(220, ((o.lpBars || 4) * 4 * 60) / durSecs)); o.clipBpmId = o.id; }
+        } else setVal(t, 'Start', Math.min(nf, sb - .005));
       }
-      else setVal(t, 'Start', f);
     } else if (!sliceMode) {
       const sa = val(t, 'Start'), sb = val(t, 'End');
-      if (G.mode === '') G.mode = Math.abs(f - sa) <= Math.abs(f - sb) ? 'start' : 'end';
-      if (G.mode === 'start') setVal(t, 'Start', Math.min(f, sb - .002)); else setVal(t, 'End', Math.max(f, sa + .002));
+      if (G.mode === '') { G.mode = Math.abs(f - sa) <= Math.abs(f - sb) ? 'start' : 'end'; G.anchorV = G.mode === 'start' ? sa : sb; G.anchorX = x; }
+      const fine = 1 / (1 + Math.max(0, Math.abs(G.curY - e.clientY) - 18) / 16);
+      const nf = clamp01(G.anchorV + ((x - G.anchorX) / Math.max(1, rect().width)) * (vw.b - vw.a) * fine);
+      if (G.mode === 'start') setVal(t, 'Start', Math.min(nf, sb - .002)); else setVal(t, 'End', Math.max(nf, sa + .002));
     }
   };
+  G.curY = e.clientY;
   if (t.engine !== 'mangle') G.hold = setTimeout(() => { if (!G.moved && G.pts.size === 1) { smpToggleMark(o, fOf(e.clientX) * n, 14 / Math.max(1, rect().width) * (vw.b - vw.a) * n); G.moved = true; G.mode = ''; if (typeof renderDock === 'function') renderDock(); } }, 450);
   const mv = ev => {
-    if (!G.pts.has(ev.pointerId)) return; G.pts.set(ev.pointerId, [ev.clientX, ev.clientY]);
+    if (!G.pts.has(ev.pointerId)) return; G.pts.set(ev.pointerId, [ev.clientX, ev.clientY]); G.curY = ev.clientY;
     if (G.pts.size >= 2) {
       clearTimeout(G.hold); G.moved = true; const [p, q] = [...G.pts.values()], d = Math.hypot(p[0] - q[0], p[1] - q[1]), mx = (p[0] + q[0]) / 2;
       if (G.pinch) { const span = vw.b - vw.a, ns = Math.min(1, Math.max(.004, span * G.pinch.d / Math.max(10, d))), c = fOf(G.pinch.mx), k = (c - vw.a) / span, c2 = fOf(mx); vw.a = Math.max(0, Math.min(1 - ns, c - k * ns + (c - c2))); vw.b = vw.a + ns; }
@@ -7981,6 +7997,21 @@ function radSkipAssemble(sk) {
   }
   return raw.slice(start);
 }
+function radSkipTail(sk, secs, nowMs) {
+  if (!sk || !sk.chunks.length) return { chunks: [], bytes: 0, secs: 0 };
+  const t = nowMs !== undefined ? nowMs : performance.now();
+  const cutoff = t - Math.max(0.5, secs || 4) * 1000;
+  const chunks = [];
+  let bytes = 0, firstT = t;
+  for (const c of sk.chunks) {
+    if (c.t >= cutoff) {
+      if (!chunks.length) firstT = c.t;
+      chunks.push(c.b);
+      bytes += c.b.length;
+    }
+  }
+  return { chunks, bytes, secs: Math.max(0, (t - firstT) / 1000) };
+}
 /* RAD_SKIPBACK_END */
 const radRecLabel = secs => '● REC ' + Math.max(0, secs || 0).toFixed(1) + 'S';
 
@@ -8103,10 +8134,12 @@ async function radRecToggle() {
   const st = RAD_LIVE.cur || RAD_LIVE.list[0] || RAD_CURATED[0];
   if (!st) return;
   if (!RAD_LIVE.audio) radPlay(st);
+  // Keep up to 4 seconds of rolling Skip-Back audio as pre-roll so starting slightly late never loses Beat 1
+  const pre = RAD_LIVE.skip && RAD_LIVE.skip.st && RAD_LIVE.skip.st.url === st.url ? radSkipTail(RAD_LIVE.skip, 4) : { chunks: [], bytes: 0, secs: 0 };
   radSkipStop();
   RAD_LIVE.err = '';
   const ctrl = new AbortController();
-  const r = { ctrl, chunks: [], bytes: 0, t0: performance.now(), ti: S.track, st, stopping: false, aborted: false };
+  const r = { ctrl, chunks: pre.chunks.slice(), bytes: pre.bytes, preSecs: pre.secs, t0: performance.now(), ti: S.track, st, stopping: false, aborted: false };
   RAD_LIVE.rec = r;
   RAD_LIVE.state = 'rec';
   if (RAD_LIVE.tm) clearInterval(RAD_LIVE.tm);
@@ -8183,7 +8216,16 @@ async function radRecDecode(r) {
     smpIdbPut(id, { name, data, side });
     radStop();
     bwUi('sample').tab = 'edit';
-    smpLoad(r.ti, id, name);
+    await smpLoad(r.ti, id, name);
+    if (r.preSecs > 0.3 && S.theme.lpauto === 'raw') {
+      const trk = tracks[r.ti], totalSecs = data.length / SMP_RATE;
+      if (trk && trk.engine === 'looper' && totalSecs > r.preSecs + 0.5) {
+        trk.vals['looper:Start'] = Math.max(0, Math.min(0.8, r.preSecs / totalSecs));
+        SMP_MSG = `RECORDED WITH ${r.preSecs.toFixed(1)}S PRE-ROLL — PULL START LEFT IF NEEDED`;
+        if (typeof gbSyncLoopers === 'function') gbSyncLoopers();
+        renderPage(''); if (S.sheet && S.sheet.kind === 'sample') renderSheet();
+      }
+    }
   } catch (e) {
     RAD_LIVE.state = RAD_LIVE.audio ? 'live' : 'idle';
     RAD_LIVE.err = 'COULD NOT DECODE STREAM — TRY ANOTHER STATION';
@@ -9236,6 +9278,55 @@ function smpSendToScene(sceneIdx) {
   renderSheet();
 }
 
+/* SMP_KEY_SIMPLE_START */
+const SMP_KEY_MAJ = [5.0, 2.0, 3.5, 2.0, 4.5, 4.0, 2.0, 4.5, 2.0, 3.5, 1.5, 4.0];
+const SMP_KEY_MIN = [5.0, 2.0, 3.5, 4.5, 2.0, 4.0, 2.0, 4.5, 3.5, 2.0, 1.5, 4.0];
+function smpSimpleKey(data, sr) {
+  const N = 4096, rate = sr || (typeof SMP_RATE !== 'undefined' ? SMP_RATE : 48000);
+  if (!data || data.length < N) return '';
+  const re = new Float32Array(N), im = new Float32Array(N);
+  const chroma = new Float64Array(12), bass = new Float64Array(12);
+  const frames = Math.min(36, Math.max(1, Math.floor((data.length - N) / 2048) + 1));
+  const hop = Math.max(2048, Math.floor((data.length - N) / frames));
+  const kLo = Math.max(1, Math.floor(65 * N / rate)), kHi = Math.min((N >> 1) - 1, Math.ceil(2000 * N / rate));
+  for (let f = 0; f < frames; f++) {
+    const off = f * hop;
+    for (let i = 0; i < N; i++) { const w = 0.5 - 0.5 * Math.cos(6.2831853 * i / (N - 1)); re[i] = (data[off + i] || 0) * w; im[i] = 0; }
+    smpFft(re, im, false);
+    for (let k = kLo; k <= kHi; k++) {
+      const m = Math.hypot(re[k], im[k]);
+      if (m <= 1e-6) continue;
+      const freq = k * rate / N, midi = 69 + 12 * Math.log2(freq / 440);
+      const pc = ((Math.round(midi) % 12) + 12) % 12;
+      if (Math.abs(midi - Math.round(midi)) > 0.35) continue;
+      chroma[pc] += m;
+      if (freq <= 260) bass[pc] += m;
+    }
+  }
+  const mc = Math.max(...chroma, 1e-9), mb = Math.max(...bass, 1e-9);
+  const nc = Array.from(chroma, v => v / mc), nb = Array.from(bass, v => v / mb);
+  const corr = (prof, r) => {
+    let mv = 0, mp = 0, num = 0, dv = 0, dp = 0;
+    for (let i = 0; i < 12; i++) { mv += nc[(i + r) % 12]; mp += prof[i]; }
+    mv /= 12; mp /= 12;
+    for (let i = 0; i < 12; i++) { const a = nc[(i + r) % 12] - mv, b = prof[i] - mp; num += a * b; dv += a * a; dp += b * b; }
+    return num / Math.sqrt(dv * dp + 1e-12);
+  };
+  let best = -9, label = '';
+  for (let r = 0; r < 12; r++) {
+    const sMaj = corr(SMP_KEY_MAJ, r) + 0.16 * nb[r];
+    if (sMaj > best) { best = sMaj; label = NOTE[r] + ' MAJ'; }
+    const sMin = corr(SMP_KEY_MIN, r) + 0.16 * nb[r];
+    if (sMin > best) { best = sMin; label = NOTE[r] + ' MIN'; }
+  }
+  return label;
+}
+/* SMP_KEY_SIMPLE_END */
+function smpKeyOf(r) {
+  if (!r || !r.data || r.data.length < 4096) return '';
+  if (r.keyLabel === undefined) r.keyLabel = smpSimpleKey(r.data, SMP_RATE);
+  return r.keyLabel;
+}
 function sampleSheetHtml() {
   const t = tr(), o = smpOf(t), meta = smpMeta(o.id), ui = bwUi('sample');
   const msg = SMP_MSG ? `<div class="hint" style="margin-top:4px;color:var(--rec)">${smpEsc(SMP_MSG)}</div>` : '';
@@ -9254,6 +9345,7 @@ function sampleSheetHtml() {
   const r = REELS.get(o.id);
   const canBpm = (t.engine === 'sampler' || t.engine === 'looper') && r && r.data && r.data.length >= SMP_RATE * 1.5;
   const clipBpm = canBpm ? smpClipBpm(o, r) : Math.round(S.bpm || 120);
+  const keyLbl = canBpm ? smpKeyOf(r) : '';
   const lpFade = val(t, 'Fade'), lpWin = val(t, 'Window');
   const rows = [
     bwSetRow('Stems', [
@@ -9264,7 +9356,7 @@ function sampleSheetHtml() {
       ['smpstem:other', 'OTHER', curStem === 'other'],
     ]),
     ...(canBpm ? [
-      bwSetRow('BPM ' + Math.round(clipBpm), [
+      bwSetRow('BPM ' + Math.round(clipBpm) + (keyLbl ? ' · ' + keyLbl : ''), [
         ['smpsecbpm:0.5', '÷2', false],
         ['smpsecbpm:2', '×2', false],
         ['smpsecsongbpm:0', '→ SONG', Math.round(S.bpm || 120) === Math.round(clipBpm)],
@@ -9285,6 +9377,7 @@ function sampleSheetHtml() {
               ['smplpstr:beats', 'BEATS', o.lpStretch !== false && o.lpStretchMode === 'beats'],
               ['smplpstr:0', 'TAPE', o.lpStretch === false],
             ]),
+            bwSetRow('Pins', [['smplppins:0', 'OFF', !o.showPins], ['smplppins:1', 'ON', !!o.showPins]]),
             bwSetRow('Fade', [['smplpfade:0', 'OFF', lpFade < .05], ['smplpfade:0.15', 'SHORT', lpFade >= .05 && lpFade < .4], ['smplpfade:0.6', 'SMOOTH', lpFade >= .4]]),
             bwSetRow('Grain', [['smplpwin:0.15', 'TIGHT', lpWin < .3], ['smplpwin:0.4', 'STD', lpWin >= .3 && lpWin < .65], ['smplpwin:0.8', 'WIDE', lpWin >= .65]]),
             bwSetRow('Dir', [['smprev:0', 'FWD', !o.rev], ['smprev:1', 'REV', !!o.rev]]),
@@ -9310,6 +9403,7 @@ function smpAct(act, x, y) {
     case 'smpstem': smpUseStem(x); return;
     case 'smpaud': smpAudToggle(); return;
     case 'smpautosync': { const r = REELS.get(o.id); if (r) smpAutoSync(t, o, r); return; }
+    case 'smplppins': o.showPins = x === '1'; renderPage(''); renderSheet(); return;
     case 'smplpcatch': lpCatchTap(); return;
     case 'smplpcatchx': lpCatchStop(); return;
     case 'smpsnap1': { const r = REELS.get(o.id); if (r) smpSnapDownbeat(t, o, r); return; }
