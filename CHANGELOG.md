@@ -2,6 +2,14 @@
 
 All notable changes to **Groovebox** are documented here.
 
+## [v251] - 2026-12-25
+### Structural Foundation (Part 2) — Zero-Build Modularization of `index.html`
+- **Cut `index.html` in Half (16,510 → 8,425 lines):** Extracted three cleanly bounded zero-build `<script src="...">` modules in exact load order with zero behavioral change:
+  - `gb-sampling.js` (3,281 lines) — Samples, Storage Manager, Radio Sampler + Skip-Back, Stem Splitter v2, DSP Worker host bridge, Beat/Key Detect, WSOLA/Complex Stretch, Sound Browser, Breaks core.
+  - `gb-gen-perf.js` (3,188 lines) — Web MIDI mapping, Marbles, Cartesian, `AWAKE`, `GEN // VOICE`, Perform Scenes/Bus Pads/KO-II Punch-In FX, `GROOVE` v2 + `GRIDS`, Cats.
+  - `gb-breaks-ui.js` (1,620 lines) — In-app menus, Custom Drum Kits, Your Breaks, Breakbeat Generator & Classic `CHOP` UI + 4-bar overlapping FX sequencer.
+- **Offline Cache & Verification:** Added all three modules to `sw.js` `FILES` (`CACHE = 'gb-v251'`, keeping `BANK_CACHE = 'gb-banks-v1'` intact), extended `scripts/check.mjs` to syntax-check all local modules and scan them for `Worker` scripts, added `tests/load_app_source.mjs` for modular test loading, and updated `docs/ARCHITECTURE.md` and `KANBAN.md`.
+
 ## [v250] - 2026-12-25
 ### Structural Foundation (Part 1) — Non-Blocking Offline DSP Web Worker & Two-Cache Service Worker
 - **Offline DSP Web Worker (`gb-dsp-worker.js`):** Moved heavy offline DSP (`smpSplitStems`, `smpWsolaRender`, `smpComplexRender`) off the main UI/sequencer thread with transferable `Float32Array` outputs and live `%` progress updates so stem splitting and tempo warping never freeze touch input or hiccup playback.

@@ -1,6 +1,6 @@
 // Groovebox offline: app shell (CACHE) and bundled sample banks (BANK_CACHE) are cached separately
 // so app version bumps never re-download the ~20 MB banks/ library.
-const CACHE = 'gb-v250';
+const CACHE = 'gb-v251';
 const BANK_CACHE = 'gb-banks-v1';
 const FILES = [
   "./",
@@ -8,6 +8,9 @@ const FILES = [
   "styles.css",
   "gb-wasm.js",
   "gb-bank.js",
+  "gb-sampling.js",
+  "gb-gen-perf.js",
+  "gb-breaks-ui.js",
   "gb-dsp-worker.js",
   "manifest.webmanifest",
   "icon-192.png",

@@ -240,9 +240,18 @@ runCheck('sw.js FILES existence and banks/ precache coverage', () => {
     if (!/^https?:|^data:|^\/\//i.test(u)) localAssets.push({ type: 'js', path: u.replace(/^\.\//, '') });
   }
   const workerRe = /\bnew\s+Worker\s*\(\s*["']([^"']+)["']\s*\)/g;
-  while ((m = workerRe.exec(indexHtml)) !== null) {
-    const u = m[1];
-    if (!/^https?:|^data:|^blob:|^\/\//i.test(u)) localAssets.push({ type: 'js', path: u.replace(/^\.\//, '') });
+  const workerScanSources = [indexHtml];
+  for (const a of localAssets) {
+    if (a.type === 'js' && a.path !== 'gb-wasm.js' && fs.existsSync(path.join(ROOT, a.path))) {
+      workerScanSources.push(fs.readFileSync(path.join(ROOT, a.path), 'utf8'));
+    }
+  }
+  for (const srcText of workerScanSources) {
+    workerRe.lastIndex = 0;
+    while ((m = workerRe.exec(srcText)) !== null) {
+      const u = m[1];
+      if (!/^https?:|^data:|^blob:|^\/\//i.test(u)) localAssets.push({ type: 'js', path: u.replace(/^\.\//, '') });
+    }
   }
   const cssRe = /<link\b[^>]*\brel\s*=\s*["']stylesheet["'][^>]*\bhref\s*=\s*["']([^"']+)["'][^>]*>/gi;
   while ((m = cssRe.exec(indexHtml)) !== null) {

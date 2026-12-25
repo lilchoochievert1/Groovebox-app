@@ -4,12 +4,13 @@ import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
+import { loadAppSource } from './load_app_source.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const ROOT = path.resolve(__dirname, '..');
 
-const indexHtml = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+const indexHtml = loadAppSource();
 const swJs = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
 
 function loadWorkerSandbox() {

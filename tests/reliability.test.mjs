@@ -3,12 +3,13 @@ import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { loadAppSource } from './load_app_source.mjs';
 import vm from 'node:vm';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const ROOT = path.resolve(__dirname, '..');
-const indexHtml = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+const indexHtml = loadAppSource();
 
 function extractSlice(source, startMarker, endMarker) {
   const s = source.indexOf(startMarker);
@@ -293,6 +294,11 @@ test('Extracted styles.css, gb-bank.js, and SET // STORAGE wiring are present an
 
   assert.ok(indexHtml.includes('<link rel="stylesheet" href="styles.css">'), 'index.html loads styles.css');
   assert.ok(indexHtml.includes('<script src="gb-bank.js"></script>'), 'index.html loads gb-bank.js');
+  for (const mod of ['gb-sampling.js', 'gb-gen-perf.js', 'gb-breaks-ui.js']) {
+    const modPath = path.join(ROOT, mod);
+    assert.ok(fs.existsSync(modPath) && fs.statSync(modPath).size > 20_000, `${mod} must exist and be non-trivial`);
+    assert.ok(indexHtml.includes(`<script src="${mod}"></script>`), `index.html loads ${mod}`);
+  }
   assert.ok(indexHtml.includes('["storage","STORAGE"'), 'SETTINGS includes STORAGE section');
   assert.ok(indexHtml.includes('st-prune-stems'), 'Storage prune stems action wired');
   assert.ok(indexHtml.includes('st-prune-orphans'), 'Storage prune orphans action wired');

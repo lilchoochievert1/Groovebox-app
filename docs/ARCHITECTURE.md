@@ -9,31 +9,32 @@
 2. **`styles.css`** — Externalized hardware-bezel stylesheet (dark/amber/paper/steel themes, `.gdraw-grid`, sheets, presets, knobs, Look Lab).
 3. **`gb-wasm.js`** — Loaded synchronously via `<script src="gb-wasm.js"></script>` right before the DSP bootstrap `<script>`. Defines `GB_WASM`, decoded by `gbWasmBytes()` in `index.html` and instantiated inside an `AudioWorklet` (with `ScriptProcessor` fallback in `gbFallback()`).
 4. **`gb-bank.js`** — Loaded synchronously via `<script src="gb-bank.js"></script>`. Defines `GB_BANK` (bundled sample & break bank metadata and attribution credits).
-5. **`gb-dsp-worker.js`** — Zero-build Web Worker for heavy offline DSP (Stem Splitter v2, `BEATS` WSOLA, `COMPLEX` Peak-Locked Phase Vocoder) with transferable `Float32Array` outputs, progress updates, job superseding, and automatic synchronous fallback in `index.html` (`DSP_WORKER_START`..`DSP_WORKER_END`).
-6. **`sw.js`** — Offline-first two-cache service worker. Uses network-first for navigation (`index.html`), versioned `CACHE` (`gb-v250`) for app shell assets (`styles.css`, `gb-wasm.js`, `gb-bank.js`, `gb-dsp-worker.js`, icons), and stable `BANK_CACHE` (`gb-banks-v1`) for `banks/` so app updates never re-download bundled audio.
+5. **`gb-sampling.js`** — Loaded synchronously via `<script src="gb-sampling.js"></script>`. Samples, `STORAGE_MGR`, Radio Sampler + Skip-Back, Stem Splitter v2, DSP Worker host bridge (`DSP_WORKER_START..END`), Beat/Key detect, WSOLA/Complex Stretch, Sound Browser, Breaks core.
+6. **`gb-gen-perf.js`** — Loaded synchronously via `<script src="gb-gen-perf.js"></script>`. Web MIDI mapping, Marbles, Cartesian, `AWAKE`, `GEN // VOICE`, Perform Scenes & Bus Pads & KO-II Punch-In FX, `GROOVE` v2 + `GRIDS`, Cats.
+7. **`gb-breaks-ui.js`** — Loaded synchronously via `<script src="gb-breaks-ui.js"></script>`. In-app menus (`gmenu`), Custom Drum Kits (`KITS`), Your Breaks, Breakbeat Generator & Classic `CHOP` UI + 4-bar overlapping FX sequencer.
+8. **`gb-dsp-worker.js`** — Zero-build Web Worker for heavy offline DSP (Stem Splitter v2, `BEATS` WSOLA, `COMPLEX` Peak-Locked Phase Vocoder) with transferable `Float32Array` outputs, progress updates, job superseding, and automatic synchronous fallback.
+9. **`sw.js`** — Offline-first two-cache service worker. Uses network-first for navigation (`index.html`), versioned `CACHE` (`gb-v251`) for app shell assets (`styles.css`, `gb-wasm.js`, `gb-bank.js`, `gb-sampling.js`, `gb-gen-perf.js`, `gb-breaks-ui.js`, `gb-dsp-worker.js`, icons), and stable `BANK_CACHE` (`gb-banks-v1`) for `banks/` so app updates never re-download bundled audio.
 
 ## `index.html` Section Map
 
-Approximate line anchors (post-`styles.css` & `gb-bank.js` extraction):
+Approximate line anchors (post-v251 zero-build modularization, ~8,425 lines):
 
 | Section | ~Line | Description |
 | --- | --- | --- |
-| Data & State | 25 | Engines, tracks, default state, scales, curated presets (`PRE_CURATED`) |
-| Helpers & Shared Audio | 270 | Math, formatting, DOM utilities, `gbAudioCtx()` shared AudioContext |
-| Glyphs | 495 | 36×36 vector parameter glyphs and tile icons (`engTileIcon`, `fxTileIcon`) |
-| Params / Mod / Auto | 650 | Parameter getters/setters, modulation routing, automation |
-| Knobs & Sliders | 845 | Canvas knobs, vertical sliders, waveform/filter displays |
-| Perform Page | 1275 | Perform XY pads, KO-II Punch-In FX layouts (`2×6`, `4 XY`, `1×8`, `12P`), scenes |
-| Chrome & Device Pages | 1410 | Header, transport, track rail, engine source/FX/mod pages |
-| Session & Bottom Tools | 1940 | Clip grid, mixer, PLAY (`HEX`/keys/pads) / SEQ / AUTO dock, Chord mode |
-| Sheets | 2520 | Engine selector, Source/Mode + Presets sheet, FX, Settings (`STORAGE`, etc.) |
-| Actions & Pointer | 2970 | Event handlers, preset save/load/rename/tags, drag interactions |
-| WASM / AudioWorklet | 3950 | `<script src="gb-wasm.js"></script>`, `GB_VERSION`, Plaits + drums DSP, `GBPFX`, `WT_EXTRA` |
-| Undo / Projects / Presets | 5030 | `projectShape`/`projectLoad`/`pjSafeLoad`, Undo/Redo (`HIST`), preset persistence |
-| Samples, Radio, Stems & Storage | 6635 | `<script src="gb-bank.js"></script>`, `STORAGE_MGR`, Radio Sampler, STFT Stems, WSOLA Warp |
-| MIDI & Generative Seq | 8360 | Web MIDI mapping, Marbles, Cartesian, GEN // VOICE |
-| Perform Macros & Menus | 9560 | Scenes/crossfader, `clipRecall`, 4 bus pads, GROOVE drum gen, in-app menus |
-| Breaks & Gen FX Sequencer | 12100 | Drum break slicing, Breakbeat Generator (`GEN`), 4-bar overlapping FX sequencer |
+| Data & State | 23 | Engines, tracks, default state, scales, curated presets (`PRE_CURATED`) |
+| Helpers & Shared Audio | 275 | Math, formatting, DOM utilities, `gbAudioCtx()` shared AudioContext |
+| Glyphs | 509 | 36×36 vector parameter glyphs and tile icons (`engTileIcon`, `fxTileIcon`) |
+| Params / Mod / Auto | 663 | Parameter getters/setters, modulation routing, automation |
+| Knobs & Sliders | 1022 | Canvas knobs, vertical sliders, waveform/filter displays |
+| Perform Page | 1470 | Perform XY pads, KO-II Punch-In FX layouts (`2×6`, `4 XY`, `1×8`, `12P`), scenes |
+| Chrome & Device Pages | 1612 | Header, transport, track rail, engine source/FX/mod pages |
+| Session & Bottom Tools | 2241 | Clip grid, mixer, PLAY (`HEX`/keys/pads) / SEQ / AUTO dock, Chord mode |
+| Sheets | 2858 | Engine selector, Source/Mode + Presets sheet, FX, Settings (`STORAGE`, etc.) |
+| Actions & Pointer | 3348 | Event handlers, preset save/load/rename/tags, drag interactions |
+| WASM / AudioWorklet | 4184 | `<script src="gb-wasm.js"></script>`, `GB_VERSION`, Plaits + drums DSP, `GBPFX`, `WT_EXTRA`, Bounce |
+| Undo / Projects / Presets | 5356 | `projectShape`/`projectLoad`/`pjSafeLoad`, Undo/Redo (`HIST`), preset persistence |
+| External Modules | 6959 | `gb-bank.js`, `gb-sampling.js`, `gb-gen-perf.js`, `gb-breaks-ui.js` |
+| Sequencer Clock & Layout | 6965 | `ticker()`, play/stop, timer, late-note log, source page layout, SW registration |
 
 ## Persistence (`localStorage` & IndexedDB)
 
