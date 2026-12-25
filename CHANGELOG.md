@@ -28,6 +28,10 @@ All notable changes to **Groovebox** are documented here.
 - **Persisted Layout Rule:** Added Core Rule #9 (**0 / 1 / 2 Open Bottom Tools Layout Budget**) to `.claude/skills/develop-groovebox/SKILL.md`.
 - Bumped `GB_VERSION` to `"v244.2"` and `sw.js` cache key to `'gb-v244.2'`.
 
+#### [v244.3] - 2026-12-25 (`AWAKE` `ORBITS` vs `NORNS OG` in `SET // EXPERIMENTS`)
+- **Side-by-Side UI Experiment (`S.theme.awui`):** Added an **`AWAKE OLED: ORBITS | NORNS OG`** toggle in `SET // EXPERIMENTS` so you can compare the twin phase-orbit + melodic trace view against a faithful monochrome Norns `awake` step-bar OLED (pure `#000`, crisp vertical white step bars, glowing active playhead, live note readout, and compact bottom controls).
+- Bumped `GB_VERSION` to `"v244.3"` and `sw.js` cache key to `'gb-v244.3'`.
+
 ## [v243] - 2026-12-25
 ### Full-Window `CHAOS` & `EXPR` Mod Editor Tabs Fix
 - **Fixed `modpg` Tab Dispatcher:** Updated `case 'modpg':` and `pageMod()` in `index.html` to accept any key registered in `XMODS` (instead of a hardcoded `['tides', 'marb']` list), so tapping **`CHAOS`** or **`EXPR`** in the `MOD` tab bar now opens their full-window editor (scope, 2D phase portrait, controls, and `REMOVE`) instead of bouncing back to `ROUTING`.

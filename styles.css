@@ -1645,6 +1645,30 @@ body.pl-led .piano .bk.root { background: color-mix(in srgb, var(--ink) 26%, #06
 .shed3 .awcv { display: none; } .shed3 .awrow { height: 48px; margin-bottom: 4px; } .shed3 .awrow.aw2 { height: 38px; }
 .shed4 .awcv { display: none; } .shed4 .awrow { height: 40px; margin-bottom: 3px; } .shed4 .awrow.aw2 { height: 32px; } .shed4 .awhdr .btn.sm { height: 20px; padding: 0 5px; font-size: 8.5px; }
 .shed5 .awknobs { display: none; } .shed5 .awrow { height: 38px; margin-bottom: 3px; } .shed5 .awrow.aw2 { height: 30px; }
+/* NORNS OG monochrome OLED variant (SET -> EXPERIMENTS -> AWAKE OLED: NORNS OG) */
+.awbox.norns { background: #000; border-color: rgba(255,255,255,.22); padding: 8px 10px 7px; }
+.awbox.norns .awn-top { display: flex; justify-content: space-between; align-items: baseline; font: 9px var(--px); color: rgba(255,255,255,.45); margin-bottom: 8px; letter-spacing: .1em; }
+.awbox.norns .awn-top b { color: #fff; font-size: 10px; }
+.awbox.norns .awrow { gap: 8px; height: 82px; margin-bottom: 10px; }
+.awbox.norns .awrow.aw2 { height: 52px; margin-bottom: 8px; }
+.awbox.norns .awc { border: 0; border-bottom: 1px solid rgba(255,255,255,.16); background: transparent; }
+.awbox.norns .awc::before { display: none; }
+.awbox.norns .awc i { left: 22%; right: 22%; background: rgba(255,255,255,.24); border-top: 2px solid rgba(255,255,255,.55); }
+.awbox.norns .awc:not(.on) i { height: 2px !important; background: rgba(255,255,255,.14); border-top: 0; }
+.awbox.norns .awc b { font-size: 8px; color: rgba(255,255,255,.35); padding-bottom: 2px; }
+.awbox.norns .awc.on b { color: rgba(255,255,255,.65); }
+.awbox.norns .awc.off { opacity: .14; }
+.awbox.norns .awc.cur { border-bottom-color: #fff; box-shadow: none; }
+.awbox.norns .awc.cur i { background: #fff; border-top-color: #fff; box-shadow: 0 0 8px rgba(255,255,255,.45); }
+.awbox.norns .awc.cur b { color: #000; font-weight: 700; }
+.awbox.norns .awn-foot { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding-top: 6px; border-top: 1px solid rgba(255,255,255,.12); font: 8.5px var(--px); color: rgba(255,255,255,.5); }
+.awbox.norns .awn-grp { display: inline-flex; align-items: center; gap: 3px; }
+.awbox.norns .awn-grp b { color: #fff; min-width: 12px; text-align: center; }
+.roomy .awbox.norns .awrow { height: 108px; } .roomy .awbox.norns .awrow.aw2 { height: 68px; }
+.shed1 .awbox.norns .awrow { height: 66px; margin-bottom: 6px; } .shed1 .awbox.norns .awrow.aw2 { height: 42px; margin-bottom: 5px; }
+.shed3 .awbox.norns .awrow { height: 50px; } .shed3 .awbox.norns .awrow.aw2 { height: 34px; }
+.shed4 .awbox.norns .awrow { height: 40px; margin-bottom: 4px; } .shed4 .awbox.norns .awrow.aw2 { height: 28px; margin-bottom: 4px; } .shed4 .awbox.norns .awn-top { margin-bottom: 4px; }
+
 
 
 

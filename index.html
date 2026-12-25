@@ -2978,7 +2978,10 @@ function settingsSheet() {   // the SETTINGS list, or one section of it
   const BODY = {
     experiments: `<div class="lbl" style="margin-top:0">BREAKS ENGINE WORKFLOW</div><div class="kv-b">
 ${seg('Breaks UI', opt('ab:brkui:gen', 'BREAKBEAT GEN', !T.brkui || T.brkui === 'gen') + opt('ab:brkui:chop', 'CLASSIC CHOP', T.brkui === 'chop'))}
-</div><div class="hint" style="margin:0;line-height:1.5">BREAKBEAT GEN (DEFAULT): DETERMINISTIC SEED GENERATOR WITH STYLE, CHOP, FILLS &amp; 4-BAR OVERLAPPING FX LANES.<br>CLASSIC CHOP: MANUAL DRAG-AND-DROP WAVEFORM SLICER FOR DIRECT COMPARISON.</div>`,
+</div><div class="hint" style="margin:0 0 10px;line-height:1.5">BREAKBEAT GEN (DEFAULT): DETERMINISTIC SEED GENERATOR WITH STYLE, CHOP, FILLS &amp; 4-BAR OVERLAPPING FX LANES.<br>CLASSIC CHOP: MANUAL DRAG-AND-DROP WAVEFORM SLICER FOR DIRECT COMPARISON.</div>
+<div class="lbl">AWAKE SEQUENCER UI</div><div class="kv-b">
+${seg('Awake OLED', opt('ab:awui:orbits', 'ORBITS', !T.awui || T.awui === 'orbits') + opt('ab:awui:norns', 'NORNS OG', T.awui === 'norns'))}
+</div><div class="hint" style="margin:0;line-height:1.5">ORBITS: TWIN CONCENTRIC PHASE RINGS + MELODIC TRACE ABOVE STEP BARS.<br>NORNS OG: FAITHFUL MONOCHROME 128×64 NORNS STEP-BAR OLED WITH ZERO EXTRA CHROME.</div>`,
     look: `<div class="lbl">THEME &amp; DISPLAY</div><div class="kv-b">
 ${seg('Screen', opt('skin:green', 'GREEN', T.skin === 'green') + opt('skin:amber', 'AMBER', T.skin === 'amber') + opt('skin:paper', 'PAPER', T.skin === 'paper') + opt('skin:steel', 'STEEL', T.skin === 'steel'))}
 ${seg('Glyph display', opt('ab:gfin:scanline', 'SCANLINE', !T.gfin || T.gfin === 'scanline') + opt('ab:gfin:microdot', 'MICRO-DOT', T.gfin === 'microdot') + opt('ab:gfin:phosphor', 'PHOSPHOR', T.gfin === 'phosphor') + opt('ab:gfin:vector', 'VECTOR', T.gfin === 'vector'))}
@@ -10267,6 +10270,8 @@ function genPaint() {
     document.querySelectorAll('#aw1 .awc').forEach(el => el.classList.toggle('cur', live && +el.dataset.i === (g._awp1 || 0)));
     document.querySelectorAll('#aw2 .awc').forEach(el => el.classList.toggle('cur', live && +el.dataset.i === (g._awp2 || 0)));
     const cv = document.getElementById('awcv'); if (cv) drawAwakeCanvas(cv, g, t);
+    const nt = document.getElementById('awnote');
+    if (nt) nt.textContent = (live && g._awLast != null) ? (NOTE[g._awLast % 12] + (Math.floor(g._awLast / 12) - 1)) : '--';
     return;
   }
   if (g.type !== 'cart') return; const now = (g._ply || 0) * 4 + (g._plx || 0), c = g.cart, n = genLen(c);
@@ -10286,21 +10291,31 @@ function notePageGen(t) {
   const gSteps = (extra) => `<div class="gsteps">${extra}${step('oct', 'OCTAVES', ['1', '2', '3', '4'], g.oct - 1)}${step('len', 'NOTE LENGTH', ['1', '2', '3', '4'], g.len - 1)}${step('base', 'LOWEST', Array.from({ length: 7 }, (_, q) => 'C' + (q + 1)), Math.round((g.base - 24) / 12), true)}${step('div', 'CLOCK ÷', ['1', '2', '3', '4', '8'], GEN_DIVS.indexOf(genDiv(g)))}${step('lock', 'SCALE LOCK', ['OFF', 'ON'], g.lock ? 1 : 0)}${step('bars', 'PRINT BARS', ['1', '2', '4'], [1, 2, 4].indexOf(pb))}</div><div class="rowline" style="margin-top:6px"><button class="btn sm grow ${g.cap ? 'on' : ''}" data-act="gx_print:${pb}" ${hasFree || g.cap ? '' : 'disabled'}>${g.cap ? (g.cap.wait ? 'WAITING FOR BAR...' : 'PRINTING...') : `PRINT ${pb} BAR${pb > 1 ? 'S' : ''} TO SEQ`}</button></div>`;
   const foot = (extra) => `${cfgOpen ? `<div class="gmdraw" style="margin-top:6px">${gSteps(extra)}</div>` : ''}${g.cap ? `<div class="hint" style="margin:3px 0 0;color:var(--rec)">INTO CLIP ${g.cap.row + 1}${g.cap.wait ? '' : ': ' + g.cap.at + ' / ' + g.cap.n * 16}</div>` : ''}`;
   if (g.type === 'awake') {
-    const a = awakeOf(g), sc = SCALES[S.scale] || SCALES.Minor;
+    const a = awakeOf(g), sc = SCALES[S.scale] || SCALES.Minor, norns = S.theme && S.theme.awui === 'norns';
     const degLbl = (v, isOff) => !v ? '·' : isOff ? '+' + v : NOTE[((S.root || 0) + sc[(v - 1) % sc.length]) % 12];
     const barRow = (id, arr, len, maxV, isOff) => `<div class="awrow ${isOff ? 'aw2' : ''}" id="${id}" data-aw="${isOff ? 2 : 1}">${arr.map((v, i) => {
       const pct = Math.round((v / maxV) * 100);
       return `<div class="awc ${v ? 'on' : ''} ${i >= len ? 'off' : ''}" data-i="${i}"><i style="height:${pct}%"></i><b>${degLbl(v, isOff)}</b></div>`;
     }).join('')}</div>`;
     const K = (n, get, set, gl, d, fmt) => knob(n, get, set, { glyph: gl, def: d, key: null, size: 48, fmt });
-    requestAnimationFrame(() => { const cv = document.getElementById('awcv'); if (cv) drawAwakeCanvas(cv, g, t); });
-    const awBox = `<div class="awbox">
-      <canvas id="awcv" class="awcv" aria-label="AWAKE phase orbits and melodic trace"></canvas>
-      <div class="awhdr"><b>LOOP 1 · NOTES</b><span class="awlen"><button class="btn sm" data-act="gx_awlen:1:-1">−</button><b>${a.l1}</b><button class="btn sm" data-act="gx_awlen:1:1">+</button></span><button class="btn sm" data-act="gx_awrand:1">RAND</button></div>
-      ${barRow('aw1', a.s1, a.l1, 8, false)}
-      <div class="awhdr"><b>LOOP 2 · OFFSET</b><span class="awlen"><button class="btn sm" data-act="gx_awlen:2:-1">−</button><b>${a.l2}</b><button class="btn sm" data-act="gx_awlen:2:1">+</button></span><button class="btn sm" data-act="gx_awrand:2">RAND</button></div>
-      ${barRow('aw2', a.s2, a.l2, 7, true)}
-    </div>`;
+    if (!norns) requestAnimationFrame(() => { const cv = document.getElementById('awcv'); if (cv) drawAwakeCanvas(cv, g, t); });
+    const awBox = norns
+      ? `<div class="awbox norns">
+          <div class="awn-top"><b id="awnote">--</b><span>${NOTE[S.root]} ${S.scale.toUpperCase().slice(0, 5)} · ${awakeCycle(a)} ST</span></div>
+          ${barRow('aw1', a.s1, a.l1, 8, false)}
+          ${barRow('aw2', a.s2, a.l2, 7, true)}
+          <div class="awn-foot">
+            <span class="awn-grp">L1 <button class="btn sm" data-act="gx_awlen:1:-1">−</button><b>${a.l1}</b><button class="btn sm" data-act="gx_awlen:1:1">+</button><button class="btn sm" data-act="gx_awrand:1">R1</button></span>
+            <span class="awn-grp">L2 <button class="btn sm" data-act="gx_awlen:2:-1">−</button><b>${a.l2}</b><button class="btn sm" data-act="gx_awlen:2:1">+</button><button class="btn sm" data-act="gx_awrand:2">R2</button></span>
+          </div>
+        </div>`
+      : `<div class="awbox">
+          <canvas id="awcv" class="awcv" aria-label="AWAKE phase orbits and melodic trace"></canvas>
+          <div class="awhdr"><b>LOOP 1 · NOTES</b><span class="awlen"><button class="btn sm" data-act="gx_awlen:1:-1">−</button><b>${a.l1}</b><button class="btn sm" data-act="gx_awlen:1:1">+</button></span><button class="btn sm" data-act="gx_awrand:1">RAND</button></div>
+          ${barRow('aw1', a.s1, a.l1, 8, false)}
+          <div class="awhdr"><b>LOOP 2 · OFFSET</b><span class="awlen"><button class="btn sm" data-act="gx_awlen:2:-1">−</button><b>${a.l2}</b><button class="btn sm" data-act="gx_awlen:2:1">+</button></span><button class="btn sm" data-act="gx_awrand:2">RAND</button></div>
+          ${barRow('aw2', a.s2, a.l2, 7, true)}
+        </div>`;
     const awKnobs = `<div class="knobs awknobs" style="padding-top:4px;grid-template-columns:repeat(4,1fr)">${K('Prob', () => a.prob ?? .92, v => { a.prob = v; }, 'T:paJit', .92)}${K('Gate', () => a.gate ?? .72, v => { a.gate = v; }, 'T:drumDecay', .72)}${K('Vel', () => a.vel ?? .85, v => { a.vel = v; }, 'T:velSens', .85)}<div class="knob gdicew"><span class="kl">DICE</span><button class="gdice" data-act="gx_dice" aria-label="Randomize both AWAKE loops"><canvas class="gdice-cv" width="48" height="48" data-die="${(g.seed || 1) % 6}"></canvas></button><div class="kbar" style="opacity:.28"><u style="width:100%"></u></div></div></div>`;
     return head + awBox + awKnobs + foot('');
   }
