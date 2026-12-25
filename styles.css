@@ -1549,6 +1549,7 @@ body.sq-slate .row.sh .cell.b4:not(.on):not(.tail) { background-image: none !imp
 .row .cell.on.ph, .dgrid .dc.on.ph { filter: brightness(1.22); }
 .knob.lk .kbar u { background: var(--mag) !important; }
 .knob.lk .kv b { color: var(--mag); }
+.ktag.lk { color: var(--mag); border-color: var(--mag); }
 /* Folder tabs (v203.1): Default OPEN (seamless slanted outline flush with page border) + SOLID (OG) & CHAMFER options in SET > LOOK */
 body.ft-open .pt.on { color: var(--ink) !important; }
 body.ft-open .pt.on::before { background: var(--ink) !important; bottom: -1px !important; }

@@ -2,6 +2,10 @@
 
 All notable changes to **Groovebox** are documented here.
 
+## [v252.2] - 2026-12-25
+### Floating `.ktag.lk` Lock Readout Over Knobs
+- Moved held-step P-Lock value readouts out of the header title bar and directly onto each locked knob's floating `.ktag.lk` tag (styled in magenta), matching the normal knob-twist readout. Holding a step immediately pops up locked values over their knobs and hides them cleanly on release.
+
 ## [v252.1] - 2026-12-25
 ### P-Lock Live Feedback, Hold-vs-Move Fix, Drum Lanes & Restored SEQ Playhead
 - **Immediate Audio & Visual P-Lock Playback:** Fixed drum per-pad lock keys to `drums#<pad>:<param>` (matching `vkey`), called `gbSync()` immediately before locked `gbPad`/`gbNote` triggers so the AudioWorklet receives locked values on time, and triggered `kRefreshSoon()` + magenta `.lk` knob bar/corner highlight so you visibly see knobs jump to locked values and snap back while playing.

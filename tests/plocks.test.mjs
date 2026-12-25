@@ -167,6 +167,7 @@ test('dupPattern deep-clones drum clip.hk, and drum grid CSS + hold-and-twist wi
   assert.ok(indexHtml.includes('if (S.held && S.held.used) return;'), 'Twisting a knob while holding must lock out move/vel/mt jitter');
   assert.ok(stylesCss.includes('.dc.lk::after'), 'styles.css must style locked drum cells (.dc.lk::after)');
   assert.ok(stylesCss.includes('.dc.held'), 'styles.css must style held drum cells (.dc.held)');
+  assert.ok(stylesCss.includes('.ktag.lk'), 'styles.css must style floating .ktag.lk over locked knobs');
   assert.ok(stylesCss.includes('.row .cell.ph, .dgrid .dc.ph'), 'styles.css must restore scanning SEQ playhead CSS after theme overrides');
 });
 

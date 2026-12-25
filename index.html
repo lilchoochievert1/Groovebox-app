@@ -1175,7 +1175,7 @@ function drawKnob(el) {
 }
 setInterval(() => { if (document.hidden || S.playing) return; const t = tr(); if (!t.slots || !t.slots.length) return; document.querySelectorAll('#page .knob').forEach(el => { if (kreg[el.dataset.id] && kreg[el.dataset.id].key && t.slots.some(sl => sl.dst === kreg[el.dataset.id].key)) knobTick(el); }); }, 100);
 let kfr = 0; function kRefreshSoon() { if (kfr) return; kfr = setTimeout(() => { kfr = 0; document.querySelectorAll('.knob').forEach(el => { if (kreg[el.dataset.id]) refreshKnob(el, false); }); }, 30); }
-function drawAllKnobs() { document.querySelectorAll('.knob').forEach(drawKnob); document.querySelectorAll('.gdice-cv').forEach(cv => typeof genPaintDie === 'function' && genPaintDie(cv)); }
+function drawAllKnobs() { document.querySelectorAll('.knob').forEach(el => refreshKnob(el, false)); document.querySelectorAll('.gdice-cv').forEach(cv => typeof genPaintDie === 'function' && genPaintDie(cv)); }
 function refreshKnob(el, dragging) {
   const r = kreg[el.dataset.id]; if (!r) return;
   drawKnob(el);
@@ -1183,8 +1183,23 @@ function refreshKnob(el, dragging) {
   if (b) { const [num, unit] = splitVal(r.fmt(v)); b.textContent = num; el.querySelector('.kv i').textContent = unit; { const u = el.querySelector('.kbar u'); u.style.cssText = kbarCss(r, v); } }
   const t0 = tr(), lbNow = typeof gbLocked !== 'undefined' && !S.held ? gbLocked.get(t0) : null;
   const liveLk = !!(lbNow && r.key && (r.key in lbNow || (isDrum(t0) && ('@pad:' + S.pad + ':' + r.key) in lbNow)));
-  el.classList.toggle('lk', !!(kLock(r) || liveLk));
-  const tg = el.querySelector('.ktag'); if (tg && !tg.hidden) tg.textContent = r.fmt(v);   // the floating number follows the drag
+  const heldLk = !!kLock(r);
+  el.classList.toggle('lk', !!(heldLk || liveLk));
+  const tg = el.querySelector('.ktag');
+  if (tg) {
+    if (dragging) {
+      tg.hidden = false;
+      tg.classList.toggle('lk', !!(S.held && r.key));
+      tg.textContent = r.fmt(v);
+    } else if (S.held && heldLk) {
+      tg.hidden = false;
+      tg.classList.add('lk');
+      tg.textContent = r.fmt(v);
+    } else if (!(S.knobDrag && S.touch === r.key)) {
+      tg.hidden = true;
+      tg.classList.remove('lk');
+    }
+  }
 }
 function knobDown(e, el) {
   e.preventDefault();
@@ -1195,7 +1210,6 @@ function knobDown(e, el) {
       plockClearParam(S.held, r.key);
       if (r.also) plockClearParam(S.held, r.also[0]);
       refreshKnob(el, false);
-      if (typeof renderHeader === 'function') renderHeader();
       if (typeof refreshSeq === 'function') refreshSeq();
     } else {
       kset(r, r.def);
@@ -1205,7 +1219,7 @@ function knobDown(e, el) {
   }
   let y = e.clientY, x = e.clientX, fine = false, moved = false, acc = clamp01(kget(r));   // acc: where the drag has got to; a stepped knob (r.step) shows the nearest step unless held first (fine)
   const tag = el.querySelector('.ktag'), x0 = e.clientX, y0 = e.clientY;
-  tag.hidden = false; tag.textContent = r.fmt(clamp01(kget(r))); S.touch = r.key; S.knobDrag = true; drawKnob(el);
+  tag.hidden = false; tag.classList.toggle('lk', !!(S.held && r.key)); tag.textContent = r.fmt(clamp01(kget(r))); S.touch = r.key; S.knobDrag = true; drawKnob(el);
   const ft = setTimeout(() => { if (!moved) { fine = true; el.classList.add('fine'); } }, 400);
   const move = ev => {
     if (ev.pointerId !== id) return;
@@ -1215,7 +1229,7 @@ function knobDown(e, el) {
   };
   const up = ev => {
     if (ev.pointerId !== id) return;
-    clearTimeout(ft); tag.hidden = true; el.classList.remove('fine'); if (moved) laneNudge(r.key); S.touch = null; S.knobDrag = false; recAuto.last = null;
+    clearTimeout(ft); if (!(S.held && kLock(r))) { tag.hidden = true; tag.classList.remove('lk'); } el.classList.remove('fine'); if (moved) laneNudge(r.key); S.touch = null; S.knobDrag = false; recAuto.last = null;
     r.lastTap = moved ? 0 : performance.now(); r.lx = x0; r.ly = y0; refreshKnob(el, false);
     if (!moved && performance.now() - now > 550) { r.lastTap = 0; S.sheet = { kind: 'kmenu', id: el.dataset.id }; renderSheet(); }   // held still and let go: its scene menu (hold, then drag, is still fine adjustment)
     removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
@@ -1741,7 +1755,7 @@ function renderHeader() {
 function drawHeader() {
   const ae = document.activeElement; if (ae && ae.classList && ae.classList.contains('bpmin')) return;   // don't pull the field out from under a finger
   const t = tr(), sess = S.view === 'sess' || S.view === 'perf' || S.view === 'bus';
-  const title = S.held ? `<span class="hold">${plockHeaderText(S.held, t)}</span>` : S.view === 'bus' ? (S.fxBus === 4 ? `<span style="color:${MST_COL}">MASTER</span>` : `<span style="color:${BUS_COL[Math.max(0, S.fxBus)]}">BUS ${(S.buses[Math.max(0, S.fxBus)] || {}).name || ''}</span>`) : S.view === 'perf' ? `<span style="color:${PERF_COL}">PERFORM</span>` : sess ? 'SESSION' : `<span style="color:${t.color}"><b style="color:inherit">${S.track + 1}</b> <span data-short="${ENGINES[t.engine].tag}">${ENGINES[t.engine].label.toUpperCase()}</span></span>`;   // a track: its number and engine, as on the session page; session and perform: one tap between them
+  const title = S.view === 'bus' ? (S.fxBus === 4 ? `<span style="color:${MST_COL}">MASTER</span>` : `<span style="color:${BUS_COL[Math.max(0, S.fxBus)]}">BUS ${(S.buses[Math.max(0, S.fxBus)] || {}).name || ''}</span>`) : S.view === 'perf' ? `<span style="color:${PERF_COL}">PERFORM</span>` : sess ? 'SESSION' : `<span style="color:${t.color}"><b style="color:inherit">${S.track + 1}</b> <span data-short="${ENGINES[t.engine].tag}">${ENGINES[t.engine].label.toUpperCase()}</span></span>`;   // a track: its number and engine, as on the session page; session and perform: one tap between them
   const meters = S.theme.cpush !== 'set';
   $('#hdr').innerHTML = `<div class="hg ${meters ? '' : 'nom'}"><div class="t1">${title}</div>${meters ? `<span class="cpu" id="cpu" title="CPU: sound engine load">${cpuText()}</span>` : ''}<div class="hrow2"><span class="bpm"><button data-act="bpm:-1" aria-label="Slower">&lt;</button><span class="lcd"><i>888</i><input class="bpmin" inputmode="numeric" pattern="[0-9]*" value="${S.bpm}" aria-label="Tempo, tap to type"></span><button data-act="bpm:1" aria-label="Faster">&gt;</button></span>${meters ? `<span class="mm" id="mm" title="Master level"><i></i><i></i><b></b></span>` : ''}</div></div>`;
   hdrFit();
@@ -4318,7 +4332,7 @@ requestAnimationFrame(frame);
 </script>
 <script src="gb-wasm.js"></script>
 <script>
-const GB_VERSION = "v252.1";
+const GB_VERSION = "v252.2";
 /* ============================ real sound: Plaits + drum kit compiled to WebAssembly ============================
    The same C++ as the Android app's engine (Mutable Instruments Plaits, MIT) runs here in an AudioWorklet.
    Keys, the sequencer, and every knob on the screen drive it. The old oscillator blip stays as a fallback. */
