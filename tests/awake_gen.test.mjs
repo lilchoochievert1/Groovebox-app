@@ -67,5 +67,6 @@ test('AWAKE GEN UI, native T: glyphs, dual playhead, and gx_awlen forwarding are
   assert.ok(indexHtml.includes("if (act.startsWith('gx_')) { genAct(act, x, y); return; }"), 'genAct receives y parameter for gx_awlen');
   assert.ok(indexHtml.includes("K('Prob', () => a.prob"), 'AWAKE Prob knob wired');
   assert.ok(indexHtml.includes("'T:paJit'") && indexHtml.includes("'T:drumDecay'") && indexHtml.includes("'T:velSens'"), 'AWAKE uses native T: telemetry glyphs');
+  assert.ok(indexHtml.includes("'brkui', 'awui'"), 'awui theme experiment key allowed in case ab');
   assert.ok(stylesCss.includes('.awbox') && stylesCss.includes('.awrow') && stylesCss.includes('.awc'), 'AWAKE LCD CSS present in styles.css');
 });

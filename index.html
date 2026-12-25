@@ -3707,7 +3707,7 @@ document.addEventListener('click', e => {
     case 'rsnap': S.theme.rsnap = ['1', '2', '4'].includes(x) ? x : '1'; applyTheme(); renderSheet(); return;
     case 'glay': S.theme.glay = S.theme.glay === 'chrom' ? 'scale' : 'chrom'; applyTheme(); renderDock(); return;   // GRID: ALL KEYS shows every note with the scale lit; off, only the scale's notes
     case 'hlay': S.theme.hlay = S.theme.hlay === 'wicki' ? 'harm' : 'wicki'; applyTheme(); renderDock(); return;   // HEX: Harmonic Table vs Wicki-Hayden lattice
-    case 'ab': if (['arm', 'fps', 'urpos', 'rlen', 'drag', 'pfl', 'hap', 'strum', 'scn', 'htick', 'slaunch', 'hold', 'lanesAt', 'mxbar', 'gfin', 'dsplit', 'dtstyle', 'ftstyle', 'seqbg', 'plstyle', 'brkui'].includes(x)) S.theme[x] = x === 'dsplit' ? +y : y; if (x === 'hap') { S.hapMsg = ''; buzz(20); } applyTheme(); renderAll(); if (['mxbar', 'gfin', 'dsplit', 'dtstyle', 'ftstyle', 'seqbg', 'plstyle', 'brkui'].includes(x)) renderSheet(); return;
+    case 'ab': if (['arm', 'fps', 'urpos', 'rlen', 'drag', 'pfl', 'hap', 'strum', 'scn', 'htick', 'slaunch', 'hold', 'lanesAt', 'mxbar', 'gfin', 'dsplit', 'dtstyle', 'ftstyle', 'seqbg', 'plstyle', 'brkui', 'awui'].includes(x)) S.theme[x] = x === 'dsplit' ? +y : y; if (x === 'hap') { S.hapMsg = ''; buzz(20); } applyTheme(); renderAll(); if (['mxbar', 'gfin', 'dsplit', 'dtstyle', 'ftstyle', 'seqbg', 'plstyle', 'brkui', 'awui'].includes(x)) renderSheet(); return;
     case 'haptest': {   // say plainly what the phone answered, since a missing buzz is otherwise a mystery
       const r = navigator.vibrate ? navigator.vibrate(250) : null; if (r === null) { iosTick(); setTimeout(iosTick, 180); setTimeout(iosTick, 360); }
       S.hapMsg = r === null && isIOS() ? 'IPHONE: THIS BUTTON CANNOT TICK. TAP A KEY, PAD OR TRIANGLE ON THE PLAY PANE: IT TICKS AS YOUR FINGER LIFTS (NEEDS SYSTEM HAPTICS ON).' : r === true ? 'SENT A 250 MS BUZZ. NOTHING? CHECK THE PHONE\'S VIBRATION AND TOUCH FEEDBACK SETTINGS, AND BATTERY SAVER.' : r === false ? 'THE BROWSER REFUSED TO VIBRATE. TAP THE PAGE ONCE AND TRY AGAIN.' : 'THIS BROWSER CANNOT VIBRATE (IPHONE WEB PAGES CANNOT).';
@@ -4172,7 +4172,7 @@ requestAnimationFrame(frame);
 </script>
 <script src="gb-wasm.js"></script>
 <script>
-const GB_VERSION = "v244.3";
+const GB_VERSION = "v244.4";
 /* ============================ real sound: Plaits + drum kit compiled to WebAssembly ============================
    The same C++ as the Android app's engine (Mutable Instruments Plaits, MIT) runs here in an AudioWorklet.
    Keys, the sequencer, and every knob on the screen drive it. The old oscillator blip stays as a fallback. */
