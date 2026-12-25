@@ -8,6 +8,12 @@ All notable changes to **Groovebox** are documented here.
 - **Tactile `#000` LCD Dual-Bar Grid:** Tap or drag across the 8-step Loop 1 & Loop 2 bars with live dual playheads (`genPaint`), independent `− / +` lengths, `RAND 1` / `RAND 2` / `DICE`, and 3 native `T:` telemetry knobs (`Prob` `T:paJit`, `Gate` `T:drumDecay`, `Vel` `T:velSens`).
 - Added `docs/MINI_PLANS.md` feature log, updated `.claude/skills/develop-groovebox/SKILL.md` to the Hybrid Feature Workflow, added `tests/awake_gen.test.mjs`, and bumped `GB_VERSION` / `sw.js` cache to `v244`.
 
+#### [v244.2] - 2026-12-25 (`HEX` Playability, Wicki-Hayden & Menu Icon)
+- **Larger `HEX` Pads & Dynamic Labels:** Increased `hexLayout()` radius (`26–46 px`, `w / 10.2`, `h / 6.4`), scaled note label typography with radius (`10–14 px`), and added shear-compensated axial bounds so wide viewports never clip corners or crowd redundant columns.
+- **`HARM | WICKI` Layout Toggle:** Added a persisted `HARM | WICKI` (`S.theme.hlay`) switch to the `HEX` play header so players can switch between the flat-top **Harmonic Table** (`+7` up, `+4` up-right, `-3` down-right) and pointy-top **Wicki-Hayden** (`+2` right with zero horizontal repetition, `+7` up-right, `+5` up-left, `+12` two rows up).
+- **`HEX` Play Mode Icon:** Added a 3-hexagon honeycomb SVG icon for `HEX` in `gmTileIcon()` matching `GRID`, `KEYS`, `CHORD`, and `TONNETZ`.
+- Added unit tests in `tests/hex_layout.test.mjs` and bumped `GB_VERSION` / `sw.js` cache to `v244.2`.
+
 #### [v244.1] - 2026-12-25 (`AWAKE` Norns OLED Graphic & Tall Step Bars)
 - **Live Norns OLED Graphic (`#awcv`, `drawAwakeCanvas`):** Added an 82 px `#000` OLED canvas above the dual step rows displaying twin concentric phase-orbit rings (outer Loop 1 + inner Loop 2 with convergence pulse on step 1) beside a scrolling 24-step melodic trace and live note/scale/cycle telemetry.
 - **Generous Touch-Friendly Step Bars:** Enlarged Loop 1 bars from 52 px to **84 px** (displaying actual scale note names like `D`, `F`, `A`) and Loop 2 bars to **64 px** with crisp Norns top-cap LED bars and cleaner right-aligned length/randomize controls.
