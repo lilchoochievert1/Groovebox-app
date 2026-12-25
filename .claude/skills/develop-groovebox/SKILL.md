@@ -77,9 +77,11 @@ For non-trivial features or bug fixes, use a three-role TDD loop with a **maximu
 
 Before cutting a release and pushing to `main`:
 
-1. Bump `GB_VERSION` in `index.html` (e.g., `const GB_VERSION = "v217";`).
-2. Bump `CACHE` in `sw.js` to match (`const CACHE = 'gb-v217'`).
+1. Bump `GB_VERSION` in `index.html`:
+   - Use whole numbers (`v244`, `v245`, …) for new features or major releases.
+   - Use nested point versions (`v243.1`, `v243.2`, …) for small bug fixes, polish, or follow-up tweaks to the current version.
+2. Bump `CACHE` in `sw.js` to match (`const CACHE = 'gb-v243.1'`).
 3. Ensure any new static assets or `banks/` files are included in `FILES` in `sw.js` (and icons in `manifest.webmanifest` exist).
-4. Update `KANBAN.md` and `CHANGELOG.md`.
+4. Update `KANBAN.md` and `CHANGELOG.md` (nest `vX.Y` notes under the parent feature or as compact sub-entries).
 5. Run `node scripts/check.mjs` and confirm all checks pass.
 6. Commit and push to `main`, then verify the GitHub Actions `check.yml` workflow is green and the GitHub Pages deployment serves the new version cleanly.
