@@ -2,6 +2,12 @@
 
 All notable changes to **Groovebox** are documented here.
 
+## [v244] - 2026-12-25
+### `AWAKE` — Monome Norns Dual-Loop Polyrhythmic Sequencer (`GEN`)
+- **`AWAKE` Dual-Loop Engine (`AWAKE_GEN_START`..`AWAKE_GEN_END`):** Added a Norns-inspired dual-loop melodic sequencer inside `GEN` alongside `PACHINKO`, `CARTESIAN`, and `VOICE`. Loop 1 (scale degrees `1..8` + rests, independent length `1–8`) phases against Loop 2 (scale-degree transpositions `+0..+7`, independent length `1–8`) locked to Groovebox's global `S.root` / `S.scale`, producing evolving polyrhythmic cycles (e.g. `8 × 5 = 40` steps) with full `CLOCK ÷`, `OCTAVES`, `LOWEST`, `NOTE LENGTH`, and `PRINT 1/2/4 BARS TO SEQ` support.
+- **Tactile `#000` LCD Dual-Bar Grid:** Tap or drag across the 8-step Loop 1 & Loop 2 bars with live dual playheads (`genPaint`), independent `− / +` lengths, `RAND 1` / `RAND 2` / `DICE`, and 3 native `T:` telemetry knobs (`Prob` `T:paJit`, `Gate` `T:drumDecay`, `Vel` `T:velSens`).
+- Added `docs/MINI_PLANS.md` feature log, updated `.claude/skills/develop-groovebox/SKILL.md` to the Hybrid Feature Workflow, added `tests/awake_gen.test.mjs`, and bumped `GB_VERSION` / `sw.js` cache to `v244`.
+
 ## [v243] - 2026-12-25
 ### Full-Window `CHAOS` & `EXPR` Mod Editor Tabs Fix
 - **Fixed `modpg` Tab Dispatcher:** Updated `case 'modpg':` and `pageMod()` in `index.html` to accept any key registered in `XMODS` (instead of a hardcoded `['tides', 'marb']` list), so tapping **`CHAOS`** or **`EXPR`** in the `MOD` tab bar now opens their full-window editor (scope, 2D phase portrait, controls, and `REMOVE`) instead of bouncing back to `ROUTING`.
