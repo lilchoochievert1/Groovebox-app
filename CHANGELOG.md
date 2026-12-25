@@ -9,6 +9,11 @@ All notable changes to **Groovebox** are documented here.
 - **New `GRIDS` 2D Topographic Drum Map (`DRUMGEN.grids`):** Mutable Instruments Grids–inspired 5×5 bilinear-interpolated map of 25 classic grooves (`HOUSE`, `TECHNO`, `BREAKS`, `HALFTIME`, `IDM`) with a draggable `#grdxy` X/Y pad, live 3-lane BD/SD/HH trigger strip, and `Kick`, `Snare`, `Hats`, `Chaos`, `Shuffle` knobs + `ROLL`.
 - **`SEQ` Ghost Cells & Instant `PRINT TO SEQ`:** Overlaid faint dashed `.dc.dg` ghost hits and `.dc.dskip` dropped-step indicators onto `SEQ`'s `#dgrid`, and added instant deterministic `drumGenBake` (`PRINT 1/2/4 BARS TO SEQ`) preserving velocities, shuffle/feel micro-timing, and hat-roll ratchets. Added `tests/drum_gen.test.mjs` and bumped `GB_VERSION` / `sw.js` cache to `v245`.
 
+#### [v245.1] - 2026-12-25 (`GROOVE` Distinct Glyphs, Native `.seg-rail` Buttons & Dock-Hidden Grid)
+- **Distinct Geometric `T:` Silhouettes:** Redesigned all 11 `GROOVE` & `GRIDS` glyphs so none share the same vertical-bar silhouette (launch ramp arc, constellation diamond, fading echo halos, stick-bounce arcs, cymbal iris ring, gravity cliff drop, breathing wave, leaning swing pendulum, sub-bass rings, snare X-crack, and hat diamond ticks).
+- **Native `.seg-rail` Buttons & Zero Mobile Clipping:** Switched Style & Phrase controls to native `.btn.sm` inside stacked `.seg-rail` rows so `GARAGE | HOUSE | BREAKS | HALFTIME` and `PHRASE 2 / 4 / 8 BARS` match the rest of the app and never clip on narrow screens.
+- **Show `GROOVE` Grid Only With 0 Open Tools:** Hid `#grvcv` whenever any bottom tool is open (`!S.dockOpen` + `.shed1 .grvbox { display: none }`). Bumped `GB_VERSION` / `sw.js` cache to `v245.1`.
+
 ## [v244] - 2026-12-25
 ### `AWAKE` — Monome Norns Dual-Loop Polyrhythmic Sequencer (`GEN`)
 - **`AWAKE` Dual-Loop Engine (`AWAKE_GEN_START`..`AWAKE_GEN_END`):** Added a Norns-inspired dual-loop melodic sequencer inside `GEN` alongside `PACHINKO`, `CARTESIAN`, and `VOICE`. Loop 1 (scale degrees `1..8` + rests, independent length `1–8`) phases against Loop 2 (scale-degree transpositions `+0..+7`, independent length `1–8`) locked to Groovebox's global `S.root` / `S.scale`, producing evolving polyrhythmic cycles (e.g. `8 × 5 = 40` steps) with full `CLOCK ÷`, `OCTAVES`, `LOWEST`, `NOTE LENGTH`, and `PRINT 1/2/4 BARS TO SEQ` support.

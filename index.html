@@ -4179,7 +4179,7 @@ requestAnimationFrame(frame);
 </script>
 <script src="gb-wasm.js"></script>
 <script>
-const GB_VERSION = "v245";
+const GB_VERSION = "v245.1";
 /* ============================ real sound: Plaits + drum kit compiled to WebAssembly ============================
    The same C++ as the Android app's engine (Mutable Instruments Plaits, MIT) runs here in an AudioWorklet.
    Keys, the sequencer, and every knob on the screen drive it. The old oscillator blip stays as a fallback. */
@@ -12496,10 +12496,10 @@ DRUMGEN.groove = {
     return out;
   },
   page(t, g, K) {
-    grooveEnsure(t, g); const m = g.m, si = grooveStyle(m), ph = Math.round(m.phrase);
-    requestAnimationFrame(() => { const cv = document.getElementById('grvcv'); if (cv) drawGrooveCanvas(cv, g, t); });
-    return `<div class="grv-rails"><div class="seg-rail grv-sty">${GROOVE_STYLES.map((n, i) => `<button class="seg-b ${i === si ? 'on' : ''}" data-act="gx_style:${i}">${n}</button>`).join('')}</div><div class="seg-rail grv-phr">${GROOVE_PHRASE.map((n, i) => `<button class="seg-b ${i === ph ? 'on' : ''}" data-act="gx_fevery:${i}">${n}B</button>`).join('')}</div></div>
-    <div class="grvbox"><canvas id="grvcv" class="grvcv" aria-label="GROOVE live phrase and hit monitor"></canvas></div>
+    grooveEnsure(t, g); const m = g.m, si = grooveStyle(m), ph = Math.round(m.phrase), showGrid = !S.dockOpen;
+    if (showGrid) requestAnimationFrame(() => { const cv = document.getElementById('grvcv'); if (cv) drawGrooveCanvas(cv, g, t); });
+    return `<div class="grv-rails"><div class="seg-rail grv-sty">${GROOVE_STYLES.map((n, i) => `<button class="btn sm ${i === si ? 'on' : ''}" data-act="gx_style:${i}">${n}</button>`).join('')}</div><div class="grv-phr-row"><span class="grv-plbl">PHRASE</span><div class="seg-rail grv-phr">${GROOVE_PHRASE.map((n, i) => `<button class="btn sm ${i === ph ? 'on' : ''}" data-act="gx_fevery:${i}">${n} BARS</button>`).join('')}</div></div></div>
+    ${showGrid ? '<div class="grvbox"><canvas id="grvcv" class="grvcv" aria-label="GROOVE live phrase and hit monitor"></canvas></div>' : ''}
     <div class="knobs" style="padding-top:3px;grid-template-columns:repeat(4,1fr)">${K('Fill', 'fill', 'T:grFill')}${K('Variation', 'vary', 'T:grVary')}${K('Ghosts', 'ghost', 'T:grGhost')}${K('Rolls', 'roll', 'T:grRoll')}</div>
     <div class="knobs" style="padding-top:2px;grid-template-columns:repeat(4,1fr)">${K('Open', 'open', 'T:grOpen')}${K('Drops', 'drop', 'T:grDrop')}${K('Feel', 'feel', 'T:grFeel')}${K('Shuffle', 'shuffle', 'T:grShuf')}</div>`;
   },
@@ -15825,139 +15825,141 @@ fitLayout(); drawAllKnobs();
         g.beginPath(); g.moveTo(23, 78 - Math.max(10, 54 - 42 * f)); g.lineTo(77, 24); stroke(1.6, .85, C2);
         break;
       }
-      case 'grFill': {   // rising crescendo staircase at the end of the bar (beat 4, or beats 3-4 past 60%)
-        g.beginPath(); g.moveTo(10, 78); g.lineTo(90, 78); stroke(1.1, .28);
-        for (let b = 0; b < 4; b++) { const x = 14 + b * 20; g.fillStyle = C; g.globalAlpha = .2; g.fillRect(x, 62, 6, 16); }
-        const n = f > .6 ? 7 : 4, x0 = f > .6 ? 44 : 62, stepW = (88 - x0) / n;
+      case 'grFill': {   // sweeping exponential launch ramp / comet buildup curving to a spark at top-right
+        g.beginPath(); g.moveTo(12, 76); g.lineTo(88, 76); stroke(1, .2);
+        const startX = f > .6 ? 16 : 36;
+        g.beginPath();
+        for (let i = 0; i <= 28; i++) {
+          const u = i / 28, x = startX + u * (86 - startX);
+          const y = 76 - Math.pow(u, 2.2) * (12 + f * 48);
+          i ? g.lineTo(x, y) : g.moveTo(x, y);
+        }
+        stroke(2.2, .92, C);
+        const sparks = 2 + Math.round(f * 5);
+        for (let i = 1; i <= sparks; i++) {
+          const u = i / sparks, x = startX + u * (86 - startX), y = 76 - Math.pow(u, 2.2) * (12 + f * 48);
+          dot(x, y, 1.8 + u * 2.2, .35 + u * .65, i === sparks ? C2 : C);
+        }
+        if (f > .1) { g.beginPath(); g.arc(86, 76 - (12 + f * 48), 5 + f * 6, 0, TP); stroke(1.1, .35 + f * .4, C2); }
+        break;
+      }
+      case 'grVary': {   // constellation diamond: 4 core anchor nodes + orbiting satellite nodes branching out
+        g.beginPath(); g.moveTo(50, 26); g.lineTo(74, 50); g.lineTo(50, 74); g.lineTo(26, 50); g.closePath(); stroke(1.2, .32);
+        [[50, 26], [74, 50], [50, 74], [26, 50]].forEach(([x, y]) => dot(x, y, 3.2, .85, C));
+        const sats = [[24, 24], [76, 24], [76, 76], [24, 76], [50, 14], [86, 50], [50, 86], [14, 50]];
+        const cnt = Math.round(f * sats.length);
+        sats.forEach(([x, y], i) => {
+          if (i < cnt) {
+            const ax = i < 4 ? 50 : x, ay = i < 4 ? 50 : y;
+            g.beginPath(); g.moveTo(50 + (ax - 50) * .45, 50 + (ay - 50) * .45); g.lineTo(x, y); stroke(1.1, .45, C2);
+            dot(x, y, 2.8, .95, C2);
+          } else dot(x, y, 1.3, .16, C);
+        });
+        break;
+      }
+      case 'grGhost': {   // fading concentric echo halos trailing behind a bright main hit
+        const echoes = 1 + Math.round(f * 4);
+        for (let i = echoes; i >= 1; i--) {
+          const x = 30 + i * (10 + f * 4.5), r = 16 - i * 1.8;
+          g.beginPath(); g.arc(x, 50, Math.max(4, r), 0, TP);
+          stroke(1.4, Math.max(.12, (.75 - i * .13) * Math.max(.2, f)), i === 1 ? C2 : C);
+        }
+        g.beginPath(); g.arc(30, 50, 16, 0, TP); fill(.22); stroke(2.2, .96, C2);
+        dot(30, 50, 3.5, 1, C2);
+        break;
+      }
+      case 'grRoll': {   // drumstick ricochet bounce-arcs tightening into rapid sub-bounces
+        g.beginPath(); g.moveTo(10, 72); g.lineTo(90, 72); stroke(1, .22);
+        const n = f < .06 ? 1 : (f > .7 ? 4 : 2 + Math.round(f * 2));
+        let x = 14, span = 42;
         for (let i = 0; i < n; i++) {
-          const u = (i + 1) / n, h = Math.max(4, (12 + u * 44) * Math.max(.12, f));
-          g.fillStyle = i === n - 1 ? C2 : C; g.globalAlpha = .25 + f * (.45 + u * .3);
-          g.fillRect(x0 + i * stepW, 78 - h, Math.max(2.5, stepW - 2), h);
+          const nx = Math.min(88, x + span), h = Math.max(10, (44 - i * 10) * (.55 + f * .45));
+          g.beginPath(); g.moveTo(x, 72); g.quadraticCurveTo((x + nx) / 2, 72 - h * 1.7, nx, 72);
+          stroke(i === 0 ? 2.1 : 1.7, i === 0 ? .95 : .45 + f * .5, i === n - 1 && n > 1 ? C2 : C);
+          dot(nx, 72, 2.4, .95, i === n - 1 && n > 1 ? C2 : C);
+          x = nx; span *= .56;
         }
-        g.globalAlpha = 1;
-        if (f > .05) { g.beginPath(); g.moveTo(x0, 74 - 10 * f); g.lineTo(88, 76 - 54 * f); stroke(1.5, .85, C2); }
+        dot(14, 72, 3, .95, C);
         break;
       }
-      case 'grVary': {   // solid backbone hits + sparkling extra hits popping into the gaps
-        g.beginPath(); g.moveTo(10, 78); g.lineTo(90, 78); stroke(1.1, .25);
-        [14, 38, 62, 82].forEach(x => { g.fillStyle = C; g.globalAlpha = .35; g.fillRect(x - 3, 40, 6, 38); });
-        const extras = [[26, 48], [50, 34], [72, 44], [20, 58], [44, 52], [68, 30], [86, 54]];
-        const cnt = Math.round(f * extras.length);
-        extras.forEach(([x, y], i) => {
-          if (i < cnt) { g.beginPath(); g.moveTo(x, 78); g.lineTo(x, y); stroke(1.8, .9, C2); dot(x, y, 3.2, 1, C2); }
-          else dot(x, 70, 1.6, .2, C);
-        });
-        g.globalAlpha = 1; break;
-      }
-      case 'grGhost': {   // tall main snare pillars + tiny quiet ghost snare ticks in the gaps
-        g.beginPath(); g.moveTo(10, 78); g.lineTo(90, 78); stroke(1.1, .25);
-        [30, 70].forEach(x => { g.fillStyle = C; g.globalAlpha = .85; g.fillRect(x - 4, 22, 8, 56); g.fillStyle = C2; g.globalAlpha = 1; g.fillRect(x - 4, 22, 8, 2.5); });
-        const spots = [16, 44, 56, 84, 22];
-        const gn = Math.round(f * spots.length);
-        spots.forEach((x, i) => {
-          const on = i < gn, h = on ? 14 + (i % 2) * 5 : 4;
-          g.fillStyle = on ? C2 : C; g.globalAlpha = on ? .78 : .18;
-          g.fillRect(x - 2.5, 78 - h, 5, h);
-        });
-        g.globalAlpha = 1; break;
-      }
-      case 'grRoll': {   // single hat hit splitting into 2x 32nd ticks or 3x triplet cluster
-        g.beginPath(); g.moveTo(10, 78); g.lineTo(90, 78); stroke(1.1, .25);
-        g.fillStyle = C; g.globalAlpha = .5; g.fillRect(18, 34, 6, 44);
-        const tri = f > .7, n = f < .06 ? 1 : (tri ? 3 : 2);
-        const xs = n === 1 ? [54] : n === 2 ? [50, 68] : [46, 62, 78];
-        xs.forEach((x, i) => {
-          const h = 44 - i * (10 - f * 4);
-          g.fillStyle = i === 0 ? C : C2; g.globalAlpha = i === 0 ? .9 : (.35 + f * .65);
-          g.fillRect(x - 2.5, 78 - h, 5, h);
-        });
-        if (n > 1) { g.beginPath(); g.moveTo(xs[0], 26); g.quadraticCurveTo((xs[0] + xs[n - 1]) / 2, 16, xs[n - 1], 26); stroke(1.5, .85, C2); }
-        g.globalAlpha = 1; break;
-      }
-      case 'grOpen': {   // closed hat ticks + expanding open-hat ring on offbeats
-        g.beginPath(); g.moveTo(10, 78); g.lineTo(90, 78); stroke(1.1, .25);
-        [16, 38, 60, 82].forEach((x, i) => {
-          const off = i % 2 === 1;
-          if (!off) { g.fillStyle = C; g.globalAlpha = .65; g.fillRect(x - 2, 44, 4, 34); }
-          else {
-            const r = 4 + f * 9;
-            g.beginPath(); g.moveTo(x, 78); g.lineTo(x, 42 + r); stroke(1.4, .45 + f * .4, C);
-            g.beginPath(); g.arc(x, 40, r, 0, TP); stroke(1.8 + f * .6, .35 + f * .65, f > .1 ? C2 : C);
-            if (f > .35) { g.beginPath(); g.arc(x, 40, r * .45, 0, TP); stroke(1, .45, C2); }
-          }
-        });
-        g.globalAlpha = 1; break;
-      }
-      case 'grDrop': {   // four kick beats where the last 1-2 hollow/drop out before the turn
-        g.beginPath(); g.moveTo(10, 78); g.lineTo(90, 78); stroke(1.1, .25);
-        const cutFrom = f > .6 ? 2 : 3;
-        for (let b = 0; b < 4; b++) {
-          const x = 14 + b * 20, cut = f > .05 && b >= cutFrom;
-          if (!cut) { g.fillStyle = C; g.globalAlpha = .88; g.fillRect(x, 30, 12, 48); }
-          else {
-            g.globalAlpha = Math.max(.12, .75 - f * .6); g.fillStyle = C; g.fillRect(x, 30, 12, 48);
-            g.globalAlpha = 1; g.beginPath(); g.rect(x, 30, 12, 48); stroke(1.4, .55, C2);
-            g.beginPath(); g.moveTo(x, 30); g.lineTo(x + 12, 78); stroke(1.6, Math.min(1, f * 1.15), C2);
-          }
+      case 'grOpen': {   // cymbal aperture / iris ring opening with shimmering sizzle rays
+        const r = 8 + f * 24;
+        g.beginPath(); g.arc(50, 50, 34, 0, TP); stroke(.9, .16);
+        g.beginPath(); g.arc(50, 50, r, 0, TP); fill(.12 + f * .14); stroke(2.2, .95, f > .12 ? C2 : C);
+        if (f > .25) { g.beginPath(); g.arc(50, 50, r * .55, 0, TP); stroke(1.1, .45, C); }
+        const rays = Math.round(f * 8);
+        for (let i = 0; i < rays; i++) {
+          const a = (i / 8) * TP;
+          g.beginPath(); g.moveTo(50 + Math.cos(a) * (r + 3), 50 + Math.sin(a) * (r + 3));
+          g.lineTo(50 + Math.cos(a) * (r + 6 + f * 5), 50 + Math.sin(a) * (r + 6 + f * 5));
+          stroke(1.4, .65, C2);
         }
-        g.globalAlpha = 1; break;
-      }
-      case 'grFeel': {   // humanization: ticks shift in both timing (X) and loudness (height)
-        g.beginPath(); g.moveTo(10, 78); g.lineTo(90, 78); stroke(1.1, .25);
-        const dx = [0, .85, -.9, .6, -.75], dv = [0, -.45, .35, -.55, .25];
-        for (let i = 0; i < 5; i++) {
-          const x = 16 + i * 17, ox = dx[i] * f * 6.5, h = 44 + dv[i] * f * 24;
-          g.beginPath(); g.moveTo(x, 78); g.lineTo(x, 30); stroke(1, .18);
-          g.beginPath(); g.moveTo(x + ox, 78); g.lineTo(x + ox, 78 - h); stroke(2.4, .95, i % 2 ? C2 : C);
-          dot(x + ox, 78 - h, 2.6, 1, i % 2 ? C2 : C);
-        }
+        dot(50, 50, 3.2, 1, C2);
         break;
       }
-      case 'grShuf': {   // paired 16ths where every second tick slides right toward swing timing
-        g.beginPath(); g.moveTo(10, 78); g.lineTo(90, 78); stroke(1.1, .25);
-        for (let p = 0; p < 3; p++) {
-          const x1 = 14 + p * 27, x2 = x1 + 12, sx = x2 + f * 7.5;
-          g.fillStyle = C; g.globalAlpha = .8; g.fillRect(x1 - 2, 28, 4, 50);
-          g.beginPath(); g.moveTo(x2, 78); g.lineTo(x2, 38); stroke(1, .2);
-          if (f > .05) { g.beginPath(); g.moveTo(x2, 52); g.lineTo(sx, 52); stroke(1.4, .6, C2); }
-          g.fillStyle = C2; g.globalAlpha = .95; g.fillRect(sx - 2, 36, 4, 42);
-        }
-        g.globalAlpha = 1; break;
+      case 'grDrop': {   // gravity cliff: steady pulse wave that plunges into an empty void at the phrase turn
+        const cutX = f > .6 ? 48 : 64, depth = f * 44;
+        g.beginPath(); g.moveTo(10, 44); g.lineTo(90, 44); stroke(1, .16);
+        g.beginPath(); g.moveTo(10, 44); g.lineTo(cutX, 44);
+        if (f > .04) { g.quadraticCurveTo(cutX + 6, 44, cutX + 10, 44 + depth); g.lineTo(88, 44 + depth); }
+        else g.lineTo(88, 44);
+        stroke(2.3, .95, C);
+        if (f > .08) {
+          g.setLineDash([3, 3]); g.beginPath(); g.moveTo(cutX, 44); g.lineTo(88, 44); stroke(1.2, .35, C2); g.setLineDash([]);
+          dot(cutX + 10, 44 + depth, 3.2, 1, C2);
+        } else dot(88, 44, 2.8, .8, C);
+        break;
       }
-      case 'gdKick': {   // kick density: low-band pulses multiplying across a 16-step bar
-        g.beginPath(); g.moveTo(10, 78); g.lineTo(90, 78); stroke(1.1, .25);
-        const order = [0, 8, 4, 12, 10, 6, 14, 2];
-        const cnt = Math.round(f * order.length);
-        for (let i = 0; i < 8; i++) {
-          const st = order[i], on = i < cnt, x = 13 + (st / 16) * 76;
-          const h = on ? (st % 4 === 0 ? 48 : 34) : 6;
-          g.fillStyle = on ? (st % 4 === 0 ? C2 : C) : C; g.globalAlpha = on ? .92 : .16;
-          g.fillRect(x - 3, 78 - h, 6, h);
+      case 'grFeel': {   // organic breathing sine ribbon flexing softly off a straight grid centerline
+        g.beginPath(); g.moveTo(10, 50); g.lineTo(90, 50); stroke(1, .2);
+        const amp = 4 + f * 24;
+        g.beginPath();
+        for (let i = 0; i <= 48; i++) {
+          const u = i / 48, x = 10 + u * 80, y = 50 - Math.sin(u * TP * 1.5) * amp * Math.sin(u * Math.PI);
+          i ? g.lineTo(x, y) : g.moveTo(x, y);
         }
-        g.globalAlpha = 1; break;
+        stroke(2.2, .95, C);
+        [.22, .5, .78].forEach((u, idx) => {
+          const x = 10 + u * 80, y = 50 - Math.sin(u * TP * 1.5) * amp * Math.sin(u * Math.PI);
+          dot(x, y, 3, 1, idx === 1 ? C2 : C);
+        });
+        break;
       }
-      case 'gdSnare': {   // snare density: backbeats (4, 12) + syncopated hits filling in
-        g.beginPath(); g.moveTo(10, 78); g.lineTo(90, 78); stroke(1.1, .25);
-        const order = [4, 12, 10, 14, 7, 2, 15];
-        const cnt = Math.round(f * order.length);
-        for (let i = 0; i < order.length; i++) {
-          const st = order[i], on = i < cnt, x = 13 + (st / 16) * 76;
-          const h = on ? (st === 4 || st === 12 ? 52 : 30) : 6;
-          g.fillStyle = on ? (st === 4 || st === 12 ? C2 : C) : C; g.globalAlpha = on ? .9 : .16;
-          g.fillRect(x - 2.5, 78 - h, 5, h);
+      case 'grShuf': {   // tilted swing pendulum leaning from straight vertical (0) toward triplet swing (1)
+        g.beginPath(); g.arc(50, 22, 50, Math.PI * .3, Math.PI * .7); stroke(1.1, .22);
+        g.beginPath(); g.moveTo(50, 22); g.lineTo(50, 72); stroke(1.1, .24);
+        const ang = -f * .52, bx = 50 - Math.sin(ang) * 50, by = 22 + Math.cos(ang) * 50;
+        g.beginPath(); g.moveTo(50, 22); g.lineTo(bx, by); stroke(2.3, .96, C2);
+        dot(50, 22, 3, .85, C);
+        g.beginPath(); g.arc(bx, by, 6.5, 0, TP); fill(.25); stroke(2, 1, C2);
+        break;
+      }
+      case 'gdKick': {   // sub-bass concentric thump rings expanding from a heavy bottom-center core
+        const rings = 1 + Math.round(f * 3);
+        for (let i = 1; i <= rings; i++) {
+          g.beginPath(); g.arc(50, 58, 7 + i * (6 + f * 4), 0, TP);
+          stroke(2.2 - i * .35, Math.max(.2, .95 - i * .2), i === 1 ? C2 : C);
         }
-        g.globalAlpha = 1; break;
+        dot(50, 58, 4.5 + f * 3, 1, C2);
+        break;
       }
-      case 'gdHats': {   // hat density: crisp 16th ticks multiplying from 4 -> 8 -> 16 steps
-        g.beginPath(); g.moveTo(10, 78); g.lineTo(90, 78); stroke(1.1, .25);
-        const n = Math.round(f * 16);
-        for (let i = 0; i < 16; i++) {
-          const prio = i % 4 === 0 ? 0 : i % 2 === 0 ? 1 : 2;
-          const thresh = prio === 0 ? (i / 4) : prio === 1 ? (4 + (i - 2) / 4) : (8 + (i - 1) / 2);
-          const on = thresh < n, x = 12 + i * 5;
-          const h = on ? (prio === 0 ? 44 : prio === 1 ? 32 : 20) : 4;
-          g.fillStyle = on && prio === 0 ? C2 : C; g.globalAlpha = on ? .88 : .14;
-          g.fillRect(x, 78 - h, 2.8, h);
+      case 'gdSnare': {   // crisp diagonal X-crack shockwave expanding from center
+        const len = 10 + f * 26;
+        g.beginPath(); g.moveTo(50 - len, 50 - len); g.lineTo(50 + len, 50 + len);
+        g.moveTo(50 + len, 50 - len); g.lineTo(50 - len, 50 + len);
+        stroke(2.1, .92, C);
+        const s = 6 + f * 12;
+        g.beginPath(); g.moveTo(50, 50 - s); g.lineTo(50 + s, 50); g.lineTo(50, 50 + s); g.lineTo(50 - s, 50); g.closePath();
+        fill(.18); stroke(1.6, .95, C2);
+        break;
+      }
+      case 'gdHats': {   // high-frequency shimmering diamond ticks multiplying along the upper horizon
+        g.beginPath(); g.moveTo(10, 50); g.lineTo(90, 50); stroke(1, .2);
+        const n = 2 + Math.round(f * 10);
+        for (let i = 0; i < n; i++) {
+          const x = 14 + (i / Math.max(1, n - 1)) * 72, big = i % 2 === 0, r = big ? 4.5 : 2.6;
+          g.beginPath(); g.moveTo(x, 50 - r); g.lineTo(x + r, 50); g.lineTo(x, 50 + r); g.lineTo(x - r, 50); g.closePath();
+          g.fillStyle = big ? C2 : C; g.globalAlpha = big ? .95 : .55; g.fill();
         }
         g.globalAlpha = 1; break;
       }

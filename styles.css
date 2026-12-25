@@ -1672,17 +1672,21 @@ body.pl-led .piano .bk.root { background: color-mix(in srgb, var(--ink) 26%, #06
 /* DRUMGEN v2: GROOVE OLED + GRIDS 2D X/Y map + SEQ ghost cells */
 .dc.dg { background: color-mix(in srgb, var(--c, var(--ink)) 26%, #0d0d0e) !important; border: 1px dashed color-mix(in srgb, var(--c, var(--ink)) 72%, #fff) !important; }
 .dc.dskip { opacity: .28 !important; border: 1px dashed rgba(255, 85, 85, .65) !important; background: #140e0e !important; }
-.grv-rails { display: flex; gap: 5px; margin: 4px 0 5px; align-items: stretch; }
-.grv-sty { flex: 1 1 auto; }
-.grv-phr { flex: 0 0 auto; min-width: 96px; }
+.grv-rails { display: flex; flex-direction: column; gap: 4px; margin: 4px 0 5px; }
+.grv-sty { width: 100%; }
+.grv-phr-row { display: flex; align-items: center; gap: 6px; }
+.grv-plbl { font: 400 8.5px var(--px); color: var(--mut); letter-spacing: .08em; white-space: nowrap; }
+.grv-phr { flex: 1 1 auto; }
+.grv-phr-row .seg-rail .btn { height: 24px !important; min-height: 24px !important; }
 .grvbox, .grdbox { border: 1px solid var(--line); background: #000; padding: 4px; margin-bottom: 4px; }
 .grvcv { display: block; width: 100%; height: 74px; }
 .grdxy { display: block; width: 100%; height: 136px; touch-action: none; cursor: crosshair; }
 .roomy .grvcv { height: 88px; } .roomy .grdxy { height: 168px; }
-.shed1 .grvbox, .shed1 .grdbox { padding: 3px; margin-bottom: 3px; }
-.shed1 .grvcv { height: 58px; } .shed1 .grdxy { height: 104px; }
-.shed1 .grv-rails { margin: 2px 0 3px; }
-.shed2 .grvcv { height: 48px; } .shed2 .grdxy { height: 86px; }
-.shed3 .grvcv { height: 42px; } .shed3 .grdxy { height: 74px; }
-.shed4 .grvbox { display: none; } .shed4 .grdxy { height: 64px; }
-.shed5 .grv-rails, .shed5 .grv-foot { display: none; } .shed5 .grdxy { height: 54px; }
+.shed1 .grvbox, .shed4 .grvbox { display: none; }
+.shed1 .grdbox { padding: 3px; margin-bottom: 3px; }
+.shed1 .grdxy { height: 104px; }
+.shed1 .grv-rails { margin: 2px 0 3px; gap: 3px; }
+.shed2 .grdxy { height: 86px; }
+.shed3 .grdxy { height: 74px; }
+.shed4 .grdxy { height: 64px; }
+.shed5 .grv-phr-row, .shed5 .grv-foot { display: none; } .shed5 .grdxy { height: 54px; }
