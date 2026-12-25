@@ -39,8 +39,10 @@
 - **Per-Track / Per-Bus WASM FX + VCV Rack Modules (Revisit when C++ source is available):**
   - Bring in the original C++ engine source for `gb-wasm.js` to either add **`TAPE`**, **Vult ZDF / Wavefolder**, **Key-Tuned Comb**, and **Valley `Plateau`** natively into the per-track / per-bus FX chain, or expose per-bus stereo buffers (`gb_bus_l/r`) from WASM for future JS AudioWorklet bus FX.
   - **`TURING` Machine (`MOD → +`)** — Per-track clock-synced shift-register modulator (`LOCK`, `LEN`, `DIV`, `SLEW`) inside `XMODS` (pure JS, ready anytime).
-- **Internal Resampling (`RESAMPLE 1–4 BARS → SAMPLER / LOOPER / BREAKS`)** — Capture Master or Bus + Punch-In FX straight into a clip.
-- **Auto Key Detect + `SMEAR TO PAD` (Spectral Freeze)** — Reuse STFT pipeline in Sample `EDIT` to turn Radio grabs into key-matched playable ambient pads.
+- **Internal Resampling (`RESAMPLE 1–4 BARS → SAMPLER / LOOPER / BREAKS`)** — Capture Master or Bus + Punch-In FX straight into a clip (pure JS).
+- **Auto Key Detect + `SMEAR TO PAD` (Spectral Freeze)** — Proposal & interactive mock saved at `docs/AUTO_KEY_DETECT_PROPOSAL.md` and `docs/mocks/auto-key-detect-mock.html` (refine detection & UI, then add `SMEAR TO PAD` spectral freeze for ambient pads).
+- **Euclidean / Polyrhythmic Generator (`EUCLID`)** — Pure-JS Bjorklund rhythm generator (`STEPS`, `PULSES`, `ROTATE`, `PROB`) for drums & melodic tracks.
+- **Pure-JS Per-Track Synth Voice (via `gb_ext_buf`)** — New per-track synth engine (e.g. West-Coast Buchla Wavefolder / Karplus-Strong Plucked String) feeding straight into existing per-track Filter + FX without recompiling WASM.
 - **Active Session Plan (`docs/TOMORROW_PLAN.md`):**
   - **Breaks Engine (`v219`) Iteration** — Refine Breakbeat Gen + 4-Bar FX Sequencer after hands-on testing vs. `CLASSIC CHOP`
 - **Custom Perform Pages / Layout Builder** — Optional multi-page Perform banks on top of `v234` layouts (`2×6`, `4 XY`, `1×8`, `12P`)
