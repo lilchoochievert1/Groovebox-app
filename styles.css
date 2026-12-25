@@ -1616,3 +1616,7 @@ body.pl-led .piano .bk.root { background: color-mix(in srgb, var(--ink) 26%, #06
 /* v237-v238: EXPR Mod Matrix source live feedback on pressed keys/pads */
 #kb .down { position: relative; }
 #kb .down::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 100%; background: linear-gradient(to top, rgba(232,168,85,.55), rgba(232,168,85,.12)); transform-origin: bottom center; transform: scaleY(var(--ex, 0)); pointer-events: none; }
+
+/* v242: CHAOS strange attractor scope + 2D phase portrait layout */
+.chscopes { display: grid; grid-template-columns: 1fr 84px; gap: 4px; align-items: start; }
+.chphase { display: block; width: 84px; height: 64px; border: 1px solid var(--line); background: #000; }

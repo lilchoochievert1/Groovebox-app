@@ -235,7 +235,7 @@ const FXFMT = { 'reverb.Type': v => RV_TYPES[Math.round(v * 3)], 'reverb.Pre': v
 const FMODES = ['LP', 'HP', 'BP', 'BS', 'LDR LP', 'LDR LP12', 'LDR HP', 'LDR BP'];
 const FMODE_NAMES = ['LOW PASS', 'HIGH PASS', 'BAND PASS', 'BAND STOP', 'LADDER LOW PASS 24', 'LADDER LOW PASS 12', 'LADDER HIGH PASS 24', 'LADDER BAND PASS'];
 const SHAPES = ['SIN', 'TRI', 'SAW', 'SQR', 'S&H'];
-const SRCS = { L1: 'LFO1', L2: 'LFO2', L3: 'LFO3', E3: 'ENV3', E4: 'ENV4', EX: 'EXPR', T1: 'SWL1', T2: 'SWL2', T3: 'SWL3', T4: 'SWL4', M1: 'X1', M2: 'X2', M3: 'X3', M4: 'Y' };   // Tides 2's four outputs; Marbles' X1-X3 and Y
+const SRCS = { L1: 'LFO1', L2: 'LFO2', L3: 'LFO3', E3: 'ENV3', E4: 'ENV4', EX: 'EXPR', C1: 'CX', C2: 'CY', C3: 'CZ', T1: 'SWL1', T2: 'SWL2', T3: 'SWL3', T4: 'SWL4', M1: 'X1', M2: 'X2', M3: 'X3', M4: 'Y' };   // Tides 2's four outputs; Marbles' X1-X3 and Y
 const PAGES = ['SRC', 'FILT', 'AMP', 'MOD', 'FX', 'GEN'];
 const PAGE_FULL = ['SOURCE', 'FILTER', 'AMP', 'MODULATION', 'EFFECTS'];
 
@@ -827,8 +827,115 @@ function exprVal(t, tm) {
   return st.val;
 }
 /* EXPR_MOD_END */
+/* CHAOS_MOD_START */
+const CHAOS_DEF = { model: 0, rate: 0.48, chaos: 0.58, smooth: 0.22, spread: 0.85, bias: 0.5 };
+const CHAOS_MODELS = ['LORENZ', 'ROSSLER', 'THOMAS', 'PENDULUM'];
+const CHAOS_LIVE = {};
+function chaosCfgOf(t) {
+  if (!t) return Object.assign({}, CHAOS_DEF);
+  if (!t.chaos || typeof t.chaos !== 'object') t.chaos = Object.assign({}, CHAOS_DEF);
+  return t.chaos;
+}
+function chaosStateOf(ti) {
+  return CHAOS_LIVE[ti] || (CHAOS_LIVE[ti] = { x: 0.1, y: 0, z: 0, a1: 1.8, a2: 2.2, w1: 0, w2: 0, out: [0, 0, 0], lastTm: -1, model: -1, pts: [] });
+}
+function chaosReset(ti, model, nudge) {
+  const st = chaosStateOf(ti);
+  st.model = model;
+  if (model === 0) { st.x = nudge ? (Math.random() * 2 - 1) * 8 : 0.1; st.y = nudge ? (Math.random() * 2 - 1) * 8 : 0; st.z = nudge ? 15 + Math.random() * 12 : 0; }
+  else if (model === 1) { st.x = nudge ? (Math.random() * 2 - 1) * 4 : 0.2; st.y = 0.2; st.z = 0.2; }
+  else if (model === 2) { st.x = nudge ? (Math.random() * 2 - 1) * 2 : 0.1; st.y = 0.2; st.z = -0.1; }
+  else { st.a1 = 1.6 + (nudge ? Math.random() * 1.4 : 0.2); st.a2 = 1.6 + (nudge ? Math.random() * 1.4 : 0.6); st.w1 = nudge ? (Math.random() - 0.5) * 1.5 : 0; st.w2 = nudge ? (Math.random() - 0.5) * 1.5 : 0; }
+  st.pts = [];
+  st.lastTm = -1;
+}
+function chaosDeriv(m, x, y, z, ch) {
+  if (m === 0) { const rho = 22 + ch * 14; return [10 * (y - x), x * (rho - z) - y, x * y - (8 / 3) * z]; }
+  if (m === 1) { const c = 3.6 + ch * 3.2; return [-y - z, x + 0.2 * y, 0.2 + z * (x - c)]; }
+  const b = 0.23 - ch * 0.065;
+  return [Math.sin(y) - b * x, Math.sin(z) - b * y, Math.sin(x) - b * z];
+}
+function chaosStep(t, ti, tm) {
+  const c = chaosCfgOf(t), st = chaosStateOf(ti), m = Math.max(0, Math.min(3, c.model || 0));
+  if (st.model !== m) chaosReset(ti, m, false);
+  const now = tm !== undefined ? tm : (typeof performance !== 'undefined' ? performance.now() / 1000 : 0);
+  if (st.lastTm < 0 || now < st.lastTm) { st.lastTm = now; return st; }
+  const dtSec = Math.max(0, Math.min(0.05, now - st.lastTm));
+  if (dtSec < 0.004) return st;
+  st.lastTm = now;
+  const rate = Math.max(0, Math.min(1, c.rate ?? 0.48)), ch = Math.max(0, Math.min(1, c.chaos ?? 0.58));
+  const smooth = Math.max(0, Math.min(1, c.smooth ?? 0.22)), spread = Math.max(0, Math.min(1, c.spread ?? 0.85));
+  const bias = ((c.bias ?? 0.5) - 0.5) * 1.2, speed = 0.06 * Math.pow(80, rate);
+  let rx = 0, ry = 0, rz = 0;
+  if (m === 3) {
+    const dt = Math.min(0.02, dtSec * speed * 1.6), g = 9.81, damp = 0.015 * (1 - ch * 0.9);
+    for (let s = 0; s < 3; s++) {
+      const d = st.a1 - st.a2, sd = Math.sin(d), cd = Math.cos(d), den = 2 - cd * cd;
+      const aa1 = (-g * 2 * Math.sin(st.a1) - g * Math.sin(st.a1 - 2 * st.a2) - 2 * sd * (st.w2 * st.w2 + st.w1 * st.w1 * cd)) / den;
+      const aa2 = (2 * sd * (st.w1 * st.w1 * 2 + g * 2 * Math.cos(st.a1) + st.w2 * st.w2 * cd)) / den;
+      st.w1 = (st.w1 + aa1 * dt) * (1 - damp); st.w2 = (st.w2 + aa2 * dt) * (1 - damp);
+      if (st.w1 * st.w1 + st.w2 * st.w2 < 0.8 + ch * 4) st.w1 += Math.sign(st.w1 || 1) * 0.12 * dt * (1 + ch * 3);
+      st.a1 += st.w1 * dt; st.a2 += st.w2 * dt;
+    }
+    rx = Math.sin(st.a1); ry = Math.sin(st.a2); rz = Math.tanh((st.w1 - st.w2) * 0.22);
+  } else {
+    const scaleDt = m === 0 ? 0.42 : m === 1 ? 1.5 : 2.2;
+    const h = Math.min(0.018, dtSec * speed * scaleDt);
+    for (let s = 0; s < 2; s++) {
+      const k1 = chaosDeriv(m, st.x, st.y, st.z, ch);
+      const k2 = chaosDeriv(m, st.x + 0.5 * h * k1[0], st.y + 0.5 * h * k1[1], st.z + 0.5 * h * k1[2], ch);
+      const k3 = chaosDeriv(m, st.x + 0.5 * h * k2[0], st.y + 0.5 * h * k2[1], st.z + 0.5 * h * k2[2], ch);
+      const k4 = chaosDeriv(m, st.x + h * k3[0], st.y + h * k3[1], st.z + h * k3[2], ch);
+      st.x += (h / 6) * (k1[0] + 2 * k2[0] + 2 * k3[0] + k4[0]);
+      st.y += (h / 6) * (k1[1] + 2 * k2[1] + 2 * k3[1] + k4[1]);
+      st.z += (h / 6) * (k1[2] + 2 * k2[2] + 2 * k3[2] + k4[2]);
+      if (!Number.isFinite(st.x) || !Number.isFinite(st.y) || !Number.isFinite(st.z) || Math.abs(st.x) > 500) { chaosReset(ti, m, true); break; }
+    }
+    if (m === 0) { rx = Math.tanh(st.x / 16); ry = Math.tanh(st.y / 20); rz = Math.tanh((st.z - 25) / 14); }
+    else if (m === 1) { rx = Math.tanh(st.x / 8); ry = Math.tanh(st.y / 8); rz = Math.tanh((st.z - 4) / 8); }
+    else { rx = Math.tanh(st.x / 2.6); ry = Math.tanh(st.y / 2.6); rz = Math.tanh(st.z / 2.6); }
+  }
+  const sm = 1 - Math.pow(smooth, 0.6) * 0.92, raw = [rx, ry, rz];
+  for (let i = 0; i < 3; i++) {
+    const tgt = Math.max(-1, Math.min(1, raw[i] * spread + bias));
+    st.out[i] += (tgt - st.out[i]) * sm;
+  }
+  st.pts.push([st.out[0], m === 0 ? st.out[2] : st.out[1]]);
+  if (st.pts.length > 140) st.pts.shift();
+  return st;
+}
+function chaosVal(t, src, tm) {
+  const ti = typeof tracks !== 'undefined' ? tracks.indexOf(t) : 0;
+  if (ti < 0) return 0;
+  const st = chaosStep(t, ti, tm);
+  const idx = src === 'C2' ? 1 : src === 'C3' ? 2 : 0;
+  return st.out[idx] || 0;
+}
+function drawChaosPhase(cv, t) {
+  const s = setupCanvas(cv); if (!s) return;
+  const { g, w, h } = s, ti = tracks.indexOf(t);
+  if (ti < 0) return;
+  const st = chaosStateOf(ti), pts = st.pts || [];
+  g.fillStyle = '#000'; g.fillRect(0, 0, w, h);
+  g.strokeStyle = 'rgba(243,240,232,.1)'; g.lineWidth = 1;
+  g.beginPath(); g.moveTo(w / 2, 0); g.lineTo(w / 2, h); g.moveTo(0, h / 2); g.lineTo(w, h / 2); g.stroke();
+  for (let i = 1; i < pts.length; i++) {
+    const a = (i / pts.length) * 0.85;
+    g.strokeStyle = `rgba(212,138,106,${a.toFixed(2)})`; g.lineWidth = 1.3;
+    g.beginPath();
+    g.moveTo(w / 2 + pts[i - 1][0] * (w * 0.42), h / 2 - pts[i - 1][1] * (h * 0.42));
+    g.lineTo(w / 2 + pts[i][0] * (w * 0.42), h / 2 - pts[i][1] * (h * 0.42));
+    g.stroke();
+  }
+  if (pts.length) {
+    const p = pts[pts.length - 1];
+    g.fillStyle = '#f3f0e8'; g.beginPath();
+    g.arc(w / 2 + p[0] * (w * 0.42), h / 2 - p[1] * (h * 0.42), 2.2, 0, Math.PI * 2); g.fill();
+  }
+}
+/* CHAOS_MOD_END */
 const MOD_IDX = { T1: 0, T2: 1, T3: 2, T4: 3, M1: 4, M2: 5, M3: 6, M4: 7 };   // the engine's eight outputs per track (mod_src.h)
-function srcVal(t, src, tm) { if (src === 'EX') return exprVal(t, tm); if (src[0] === 'T' || src[0] === 'M') { const i = tracks.indexOf(t); return GB.ready && GB.mod && i >= 0 && i < 8 ? GB.mod[i * 8 + MOD_IDX[src]] || 0 : 0; }   // Tides and Marbles run in the audio engine
+function srcVal(t, src, tm) { if (src === 'EX') return exprVal(t, tm); if (src[0] === 'C') return chaosVal(t, src, tm); if (src[0] === 'T' || src[0] === 'M') { const i = tracks.indexOf(t); return GB.ready && GB.mod && i >= 0 && i < 8 ? GB.mod[i * 8 + MOD_IDX[src]] || 0 : 0; }   // Tides and Marbles run in the audio engine
   if (src[0] === 'L') return lfoVal(t.lfo[+src[1] - 1], tm); return envAt(tracks.indexOf(t), t.menv[src === 'E3' ? 0 : 1], tm); }
 function modOf(t, name, tm) { let s = 0; for (const sl of t.slots) if (sl.dst === name && Math.abs(sl.amt) > .005) s += sl.amt * srcVal(t, sl.src, tm); return s * (t.mix.mdepth ?? 1); }   // mdepth: the MOD DEPTH macro, 0 to 2
 /* Wub's filter lives inside the engine (src/wub.h): a 24 dB low pass that the wobble sweeps, by an LFO of Rate's length in beats and
@@ -1473,6 +1580,7 @@ function frame(now) {
   document.querySelectorAll('#egraph, canvas.egraph').forEach(drawEnv);
   const lf = $('#lfodisp'); if (lf) drawLfo(lf, tm);
   const msc = $('#mscope'); if (msc) drawModScope(msc, tm);
+  const cph = $('#chphase'); if (cph && typeof drawChaosPhase === 'function') drawChaosPhase(cph, tr());
   const eqs = document.querySelectorAll('canvas.eqg'), ms = $('#mspec');
   specWant(ms ? 2 : ($('#fgraph') || eqs.length || (sc && S.scopeMode === 'spectrum')) ? 1 : 0);   // which spectrum, if any, the engine should send
   eqs.forEach(drawEqGraph); if (ms) drawMasterSpec(ms); { const tz = $('#tzc'); if (tz && typeof tzDraw === 'function') { tzDraw(tz); const ts = $('#tzs'); if (ts) tzDrawStrum(ts); } const hx = $('#hxc'); if (hx && typeof hexDraw === 'function') hexDraw(hx); } document.querySelectorAll('canvas.ottg').forEach(drawOtt); drawGr();
@@ -1727,7 +1835,7 @@ function pageAmp(t) {
     <div class="ampout"><div class="knobs" style="padding-top:4px;grid-template-columns:repeat(4,1fr)">${knob('Pluck', () => t.aenv.curve ?? .7, v => { t.aenv.curve = v; }, { glyph: 'T:drumDecay', def: .7, key: null, size: 48 })}${knob('Velocity', () => cval(t, 'VelSens', .6), v => { t.vals['*:VelSens'] = v; }, { glyph: 'T:velSens', def: .6, key: null, size: 48 })}</div></div>`;   // volume and pan live on the mixer, gain on the filter page
 }
 /* a route is a slot {src, dst, amt}. The matrix finds or makes the slot for a cell, and frees it when the amount returns to zero. */
-const MOD_SRCS = ['L1', 'L2', 'L3', 'E3', 'E4', 'EX', 'T1', 'T2', 'T3', 'T4', 'M1', 'M2', 'M3', 'M4'];
+const MOD_SRCS = ['L1', 'L2', 'L3', 'E3', 'E4', 'EX', 'T1', 'T2', 'T3', 'T4', 'M1', 'M2', 'M3', 'M4', 'C1', 'C2', 'C3'];
 const TIDES_DEF = { mode: 0, out: 0, freq: .45, pw: .5, shape: .5, smooth: .5, shift: .3 };
 const MARB_DEF = { model: 0, rate: .5, jitter: .2, bias: .5, deja: 0, len: .5, spread: .5, xbias: .5, steps: .2 };
 const modCfgOf = (t, k) => { const D = k === 'tides' ? TIDES_DEF : MARB_DEF; return t[k] || (t[k] = Object.assign({}, D)); };
@@ -1745,6 +1853,7 @@ const modUsed = t => new Set(t.slots.filter(sl => sl.dst && sl.dst !== '-' && Ma
 /* Extra modulators are added per track with the + on the MOD page, the way sequencers are: the matrix only carries what is in use.
    Added ones come first, ahead of the built-in LFOs and envelopes. A track that already routes Tides or Marbles has them added. */
 const XMODS = {
+  chaos: { label: 'CHAOS', srcs: ['C1', 'C2', 'C3'], desc: 'CHAOS: 3D STRANGE ATTRACTORS (LORENZ, ROSSLER, THOMAS, DOUBLE PENDULUM). THREE COUPLED, NEVER-REPEATING OUTPUTS CX, CY AND CZ.' },
   expr: { label: 'EXPR', srcs: ['EX'], desc: 'EXPR: ORIENTATION-AWARE THUMB SLIDE EXPRESSION. Y UP/DOWN ON KEYS & GRID, X LEFT/RIGHT ON HEX. ROUTE BIPOLAR DEPTH TO ANY PARAMETER IN ROUTING.' },
   tides: { label: NMU('swell'), srcs: ['T1', 'T2', 'T3', 'T4'], desc: NMU('swell') + ': A SLOPE GENERATOR WITH FOUR OUTPUTS. AN LFO, OR AN ENVELOPE PLAYED BY THIS TRACK\'S NOTES. SLOPE, SHAPE AND SMOOTH DRAW ANY WAVE.' },
   marb: { label: NMU('rnd'), srcs: ['M1', 'M2', 'M3', 'M4'], desc: NMU('rnd') + ': RANDOM VOLTAGES ON X1, X2, X3 AND Y. SPREAD AND BIAS SET WHERE THEY LAND, STEPS SMOOTH OR QUANTISE THEM, DEJA VU MAKES THEM REPEAT.' }
@@ -1756,7 +1865,7 @@ function xmodsOf(t) {
 const modSrcsShown = t => [...xmodsOf(t).flatMap(k => XMODS[k].srcs), ...MOD_SRCS.filter(k => 'LE'.includes(k[0]))];
 const modXShown = t => xmodsOf(t).length > 0;
 /* ---- what each modulator looks like: shared by the live scope's colours and the knob glyphs ---- */
-const MOD_COL = { L1: '#7fb5ad', L2: '#6f97a8', L3: '#8d83a6', E3: '#b08a72', E4: '#a99a74', EX: '#e8a855', T1: '#b07886', T2: '#bf9aa4', T3: '#9c6478', T4: '#cfb4bb', M1: '#93a878', M2: '#aeb285', M3: '#759a6c', M4: '#b3a46e' };
+const MOD_COL = { L1: '#7fb5ad', L2: '#6f97a8', L3: '#8d83a6', E3: '#b08a72', E4: '#a99a74', EX: '#e8a855', C1: '#d48a6a', C2: '#c9a86a', C3: '#7eb8a8', T1: '#b07886', T2: '#bf9aa4', T3: '#9c6478', T4: '#cfb4bb', M1: '#93a878', M2: '#aeb285', M3: '#759a6c', M4: '#b3a46e' };
 function tidesWave(c, p) {   // one cycle of Tides at phase p (0..1), -1..1: slope sets how much is rise, shape bends it, smooth rounds it or folds it
   const pw = Math.min(.98, Math.max(.02, c.pw));
   let u = p < pw ? p / pw : (1 - p) / (1 - pw);
@@ -1851,9 +1960,9 @@ function mxBarDown(e, bar) {   // drag the window, or touch anywhere on the bar 
 }
 function pageMod(t) {
   const added = xmodsOf(t), canAdd = Object.keys(XMODS).filter(k => !added.includes(k));
-  let view = ['src', 'expr', 'tides', 'marb', 'add'].includes(S.modView) || (S.modView === 'lanes' && lanesAt() === 'mod') ? S.modView : 'route';
-  if ((view === 'tides' || view === 'marb' || view === 'expr') && !added.includes(view)) view = 'route'; if (view === 'add' && !canAdd.length) view = 'route';
-  // a live scope on each source page (not on the matrix): Tides' two outputs, Marbles' two, EXPR, or the LFOs and envelopes together
+  let view = ['src', 'expr', 'chaos', 'tides', 'marb', 'add'].includes(S.modView) || (S.modView === 'lanes' && lanesAt() === 'mod') ? S.modView : 'route';
+  if ((view === 'tides' || view === 'marb' || view === 'expr' || view === 'chaos') && !added.includes(view)) view = 'route'; if (view === 'add' && !canAdd.length) view = 'route';
+  // a live scope on each source page (not on the matrix): Tides' four outputs, Marbles' four, CHAOS's three, EXPR, or the LFOs and envelopes together
   const scope = srcs => `<div class="mscope"><canvas id="mscope" data-srcs="${srcs.join(',')}" aria-label="${srcs.map(k => SRCS[k]).join(', ')}, live"></canvas><div class="mlegend">${srcs.map(k => `<button class="mleg ${(S.modHide || {})[k] ? 'off' : ''}" data-act="mshide:${k}" style="--mc:${MOD_COL[k]}" aria-label="Show or hide ${SRCS[k]} in the scope">${SRCS[k]}</button>`).join('')}</div></div>`;
   const tabs = `<div class="chips2 modtabs">${[['route', 'ROUTING'], ...added.map(k => [k, XMODS[k].label]), ['src', 'LFO/ENV']].concat(lanesAt() === 'mod' ? [['lanes', 'LANES']] : []).map(([k, l]) => `<button class="btn sm ${view === k ? 'on' : ''}" data-act="modpg:${k}">${l}</button>`).join('')}${canAdd.length ? `<button class="btn sm ${view === 'add' ? 'on' : ''}" data-act="modpg:add" aria-label="Add a modulator">+</button>` : ''}</div>`;
   if (view === 'lanes') return tabs + `<div class="modlanes">${lanesHtml(t)}</div>`;
@@ -1872,6 +1981,15 @@ function pageMod(t) {
   if (view === 'tides' || view === 'marb') return tabs + scope(XMODS[view].srcs) + xpanel(view);
   // the card of one source; `wave` adds its own live trace beside the name
   const wave = k => `<canvas id="mscope" class="mxwave" data-srcs="${k}" aria-label="${SRCS[k]}, live"></canvas>`;
+  const chaosPanel = compact => {
+    const c = chaosCfgOf(t), sz = compact ? 44 : 48;
+    const K = (label, key, glyph, def, fmt) => knob(label, () => c[key] ?? def, v => { c[key] = v; }, { def, key: null, size: sz, glyph, fmt });
+    const rail = `<div class="seg-rail" style="margin:2px 0 4px">${CHAOS_MODELS.map((nm, i) => `<button class="btn sm ${(c.model || 0) === i ? 'on' : ''}" data-act="chaos_m:${i}">${nm}</button>`).join('')}</div>`;
+    const acts = `<div class="rowline" style="margin:2px 0 4px;gap:6px"><button class="btn sm" data-act="chaos_nudge">⚡ NUDGE</button><span class="grow"></span>${compact ? '' : '<button class="btn sm" data-act="modrm:chaos" aria-label="Remove CHAOS from this track">REMOVE</button>'}</div>`;
+    const kn = `<div class="knobs ${compact ? 'mk' : ''}">${K('Rate', 'rate', 'T:swRate', .48, v => (.06 * Math.pow(80, v)).toFixed(2) + 'x')}${K('Chaos', 'chaos', 'T:paJit', .58)}${K('Smooth', 'smooth', 'T:swSmooth', .22)}${K('Spread', 'spread', 'T:paSpr', .85)}${K('Bias', 'bias', 'T:paBias', .5, v => (v >= .5 ? '+' : '') + Math.round((v - .5) * 100))}</div>`;
+    return rail + acts + kn;
+  };
+  if (view === 'chaos') return tabs + `<div class="chscopes">${scope(XMODS.chaos.srcs)}<canvas id="chphase" class="chphase" aria-label="Strange attractor 2D phase portrait"></canvas></div>` + chaosPanel(false);
   const exprCard = showWave => {
     const c = exprCfgOf(t), ax = exprAxisFor(t, S.pm);
     const pill = (k, v, l) => `<button class="btn sm ${c[k] === v ? 'on' : ''}" data-act="exprcfg:${k}:${v}">${l}</button>`;
@@ -1902,7 +2020,7 @@ function pageMod(t) {
     let h = names_ + bar + `<div class="mmxw"><div class="mmx" style="--n:${modSrcsShown(t).length}"><div class="mmh"><select class="msel" data-modaddrow aria-label="Add a target row"><option value="">ADD</option>${more.map(n => `<option value="${n}">${labelOf(n)}</option>`).join('')}</select></div>${shown.map(k => `<button class="mmh ${k === cur ? 'sel' : ''}" data-act="mxsel:${k}" style="--c:${MOD_COL[k]}" aria-label="${SRCS[k]}: show its knobs">${SRCS[k]}</button>`).join('')}`;
     rows.concat(more).forEach((d, j) => { h += `<div class="mxr ${j < rows.length ? '' : 'xtra'}"><div class="mml">${labelOf(d)}</div>${modSrcsShown(t).map(k => { const a = modGet(t, k, d); return `<div class="mcell ${a < 0 ? 'neg' : a > 0 ? 'pos' : ''}" data-src="${k}" data-dst="${d}" style="--v:${Math.abs(a)};--c:${MOD_COL[k]}" aria-label="${SRCS[k]} to ${labelOf(d)}"><i></i><b>${mxText(a)}</b></div>`; }).join('')}</div>`; });
     h += `</div></div>`;
-    const panel = cur === 'EX' ? exprCard(true) : cur[0] === 'L' ? lfo(+cur[1] - 1, true) : cur[0] === 'E' ? env(+cur[1] - 3, true) : `<div class="mcard"><div class="mhead"><b>${SRCS[cur]}</b>${wave(cur)}</div>${xpanel(cur[0] === 'T' ? 'tides' : 'marb')}</div>`;
+    const panel = cur === 'EX' ? exprCard(true) : cur[0] === 'C' ? `<div class="mcard"><div class="mhead"><b>${SRCS[cur]}</b>${wave(cur)}</div>${chaosPanel(true)}</div>` : cur[0] === 'L' ? lfo(+cur[1] - 1, true) : cur[0] === 'E' ? env(+cur[1] - 3, true) : `<div class="mcard"><div class="mhead"><b>${SRCS[cur]}</b>${wave(cur)}</div>${xpanel(cur[0] === 'T' ? 'tides' : 'marb')}</div>`;
     return tabs + h + `<div class="mxsrc" style="--c:${MOD_COL[cur]}">${panel}</div>`;
   }
   return tabs + scope(['L1', 'L2', 'L3', 'E3', 'E4']) + `<div class="mcards">${lfo(0)}${lfo(1)}${lfo(2)}${env(0)}${env(1)}</div>`;
@@ -2018,7 +2136,7 @@ function pageMaster() {
   const grm = id => `<div class="mgr"><span>GR</span><div class="hrow2"><i data-mgr="${id}"></i></div><b data-mgrv="${id}">0.0</b></div>`;
   const limOn = S.theme.lim !== 'off';
   const tapePres = [['reel', 'REEL'], ['cassette', 'CASS'], ['vhs', 'VHS'], ['sp303', 'SP-303']].map(([id, lbl]) => `<button class="btn sm ${tp.on && tp.pre === id ? 'on' : ''}" data-act="tape_pre:${id}">${lbl}</button>`).join('');
-  const tapeCard = `<div class="fxc ${tp.on ? 'open' : 'off'}" style="--c:${MST_COL}"><div class="fxh"><span class="fxn">6</span><b>TAPE MACHINE</b><span class="grow"></span><button class="btn sm ${tp.on ? 'on' : ''}" data-act="tape_tog">${tp.on ? 'ON' : 'OFF'}</button></div><div style="padding:6px 8px 0"><div class="seg-rail">${tapePres}</div></div><div class="knobs k8">${tk('sat', 'Sat', 'Drive', .48)}${tk('wow', 'Wow', 'Phase', .32)}${tk('flut', 'Flutter', 'Rate', .22)}${tk('tone', 'Tone', 'bright', .62, v => fmtHz(1800 * Math.pow(10, v)))}${tk('chew', 'Chew', 'Noise', .18)}${tk('mix', 'Mix', 'Level', 1)}</div></div>`;
+  const tapeCard = `<div class="fxc ${tp.on ? 'open' : 'off'}" style="--c:${MST_COL}"><div class="fxh"><span class="fxn">6</span><b>TAPE MACHINE</b><span class="grow"></span><button class="btn sm ${tp.on ? 'on' : ''}" data-act="tape_tog">${tp.on ? 'ON' : 'OFF'}</button></div><div style="padding:6px 8px 0"><div class="seg-rail">${tapePres}</div></div><div class="knobs k8">${tk('sat', 'Sat', 'T:driveCurve', .48)}${tk('wow', 'Wow', 'T:chorusDetune', .32)}${tk('flut', 'Flutter', 'T:chorusRate', .22)}${tk('tone', 'Tone', 'T:hfRoll', .62, v => fmtHz(1800 * Math.pow(10, v)))}${tk('chew', 'Chew', 'T:grainSwarm', .18)}${tk('mix', 'Mix', 'T:lensMix', 1)}</div></div>`;
   return `<div class="fxc mmeters"><canvas class="mspec" id="mspec" aria-label="Spectrum of the whole mix"></canvas><div class="mrow"><span>MOMENTARY</span><b data-mlufs="4">--</b><span>SHORT-TERM</span><b data-mlufs="5">--</b><span>LUFS</span></div><div class="mrow"><span>PEAK</span><b data-mpk>--</b><span>CORRELATION</span><div class="hb corr"><i data-mcorr></i></div><b data-mcorrv>--</b></div></div>`
     + (typeof gbBounceHtml === 'function' ? gbBounceHtml() : '')
     + card(1, 'GAIN', `<div class="knobs">${k('gain', 'Gain', 'Level', .5)}</div>`)
@@ -3620,6 +3738,8 @@ document.addEventListener('click', e => {
     case 'exprcfg': { const c = exprCfgOf(t); c[x] = y; if (x === 'rel' && y === 'spring') { const st = exprStateOf(S.track); st.held = false; st.val = 0; st.relVal = 0; } renderPage(''); renderDock(); return; }
     case 'tape_tog': { const tp = tapeOf(); tp.on = !tp.on; renderPage(''); return; }
     case 'tape_pre': { const tp = tapeOf(), pr = TAPE_PRESETS[x]; if (pr) Object.assign(tp, pr, { on: true, pre: x }); renderPage(''); return; }
+    case 'chaos_m': { const c = chaosCfgOf(t); c.model = Math.max(0, Math.min(3, +x || 0)); chaosReset(S.track, c.model, false); renderPage(''); return; }
+    case 'chaos_nudge': { const c = chaosCfgOf(t); chaosReset(S.track, c.model, true); return; }
     case 'mxjump': S.modSel = x; S.mxX = Math.max(0, modSrcsShown(t).indexOf(x)) * 57; renderPage(''); return;   // 57: a column and its gap
     case 'mshide': { S.modHide = S.modHide || {}; S.modHide[x] = !S.modHide[x]; renderPage(''); return; }
     case 'xyhold': t.xyhold = t.xyhold === false; renderDock(); return;
@@ -4050,7 +4170,7 @@ requestAnimationFrame(frame);
 </script>
 <script src="gb-wasm.js"></script>
 <script>
-const GB_VERSION = "v241";
+const GB_VERSION = "v242";
 /* ============================ real sound: Plaits + drum kit compiled to WebAssembly ============================
    The same C++ as the Android app's engine (Mutable Instruments Plaits, MIT) runs here in an AudioWorklet.
    Keys, the sequencer, and every knob on the screen drive it. The old oscillator blip stays as a fallback. */

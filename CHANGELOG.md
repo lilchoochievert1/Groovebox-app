@@ -2,6 +2,13 @@
 
 All notable changes to **Groovebox** are documented here.
 
+## [v242] - 2026-12-25
+### `CHAOS` Strange Attractor Modulator (`MOD → +`) & Native `T:` Glyphs on Tape Machine
+- **`CHAOS` Strange Attractor Modulator (`XMODS.chaos`, `MOD → +`):** Added a per-track strange-attractor modulator providing 3 coupled bipolar Mod Matrix columns (`CX`, `CY`, `CZ` in `MOD → ROUTING`) driven by a 4th-order Runge-Kutta (`chaosStep`) engine with 4 selectable models (**`LORENZ`**, **`ROSSLER`**, **`THOMAS`**, **`PENDULUM`**), divergence protection, live 3-trace oscilloscope + 2D phase portrait (`#chphase`), **`⚡ NUDGE`** state perturbation, **`REMOVE`**, and 5 native `T:` telemetry knobs (`Rate`, `Chaos`, `Smooth`, `Spread`, `Bias`).
+- **Master `TAPE MACHINE` Native `T:` Telemetry Glyphs:** Upgraded all 6 Tape Machine knobs in `pageMaster()` from legacy vector glyph names to native Groovebox `T:` telemetry glyphs (`T:driveCurve`, `T:chorusDetune`, `T:chorusRate`, `T:hfRoll`, `T:grainSwarm`, `T:lensMix`) so they render cleanly in Look Lab's modern scanline/microdot hardware style, and codified this rule in `.claude/skills/develop-groovebox/SKILL.md`.
+- Added zero-dependency Node 22 unit tests in `tests/chaos_mod.test.mjs`.
+- Bumped `GB_VERSION` to `"v242"` and `sw.js` cache key to `'gb-v242'`.
+
 ## [v241] - 2026-12-24
 ### Master `TAPE MACHINE` Hardware-Bezel Card Polish
 - **Native FX Card Styling (`pageMaster`):** Updated Card 6 (`TAPE MACHINE`) to match Groovebox's modern FX card layout — `.fxc.open`/`.off` state, `.fxh` header with `ON`/`OFF` button on the right, recessed `.seg-rail` preset bar (`REEL | CASS | VHS | SP-303`), and `.knobs.k8` rotary grid.

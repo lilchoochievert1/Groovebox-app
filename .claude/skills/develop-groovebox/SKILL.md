@@ -37,7 +37,8 @@ Read `docs/ARCHITECTURE.md` alongside this skill before editing `index.html`, `s
    - `node scripts/check.mjs` must pass locally and in CI (`.github/workflows/check.yml`) on every PR and push to `main`.
 8. **Proposal-First & Groovebox-Authentic Interactive Mock Approval**:
    - Always use Groovebox's **actual modern hardware-bezel visual language** (`styles.css` tokens `#000`/`#0a0a0d`, `var(--line)`, `var(--ink)`, `.fxc`/`.fxh`, `.seg-rail`, `.gdraw-grid`, `.mscope`/`.mlegend`, real rotary canvas knobs, `.bg-slbar` where appropriate — never generic Tailwind UI that doesn't look like Groovebox).
-   - **Before implementing any new UI or DSP feature:** write a concise proposal (`docs/<FEATURE>_PROPOSAL.md`) AND a **Groovebox-authentic interactive HTML mock** (using Groovebox's real layout/colors/knobs, **plus live playable Web Audio** whenever the feature affects sound or modulation so the user can actually *hear* it) and get explicit approval before coding into `index.html`.
+   - **Always use native `T:` telemetry glyphs on all new knobs** (e.g. `T:driveCurve`, `T:chorusDetune`, `T:chorusRate`, `T:hfRoll`, `T:grainSwarm`, `T:lensMix`, `T:swRate`, `T:paJit`, `T:swSmooth`, `T:paSpr`, `T:paBias`, matching `FXTYPES` and `SWELL`/`RANDOM` in `index.html`) — **never** use old legacy vector glyph strings like `'Drive'`, `'Phase'`, `'Rate'`, `'bright'`, `'Noise'`, or `'Level'`.
+   - **Before implementing any new UI or DSP feature:** write a concise proposal (`docs/<FEATURE>_PROPOSAL.md`) AND a **Groovebox-authentic interactive HTML mock** (using Groovebox's real layout/colors/knobs with `T:` glyphs, **plus live playable Web Audio** whenever the feature affects sound or modulation so the user can actually *hear* it) and get explicit approval before coding into `index.html`.
 
 ## Three-Agent TDD Workflow
 
