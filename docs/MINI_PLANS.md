@@ -26,3 +26,12 @@ A lightweight log of approved feature mini-plans, kept concise so we always know
 - **`SEQ` Ghost Cells & Baking:** Faint dashed `.dc.dg` ghost hits and `.dc.dskip` dropped-step indicators on `#dgrid`, plus instant deterministic `drumGenBake` (`PRINT TO SEQ`).
 - **Isolation & Tests:** Bounded `/* DRUMGEN_V2_START */ ... /* DRUMGEN_V2_END */` block + `tests/drum_gen.test.mjs`.
 
+---
+
+## v246 — Sampling Overhaul Phase 1: Bar-Locked Radio Capture
+- **Status:** Approved & shipped (`v246`); Phases 2–5 (`LAZY WARP` + Click Audition, Norns `MLR` Tape-Cut, Dual-Window HPSS + SP-404 Isolator, Auto Key Detect) queued next.
+- **Where it lives:** `SAMPLE // RADIO` deck right above the record button.
+- **Controls:** `.seg-rail` bar target selector (**`2B | 4B | 8B | FREE`**, default `4B`) + Song BPM & exact target duration badge (`120 BPM · 8.0S`), live **`● BAR 2/4 · BT 3`** counter replacing the old `~B` estimate, and `#radprog` live capture progress bar.
+- **Sample-Accurate Trim & Loop Lock:** `radTrimToBars` trims decoded stereo `(data, side)` to exact `N` bars at `S.bpm` with a 3 ms zero-click loop crossfade and sets `o.clipBpm = bpm`, `o.lpBars = targetBars`, `o.lpStart = 0`, `o.lpEnd = 1` automatically.
+- **Isolation & Tests:** Bounded `/* RAD_BAR_CAP_START */ ... /* RAD_BAR_CAP_END */` block + `tests/radio_bar_cap.test.mjs`.
+

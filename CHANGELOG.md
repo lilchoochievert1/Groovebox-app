@@ -2,6 +2,13 @@
 
 All notable changes to **Groovebox** are documented here.
 
+## [v246] - 2026-12-25
+### Sampling Overhaul Phase 1 — Bar-Locked Radio Capture (`SAMPLE // RADIO`)
+- **Bar Target Selector (`2B | 4B | 8B | FREE`):** Added a recessed `.seg-rail` bar-length picker right inside the Radio deck alongside a live Song BPM + exact target duration readout (e.g., `120 BPM · 8.0S`), with dynamic **`● REC 4B`** / **`● REC FREE`** labeling.
+- **Synced `BAR · BEAT` Counter & Progress Bar:** Replaced the arbitrary `~B` estimate with a live **`● BAR 2/4 · BT 3`** counter synced to `S.bpm` and a live `#radprog` capture progress bar.
+- **Sample-Accurate Auto-Stop & Zero-Click Loop Trim (`radTrimToBars`):** Automatically stops after `N` bars, trims the decoded stereo `(data, side)` buffer to the exact sample count for `N` bars at `S.bpm` with a 3 ms overlap crossfade, and locks `clipBpm` & `lpBars` cleanly on load.
+- Added `tests/radio_bar_cap.test.mjs`, logged Phase 1 in `docs/MINI_PLANS.md`, and bumped `GB_VERSION` / `sw.js` cache to `v246`.
+
 ## [v245] - 2026-12-25
 ### `GROOVE` v2 & `GRIDS` Topographic Drum Generator (`GEN`)
 - **Modernized Drum `GEN` & 11 Custom Explanatory `T:` Telemetry Glyphs:** Upgraded `drumPageGen()` to match melodic `GEN` (`.ghead`/`.gtitle` mode switcher, recessed `.seg-rail` Style & Phrase controls, 48 px knobs, `.gdice`, and `.shed1`–`.shed5` responsive layout). Designed 11 custom value-reactive `T:` glyphs (`T:grFill`, `T:grVary`, `T:grGhost`, `T:grRoll`, `T:grOpen`, `T:grDrop`, `T:grFeel`, `T:grShuf`, `T:gdKick`, `T:gdSnare`, `T:gdHats`) that visually illustrate what each knob does to the beat.
