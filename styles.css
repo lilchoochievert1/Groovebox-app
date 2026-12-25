@@ -1690,11 +1690,3 @@ body.pl-led .piano .bk.root { background: color-mix(in srgb, var(--ink) 26%, #06
 .shed3 .grdxy { height: 74px; }
 .shed4 .grdxy { height: 64px; }
 .shed5 .grv-phr-row, .shed5 .grv-foot { display: none; } .shed5 .grdxy { height: 54px; }
-
-/* v246: Bar-locked Radio capture strip & live progress bar */
-.rad-bars { display: flex; align-items: center; gap: 6px; margin: 6px 0; }
-.rad-bars .seg-rail { flex: 1; }
-.rad-bpm { font: 9px var(--px); color: var(--mut); white-space: nowrap; }
-.rad-bpm b { color: var(--ink); }
-.rad-progw { height: 3px; background: rgba(243,240,232,.12); margin: 5px 0 2px; overflow: hidden; }
-.rad-progw i { display: block; height: 100%; width: 0%; background: var(--rec, #ff5e4d); transition: width .06s linear; }

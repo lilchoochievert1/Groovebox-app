@@ -2,6 +2,12 @@
 
 All notable changes to **Groovebox** are documented here.
 
+## [v247] - 2026-12-25
+### Sampling Overhaul Phase 1 — SP-404 Style Radio Skip-Back (`⏪ GRAB 30S`)
+- **Always-Rolling 30s Skip-Back Buffer (`RAD_SKIPBACK_START`..`RAD_SKIPBACK_END`):** Listening to any recordable (CORS-open) station in `SAMPLE // RADIO` automatically maintains a rolling 30-second FIFO buffer (capped at 1.8 MB). Hear something great → tap **`⏪ GRAB 24S`** *after* it finishes to decode straight into `EDIT` with plenty of audio before and after (zero need to predict Beat 1 or lose bar 8).
+- **Decluttered Radio Deck:** Removed the `v246` fixed-bar auto-stop strip and kept free **`● REC`** alongside **`⏪ GRAB`** for longer grabs up to 90s.
+- Replaced `tests/radio_bar_cap.test.mjs` with `tests/radio_skipback.test.mjs`, updated `docs/MINI_PLANS.md`, and bumped `GB_VERSION` / `sw.js` cache to `v247`.
+
 ## [v246] - 2026-12-25
 ### Sampling Overhaul Phase 1 — Bar-Locked Radio Capture (`SAMPLE // RADIO`)
 - **Bar Target Selector (`2B | 4B | 8B | FREE`):** Added a recessed `.seg-rail` bar-length picker right inside the Radio deck alongside a live Song BPM + exact target duration readout (e.g., `120 BPM · 8.0S`), with dynamic **`● REC 4B`** / **`● REC FREE`** labeling.

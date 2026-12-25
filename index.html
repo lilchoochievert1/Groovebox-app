@@ -4179,7 +4179,7 @@ requestAnimationFrame(frame);
 </script>
 <script src="gb-wasm.js"></script>
 <script>
-const GB_VERSION = "v246";
+const GB_VERSION = "v247";
 /* ============================ real sound: Plaits + drum kit compiled to WebAssembly ============================
    The same C++ as the Android app's engine (Mutable Instruments Plaits, MIT) runs here in an AudioWorklet.
    Keys, the sequencer, and every knob on the screen drive it. The old oscillator blip stays as a fallback. */
@@ -7946,45 +7946,105 @@ const RAD_CURATED = [
 ];
 const RAD_TAGS = ['CURATED', 'JAZZ', 'SOUL', 'DUB', 'TALK', 'WORLD', 'AMBIENT', 'ELECTRO'];
 const RAD_MAX_SECS = 90, RAD_MAX_BYTES = 12000000;
-const RAD_LIVE = { tag: 'CURATED', q: '', list: RAD_CURATED, cur: null, state: 'idle', audio: null, rec: null, tm: null, err: '', loading: false, recOnly: true, searchSeq: 0, bars: 4 };
-/* RAD_BAR_CAP_START */
-function radBarSecs(bars, bpm) {
-  const b = Math.max(40, Math.min(240, bpm || 120));
-  return Math.max(0, bars || 0) * 4 * (60 / b);
+const RAD_LIVE = { tag: 'CURATED', q: '', list: RAD_CURATED, cur: null, state: 'idle', audio: null, rec: null, skip: null, tm: null, err: '', loading: false, recOnly: true, searchSeq: 0 };
+/* RAD_SKIPBACK_START */
+const RAD_SKIP_SECS = 30, RAD_SKIP_MAX_BYTES = 1800000;
+function radSkipCreate(st, ti) {
+  return { ctrl: new AbortController(), chunks: [], bytes: 0, t0: performance.now(), st, ti, aborted: false, ok: false };
 }
-function radBarBeatText(secs, bpm, targetBars) {
-  const b = Math.max(40, Math.min(240, bpm || 120));
-  const s = Math.max(0, secs || 0);
-  const totalBeats = (s * b) / 60;
-  const rawBar = Math.floor(totalBeats / 4) + 1;
-  const beat = (Math.floor(totalBeats) % 4) + 1;
-  if (targetBars > 0) {
-    const bar = Math.min(targetBars, rawBar);
-    return `● BAR ${bar}/${targetBars} · BT ${beat}`;
+function radSkipPush(sk, chunk, nowMs) {
+  if (!sk || !chunk || !chunk.length) return;
+  const t = nowMs !== undefined ? nowMs : performance.now();
+  sk.chunks.push({ b: chunk, t });
+  sk.bytes += chunk.length;
+  sk.ok = true;
+  const cutoff = t - (RAD_SKIP_SECS + 2) * 1000;
+  while (sk.chunks.length > 1 && (sk.bytes > RAD_SKIP_MAX_BYTES || sk.chunks[0].t < cutoff)) {
+    sk.bytes -= sk.chunks[0].b.length;
+    sk.chunks.shift();
   }
-  return `● BAR ${rawBar} · BT ${beat} · ${s.toFixed(1)}S`;
 }
-function radTrimToBars(data, side, bars, bpm, sr) {
-  if (!bars || bars <= 0 || !data || !data.length) return { data, side, trimmed: false };
-  const targetLen = Math.round(radBarSecs(bars, bpm) * (sr || 48000));
-  if (targetLen < 256 || data.length <= targetLen) return { data, side, trimmed: false, targetLen };
-  const out = data.slice(0, targetLen);
-  const outSide = side && side.length >= targetLen ? side.slice(0, targetLen) : null;
-  // 3 ms zero-click studio loop crossfade: blend extra tail (targetLen..targetLen+xf) into loop head (0..xf)
-  const extra = data.length - targetLen;
-  const xf = Math.min(Math.round((sr || 48000) * 0.003), Math.floor(targetLen / 8), extra);
-  for (let i = 0; i < xf; i++) {
-    const w = i / xf;
-    out[i] = data[targetLen + i] * (1 - w) + out[i] * w;
-    if (outSide && side.length >= targetLen + xf) outSide[i] = side[targetLen + i] * (1 - w) + outSide[i] * w;
+function radSkipSecs(sk, nowMs) {
+  if (!sk || !sk.chunks.length) return 0;
+  const t = nowMs !== undefined ? nowMs : performance.now();
+  const span = Math.max(0, (t - sk.chunks[0].t) / 1000);
+  return Math.min(RAD_SKIP_SECS, span);
+}
+function radSkipAssemble(sk) {
+  if (!sk || sk.bytes < 4096) return null;
+  const raw = new Uint8Array(sk.bytes);
+  let off = 0;
+  for (const c of sk.chunks) { raw.set(c.b, off); off += c.b.length; }
+  let start = 0;
+  for (let i = 0; i < Math.min(raw.length - 2, 8192); i++) {
+    if (raw[i] === 0xff && (raw[i + 1] & 0xe0) === 0xe0) { start = i; break; }
   }
-  return { data: out, side: outSide, trimmed: true, targetLen };
+  return raw.slice(start);
 }
-/* RAD_BAR_CAP_END */
-const radRecLabel = (secs, targetBars, bpm) => radBarBeatText(secs, bpm || S.bpm || 120, targetBars ?? RAD_LIVE.bars);
+/* RAD_SKIPBACK_END */
+const radRecLabel = secs => '● REC ' + Math.max(0, secs || 0).toFixed(1) + 'S';
+
+function radSkipStop() {
+  if (RAD_LIVE.skip) {
+    const sk = RAD_LIVE.skip; RAD_LIVE.skip = null; sk.aborted = true;
+    try { sk.ctrl.abort(); } catch (e) {}
+  }
+}
+
+async function radSkipStart(st) {
+  radSkipStop();
+  if (!st || !st.url || st.recOk === false) return;
+  const sk = radSkipCreate(st, S.track);
+  RAD_LIVE.skip = sk;
+  try {
+    const res = await fetch(st.url, { mode: 'cors', signal: sk.ctrl.signal });
+    if (!res.ok || !res.body) throw new Error('HTTP ' + res.status);
+    const reader = res.body.getReader();
+    while (!sk.aborted && RAD_LIVE.skip === sk) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (value && value.length) radSkipPush(sk, value);
+    }
+    try { reader.cancel(); } catch (e) {}
+  } catch (e) {
+    if (RAD_LIVE.skip === sk && !sk.aborted) { sk.aborted = true; RAD_LIVE.skip = null; }
+  }
+}
+
+async function radSkipGrab() {
+  const sk = RAD_LIVE.skip;
+  if (!sk || sk.bytes < 4096) {
+    RAD_LIVE.err = 'LISTEN FOR A FEW SECONDS FIRST TO FILL SKIP-BACK BUFFER';
+    if (S.sheet && S.sheet.kind === 'sample') renderSheet();
+    return;
+  }
+  const el = document.getElementById('radstat');
+  if (el) el.textContent = 'GRABBING…';
+  try {
+    const trimmed = radSkipAssemble(sk);
+    if (!trimmed || trimmed.length < 4096) throw new Error('short');
+    const { data, side } = await smpDecodeStereo(trimmed.buffer);
+    if (!data || data.length < SMP_RATE * 0.25) throw new Error('short');
+    smpLevel(data, side);
+    const stName = sk.st ? sk.st.name : 'STREAM';
+    const id = 'rad-' + Date.now().toString(36);
+    const name = ('RAD ' + stName).replace(/\s+/g, ' ').trim().slice(0, 24).toUpperCase();
+    REELS.set(id, { name, data, side, peaks: null });
+    smpIdbPut(id, { name, data, side });
+    radStop();
+    bwUi('sample').tab = 'edit';
+    smpLoad(S.track, id, name);
+    SMP_MSG = `SKIP-BACK GRABBED ${(data.length / SMP_RATE).toFixed(1)}S — SET START/END TO LOOP`;
+    if (S.sheet && S.sheet.kind === 'sample') renderSheet();
+  } catch (e) {
+    RAD_LIVE.err = 'COULD NOT DECODE SKIP-BACK BUFFER — TRY ANOTHER STATION';
+    if (S.sheet && S.sheet.kind === 'sample') renderSheet();
+  }
+}
 
 function radStop(keepCur) {
   if (RAD_LIVE.tm) { clearInterval(RAD_LIVE.tm); RAD_LIVE.tm = null; }
+  radSkipStop();
   if (RAD_LIVE.rec) { const r = RAD_LIVE.rec; RAD_LIVE.rec = null; r.aborted = true; try { r.ctrl.abort(); } catch (e) {} }
   if (RAD_LIVE.audio) { try { RAD_LIVE.audio.pause(); RAD_LIVE.audio.src = ''; RAD_LIVE.audio.load(); } catch (e) {} RAD_LIVE.audio = null; }
   RAD_LIVE.state = 'idle';
@@ -8006,6 +8066,17 @@ function radPlay(st) {
     audio.addEventListener('playing', () => {
       if (RAD_LIVE.audio !== audio) return;
       RAD_LIVE.state = RAD_LIVE.rec ? 'rec' : 'live';
+      if (!RAD_LIVE.rec && !RAD_LIVE.skip) radSkipStart(st);
+      if (RAD_LIVE.tm) clearInterval(RAD_LIVE.tm);
+      RAD_LIVE.tm = setInterval(() => {
+        if (RAD_LIVE.rec) return;
+        const gb = document.getElementById('radgrab');
+        if (gb && RAD_LIVE.skip) {
+          const s = Math.floor(radSkipSecs(RAD_LIVE.skip));
+          gb.textContent = s >= 2 ? `⏪ GRAB ${s}S` : '⏪ BUFFERING…';
+          gb.disabled = s < 2;
+        }
+      }, 250);
       if (S.sheet && S.sheet.kind === 'sample') renderSheet();
     });
     audio.addEventListener('error', () => {
@@ -8032,12 +8103,10 @@ async function radRecToggle() {
   const st = RAD_LIVE.cur || RAD_LIVE.list[0] || RAD_CURATED[0];
   if (!st) return;
   if (!RAD_LIVE.audio) radPlay(st);
+  radSkipStop();
   RAD_LIVE.err = '';
   const ctrl = new AbortController();
-  const targetBars = RAD_LIVE.bars || 0;
-  const bpm = Math.max(40, Math.min(240, S.bpm || 120));
-  const targetSecs = targetBars > 0 ? Math.min(RAD_MAX_SECS, radBarSecs(targetBars, bpm)) : RAD_MAX_SECS;
-  const r = { ctrl, chunks: [], bytes: 0, t0: performance.now(), ti: S.track, st, targetBars, bpm, targetSecs, stopping: false, aborted: false };
+  const r = { ctrl, chunks: [], bytes: 0, t0: performance.now(), ti: S.track, st, stopping: false, aborted: false };
   RAD_LIVE.rec = r;
   RAD_LIVE.state = 'rec';
   if (RAD_LIVE.tm) clearInterval(RAD_LIVE.tm);
@@ -8045,12 +8114,9 @@ async function radRecToggle() {
     if (RAD_LIVE.rec !== r) return;
     const secs = (performance.now() - r.t0) / 1000;
     const el = document.getElementById('radstat');
-    if (el) el.textContent = radRecLabel(secs, r.targetBars, r.bpm);
-    const pr = document.getElementById('radprog');
-    if (pr) pr.style.width = Math.min(100, (secs / Math.max(0.5, r.targetSecs)) * 100) + '%';
-    const stopAt = r.targetBars > 0 ? (r.targetSecs + 0.35) : RAD_MAX_SECS;
-    if (secs >= stopAt && !r.stopping) radRecFinish();
-  }, 60);
+    if (el) el.textContent = radRecLabel(secs);
+    if (secs >= RAD_MAX_SECS && !r.stopping) radRecFinish();
+  }, 100);
   renderSheet();
   try {
     const res = await fetch(st.url, { mode: 'cors', signal: ctrl.signal });
@@ -8102,18 +8168,13 @@ async function radRecDecode(r) {
     const raw = new Uint8Array(r.bytes);
     let off = 0;
     for (const c of r.chunks) { raw.set(c, off); off += c.length; }
-    // trim any leading partial MP3 frame bytes before first valid MPEG sync
     let start = 0;
     for (let i = 0; i < Math.min(raw.length - 2, 8192); i++) {
       if (raw[i] === 0xff && (raw[i + 1] & 0xe0) === 0xe0) { start = i; break; }
     }
     const buf = raw.slice(start).buffer;
-    let { data, side } = await smpDecodeStereo(buf);
+    const { data, side } = await smpDecodeStereo(buf);
     if (!data || data.length < SMP_RATE * 0.15) throw new Error('short');
-    if (r.targetBars > 0) {
-      const trRes = radTrimToBars(data, side, r.targetBars, r.bpm, SMP_RATE);
-      data = trRes.data; side = trRes.side;
-    }
     smpLevel(data, side);
     const stName = r.st ? r.st.name : 'STREAM';
     const id = 'rad-' + Date.now().toString(36);
@@ -8123,12 +8184,6 @@ async function radRecDecode(r) {
     radStop();
     bwUi('sample').tab = 'edit';
     smpLoad(r.ti, id, name);
-    if (r.targetBars > 0) {
-      const trk = tracks[r.ti], o = trk && smpOf(trk);
-      if (o) { o.clipBpm = r.bpm; o.lpBars = r.targetBars; o.lpStart = 0; o.lpEnd = 1; }
-      SMP_MSG = `CAPTURED ${r.targetBars}B LOCKED @ ${Math.round(r.bpm)} BPM`;
-      if (S.sheet && S.sheet.kind === 'sample') renderSheet();
-    }
   } catch (e) {
     RAD_LIVE.state = RAD_LIVE.audio ? 'live' : 'idle';
     RAD_LIVE.err = 'COULD NOT DECODE STREAM — TRY ANOTHER STATION';
@@ -8243,36 +8298,30 @@ function radRandom() {
 function radSheetHtml() {
   const cur = RAD_LIVE.cur;
   const st = RAD_LIVE.state;
-  const bpm = Math.max(40, Math.min(240, S.bpm || 120));
-  const bars = RAD_LIVE.bars || 0;
   const statCls = st === 'rec' ? 'rec' : (st === 'live' ? 'live' : '');
   const recSecs = RAD_LIVE.rec ? ((performance.now() - RAD_LIVE.rec.t0) / 1000) : 0;
   const statTxt = st === 'rec'
-    ? radRecLabel(recSecs, RAD_LIVE.rec ? RAD_LIVE.rec.targetBars : bars, RAD_LIVE.rec ? RAD_LIVE.rec.bpm : bpm)
+    ? radRecLabel(recSecs)
     : st === 'tuning' ? 'TUNING…' : st === 'live' ? 'LIVE' : 'IDLE';
   const playBtn = (st === 'live' || st === 'tuning' || st === 'rec')
     ? `<button class="btn sm" data-act="smpradstop">■ STOP</button>`
     : `<button class="btn sm" data-act="smpradplay:-1">▶ LISTEN</button>`;
-  const recBtn = st === 'rec'
+  const skipSecs = Math.floor(radSkipSecs(RAD_LIVE.skip));
+  const grabBtn = st === 'rec'
     ? `<button class="btn sm on" data-act="smpradrec">■ STOP &amp; LOAD</button>`
-    : `<button class="btn sm" data-act="smpradrec">${bars > 0 ? `● REC ${bars}B` : '● REC FREE'}</button>`;
-  const barPills = [[2, '2B'], [4, '4B'], [8, '8B'], [0, 'FREE']].map(([b, lbl]) =>
-    `<button class="btn sm ${bars === b ? 'on' : ''}" data-act="smpradbars:${b}" ${st === 'rec' ? 'disabled' : ''}>${lbl}</button>`
-  ).join('');
-  const bpmInfo = bars > 0 ? `<b>${Math.round(bpm)} BPM</b> · ${radBarSecs(bars, bpm).toFixed(1)}S` : `<b>${Math.round(bpm)} BPM</b> · FREE`;
-  const progPct = st === 'rec' && RAD_LIVE.rec ? Math.min(100, (recSecs / Math.max(0.5, RAD_LIVE.rec.targetSecs)) * 100) : 0;
-  const progBar = st === 'rec' ? `<div class="rad-progw"><i id="radprog" style="width:${progPct.toFixed(1)}%"></i></div>` : '';
+    : `<button class="btn sm ${skipSecs >= 2 ? 'on' : ''}" id="radgrab" data-act="smpradgrab" ${skipSecs < 2 ? 'disabled' : ''}>${st === 'live' ? (skipSecs >= 2 ? `⏪ GRAB ${skipSecs}S` : '⏪ BUFFERING…') : '⏪ SKIP-BACK 30S'}</button>`;
+  const recBtn = st === 'rec'
+    ? ''
+    : `<button class="btn sm" data-act="smpradrec">● REC</button>`;
   const deck = `<div class="rad-deck">
     <div class="rad-top">
       <div style="min-width:0">
         <div class="rad-name">${cur ? smpEsc(cur.name) : 'WORLD RADIO SAMPLER'}</div>
-        <div class="rad-sub">${cur ? smpEsc(cur.sub) : 'TUNE A STATION OR PASTE STREAM URL · CAPTURE SYNCED BARS'}</div>
+        <div class="rad-sub">${cur ? smpEsc(cur.sub) : 'LISTEN FREELY · TAP ⏪ GRAB AFTER YOU HEAR SOMETHING GOOD'}</div>
       </div>
       <div class="rad-stat ${statCls}" id="radstat">${statTxt}</div>
     </div>
-    <div class="rad-bars"><div class="seg-rail">${barPills}</div><span class="rad-bpm">${bpmInfo}</span></div>
-    ${progBar}
-    <div class="bwact" style="margin-bottom:0 !important">${recBtn}<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">${playBtn}<button class="btn sm" data-act="smpradrand">🎲 RANDOM</button></div></div>
+    <div class="bwact" style="margin-bottom:0 !important">${grabBtn}<div style="display:grid;grid-template-columns:${recBtn ? '1fr 1fr 1fr' : '1fr 1fr'};gap:6px">${recBtn}${playBtn}<button class="btn sm" data-act="smpradrand">🎲 RANDOM</button></div></div>
   </div>`;
   const tags = `<div class="rad-tags"><button class="btn sm ${RAD_LIVE.recOnly ? 'on' : ''}" data-act="smpradreconly">● REC ONLY</button>${RAD_TAGS.map(t => `<button class="btn sm ${RAD_LIVE.tag === t && !RAD_LIVE.q ? 'on' : ''}" data-act="smpradtag:${t}">${t}</button>`).join('')}</div>`;
   const search = `<div class="bwfind"><input class="bwq" id="radq" type="search" placeholder="SEARCH STATIONS OR PASTE STREAM URL" value="${smpEsc(RAD_LIVE.q)}" autocomplete="off" autocapitalize="off" aria-label="Search radio stations or paste stream URL"><button class="btn sm bwfav" style="width:44px !important" data-act="smpradgo">GO</button></div>`;
@@ -9285,7 +9334,7 @@ function smpAct(act, x, y) {
     }
     case 'smpradstop': radStop(true); renderSheet(); return;
     case 'smpradrec': radRecToggle(); return;
-    case 'smpradbars': RAD_LIVE.bars = [0, 2, 4, 8].includes(+x) ? +x : 4; renderSheet(); return;
+    case 'smpradgrab': radSkipGrab(); return;
     case 'smpradrand': radRandom(); return;
     case 'smpradtag': radSearch(x, ''); return;
     case 'smpradreconly': RAD_LIVE.recOnly = !RAD_LIVE.recOnly; RAD_LIVE.err = ''; renderSheet(); return;

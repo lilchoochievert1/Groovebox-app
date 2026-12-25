@@ -28,10 +28,10 @@ A lightweight log of approved feature mini-plans, kept concise so we always know
 
 ---
 
-## v246 — Sampling Overhaul Phase 1: Bar-Locked Radio Capture
-- **Status:** Approved & shipped (`v246`); Phases 2–5 (`LAZY WARP` + Click Audition, Norns `MLR` Tape-Cut, Dual-Window HPSS + SP-404 Isolator, Auto Key Detect) queued next.
-- **Where it lives:** `SAMPLE // RADIO` deck right above the record button.
-- **Controls:** `.seg-rail` bar target selector (**`2B | 4B | 8B | FREE`**, default `4B`) + Song BPM & exact target duration badge (`120 BPM · 8.0S`), live **`● BAR 2/4 · BT 3`** counter replacing the old `~B` estimate, and `#radprog` live capture progress bar.
-- **Sample-Accurate Trim & Loop Lock:** `radTrimToBars` trims decoded stereo `(data, side)` to exact `N` bars at `S.bpm` with a 3 ms zero-click loop crossfade and sets `o.clipBpm = bpm`, `o.lpBars = targetBars`, `o.lpStart = 0`, `o.lpEnd = 1` automatically.
-- **Isolation & Tests:** Bounded `/* RAD_BAR_CAP_START */ ... /* RAD_BAR_CAP_END */` block + `tests/radio_bar_cap.test.mjs`.
+## v246 → v247 — Sampling Overhaul Phase 1: SP-404 Radio Skip-Back (`⏪ GRAB 30S`)
+- **Status:** Shipped (`v247`), replacing `v246` fixed-bar prediction after real-world testing showed fixed-bar auto-stop cuts off phrases if you start 1 bar early.
+- **Where it lives:** `SAMPLE // RADIO` deck.
+- **How it works:** Tuning any recordable station starts a rolling 30-second FIFO stream ring (`RAD_SKIP_SECS = 30`, capped at 1.8 MB). Listen freely, then tap **`⏪ GRAB 24S`** *after* you hear a great phrase to decode straight into `EDIT` with generous padding before/after — plus free **`● REC`** backup up to 90s.
+- **Next Phases:** `v248` (`Start`/`End` + `+ CLICK` audition + opt-in `LAZY WARP` tap-to-pin), `v249` (Norns `MLR` live cut + SP-404 3-band/Mid-Side Isolator).
+- **Isolation & Tests:** Bounded `/* RAD_SKIPBACK_START */ ... /* RAD_SKIPBACK_END */` block + `tests/radio_skipback.test.mjs`.
 
