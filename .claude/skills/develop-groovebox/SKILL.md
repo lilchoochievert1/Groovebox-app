@@ -35,9 +35,9 @@ Read `docs/ARCHITECTURE.md` alongside this skill before editing `index.html`, `s
    - Keep `gb-wasm.js` externalized via `<script src="gb-wasm.js"></script>` in `index.html`; never inline large base64 blobs back into `index.html`.
 7. **Keep `main` green**:
    - `node scripts/check.mjs` must pass locally and in CI (`.github/workflows/check.yml`) on every PR and push to `main`.
-8. **Modern Hardware-Bezel Visual Style & Mandatory UI Mock Approval**:
-   - Always use Groovebox's **modern hardware-bezel visual language** (`.gdraw-grid` tiles with vector icons, `.bg-slbar` recessed drag fill-bars, `.seg-rail` segmented rails, `.kv-b`/`.kv-row` hardware panels, dark LCD displays with 3px LED indicators, and theme CSS tokens — never old plain button strips or unstyled inputs).
-   - **Always present a visual mock (interactive HTML mockup artifact) and get explicit user approval BEFORE implementing any new UI or redesigning an existing page/card.**
+8. **Proposal-First & Groovebox-Authentic Interactive Mock Approval**:
+   - Always use Groovebox's **actual modern hardware-bezel visual language** (`styles.css` tokens `#000`/`#0a0a0d`, `var(--line)`, `var(--ink)`, `.fxc`/`.fxh`, `.seg-rail`, `.gdraw-grid`, `.mscope`/`.mlegend`, real rotary canvas knobs, `.bg-slbar` where appropriate — never generic Tailwind UI that doesn't look like Groovebox).
+   - **Before implementing any new UI or DSP feature:** write a concise proposal (`docs/<FEATURE>_PROPOSAL.md`) AND a **Groovebox-authentic interactive HTML mock** (using Groovebox's real layout/colors/knobs, **plus live playable Web Audio** whenever the feature affects sound or modulation so the user can actually *hear* it) and get explicit approval before coding into `index.html`.
 
 ## Three-Agent TDD Workflow
 

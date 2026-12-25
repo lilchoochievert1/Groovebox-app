@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+<title>Groovebox — MOD // CHAOS Strange Attractor Mock</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  :root {
+    --bg: #000000;
+    --panel: #0a0a0d;
+    --line: #2b2a27;
+    --ink: #f3f0e8;
+    --ink2: #a6a39b;
+    --ink3: #5c5a55;
+    --tc: #8fd19a;
+    --c1: #d48a6a;
+    --c2: #c9a86a;
+    --c3: #7eb8a8;
+    --px: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+  html, body { margin: 0; padding: 0; background: #050506; color: var(--ink); font-family: var(--px); }
+  body { display: flex; justify-content: center; padding: 14px 10px 28px; }
+  .device { width: 100%; max-width: 430px; background: var(--bg); border: 1px solid var(--line); }
+
+  /* Groovebox Top Header */
+  .hdr { display: flex; align-items: center; justify-content: space-between; padding: 8px 10px; border-bottom: 1px solid var(--line); background: #070708; gap: 6px; }
+  .hdr-t { display: flex; align-items: center; gap: 8px; font-size: 11px; letter-spacing: .08em; }
+  .hdr-dot { width: 8px; height: 8px; background: var(--tc); box-shadow: 0 0 6px var(--tc); }
+  .aud-btn { font: 700 10px var(--px); letter-spacing: .06em; padding: 5px 9px; background: #0d120e; color: var(--tc); border: 1px solid var(--tc); cursor: pointer; }
+  .aud-btn.on { background: var(--tc); color: #000; }
+
+  /* Groovebox Page Tabs (SRC FILT AMP MOD FX) */
+  .ptabs { display: grid; grid-template-columns: repeat(5, 1fr); border-bottom: 1px solid var(--line); background: #040505; }
+  .ptabs span { text-align: center; padding: 7px 0; font-size: 9px; letter-spacing: .09em; color: var(--ink3); border-right: 1px solid var(--line); }
+  .ptabs span:last-child { border-right: 0; }
+  .ptabs span.on { color: var(--tc); background: #0c100d; border-bottom: 2px solid var(--tc); }
+
+  .page { padding: 8px; }
+
+  /* MOD Sub-Tabs (.chips2.modtabs) */
+  .modtabs { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 6px; }
+  .btn { font: 400 9px var(--px); letter-spacing: .07em; padding: 6px 8px; background: #0a0a0d; color: var(--ink2); border: 1px solid var(--line); cursor: pointer; text-transform: uppercase; }
+  .btn.on { color: #000; background: var(--tc); border-color: var(--tc); font-weight: 700; }
+  .btn.ch-on { color: #000; background: var(--c1); border-color: var(--c1); font-weight: 700; }
+
+  /* Live Scope + 2D Phase Portrait (.mscope) */
+  .mscope-wrap { display: grid; grid-template-columns: 1fr 94px; gap: 4px; margin-bottom: 4px; }
+  .mscope-wrap canvas { display: block; width: 100%; height: 94px; background: #000; border: 1px solid var(--line); }
+  .mlegend { display: flex; align-items: center; gap: 4px; margin-bottom: 6px; flex-wrap: wrap; }
+  .mleg { font: 700 9px var(--px); letter-spacing: .06em; padding: 3px 6px; background: #000; color: var(--mc); border: 1px solid color-mix(in srgb, var(--mc) 65%, transparent); cursor: pointer; }
+  .mleg.off { opacity: .3; text-decoration: line-through; }
+  .mleg-read { margin-left: auto; font-size: 9px; color: var(--ink2); letter-spacing: .04em; }
+
+  /* Segmented Rail (.seg-rail) */
+  .seg-rail { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; border: 1px solid var(--line); background: #040505; margin-bottom: 6px; }
+  .seg-rail button { height: 28px; font: 700 9px var(--px); letter-spacing: .06em; color: var(--ink2); background: transparent; border: 0; border-right: 1px solid var(--line); cursor: pointer; }
+  .seg-rail button:last-child { border-right: 0; }
+  .seg-rail button.on { background: #141210; color: var(--c1); box-shadow: inset 0 -2px 0 var(--c1); }
+
+  /* Action row */
+  .rowline { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; }
+  .grow { flex: 1; }
+
+  /* Real Groovebox Rotary Knobs Grid (.knobs) */
+  .knobs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; padding: 6px 2px 4px; border: 1px solid var(--line); background: var(--panel); }
+  .knob { display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: ns-resize; user-select: none; touch-action: none; padding: 2px 0; }
+  .knob canvas { width: 48px; height: 48px; display: block; }
+  .knob .kl { font-size: 8.5px; letter-spacing: .06em; color: var(--ink2); text-transform: uppercase; }
+  .knob .kv { font-size: 8.5px; color: var(--ink); font-variant-numeric: tabular-nums; }
+
+  /* Routing Matrix (.mmx) */
+  .mmx { display: grid; grid-template-columns: 74px repeat(5, 1fr); border: 1px solid var(--line); background: #040505; }
+  .mmh { padding: 6px 2px; text-align: center; font-size: 9px; letter-spacing: .05em; color: var(--c, var(--ink2)); border-bottom: 1px solid var(--line); border-right: 1px solid #1a1a18; background: #0a0a0d; }
+  .mmh:first-child { text-align: left; padding-left: 6px; color: var(--ink3); }
+  .mml { padding: 7px 6px; font-size: 9px; letter-spacing: .04em; color: var(--ink2); border-bottom: 1px solid #161614; border-right: 1px solid var(--line); display: flex; align-items: center; }
+  .mcell { position: relative; min-height: 30px; border-bottom: 1px solid #161614; border-right: 1px solid #161614; cursor: ns-resize; user-select: none; touch-action: none; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+  .mcell i { position: absolute; left: 2px; right: 2px; background: var(--c); opacity: .34; pointer-events: none; }
+  .mcell.pos i { bottom: 50%; height: calc(var(--v, 0) * 50%); }
+  .mcell.neg i { top: 50%; height: calc(var(--v, 0) * 50%); }
+  .mcell b { position: relative; z-index: 1; font-size: 9px; font-weight: 700; color: var(--ink); pointer-events: none; }
+
+  .hint { font-size: 9px; color: var(--ink3); letter-spacing: .05em; line-height: 1.45; margin-top: 8px; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+  <div class="device">
+    <div class="hdr">
+      <div class="hdr-t"><span class="hdr-dot"></span><b>T1 · PLAITS VA</b><span style="color:var(--ink3)">MOD</span></div>
+      <button id="audBtn" class="aud-btn">▶ HEAR CHAOS</button>
+    </div>
+
+    <div class="ptabs">
+      <span>SRC</span><span>FILT</span><span>AMP</span><span class="on">MOD</span><span>FX</span>
+    </div>
+
+    <div class="page">
+      <!-- Groovebox MOD sub-tabs -->
+      <div class="modtabs">
+        <button class="btn" id="tabRoute">ROUTING</button>
+        <button class="btn ch-on" id="tabChaos">CHAOS</button>
+        <button class="btn" style="opacity:.55;cursor:default">EXPR</button>
+        <button class="btn" style="opacity:.55;cursor:default">LFO/ENV</button>
+        <button class="btn" style="opacity:.55;cursor:default">+</button>
+      </div>
+
+      <!-- TAB 1: CHAOS -->
+      <div id="viewChaos">
+        <div class="mscope-wrap">
+          <canvas id="waveCv" aria-label="CX, CY, CZ live traces"></canvas>
+          <canvas id="phaseCv" aria-label="2D strange attractor phase portrait"></canvas>
+        </div>
+        <div class="mlegend">
+          <button class="mleg" data-leg="0" style="--mc:var(--c1)">CX</button>
+          <button class="mleg" data-leg="1" style="--mc:var(--c2)">CY</button>
+          <button class="mleg" data-leg="2" style="--mc:var(--c3)">CZ</button>
+          <span class="mleg-read" id="mRead">LORENZ · ORBIT</span>
+        </div>
+
+        <div class="seg-rail" id="modelRail">
+          <button class="on" data-m="lorenz">LORENZ</button>
+          <button data-m="rossler">ROSSLER</button>
+          <button data-m="thomas">THOMAS</button>
+          <button data-m="pendulum">PENDULUM</button>
+        </div>
+
+        <div class="rowline">
+          <button class="btn" id="nudgeBtn" style="border-color:var(--c1);color:var(--c1)">⚡ NUDGE</button>
+          <span class="grow"></span>
+          <span style="font-size:9px;color:var(--ink3)">PER-TRACK XMODS</span>
+          <button class="btn" style="opacity:.6;cursor:default">REMOVE</button>
+        </div>
+
+        <div class="knobs" id="knobRow"></div>
+
+        <div class="hint">
+          CLICK <b>▶ HEAR CHAOS</b> ABOVE TO AUDITION LIVE.<br>
+          DRAG KNOBS UP/DOWN (DOUBLE-TAP TO RESET). SWITCH TO <b>ROUTING</b> TO DRAG CX / CY / CZ DEPTHS.
+        </div>
+      </div>
+
+      <!-- TAB 2: ROUTING MATRIX -->
+      <div id="viewRoute" class="hidden">
+        <div class="mmx" id="matrixBox"></div>
+        <div class="hint">
+          <b>CX / CY / CZ</b> SIT FIRST ON THE LEFT OF ROUTING (LIKE SWELL &amp; EXPR).<br>
+          DRAG ANY CELL UP/DOWN FOR BIPOLAR DEPTH (-100% TO +100%). DOUBLE-TAP TO CLEAR.
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+// ---- Chaos Attractor RK4 Engine (exact algorithm proposed for Groovebox) ----
+const P = { model: 'lorenz', rate: 0.48, chaos: 0.58, smooth: 0.22, spread: 0.85, bias: 0.5 };
+const HIDE = [false, false, false];
+const COLS = ['#d48a6a', '#c9a86a', '#7eb8a8'];
+const ST = { x: 0.1, y: 0.0, z: 0.0, a1: 1.8, a2: 2.2, w1: 0, w2: 0, out: [0, 0, 0] };
+const HIST_N = 260;
+const hist = [new Float32Array(HIST_N), new Float32Array(HIST_N), new Float32Array(HIST_N)];
+const phasePts = [];
+let histI = 0;
+
+function resetOrbit(nudge) {
+  if (P.model === 'lorenz') { ST.x = nudge ? (Math.random()*2-1)*8 : 0.1; ST.y = nudge ? (Math.random()*2-1)*8 : 0; ST.z = nudge ? 15 + Math.random()*12 : 0; }
+  else if (P.model === 'rossler') { ST.x = nudge ? (Math.random()*2-1)*4 : 0.2; ST.y = 0.2; ST.z = 0.2; }
+  else if (P.model === 'thomas') { ST.x = nudge ? (Math.random()*2-1)*2 : 0.1; ST.y = 0.2; ST.z = -0.1; }
+  else { ST.a1 = 1.6 + Math.random()*1.4; ST.a2 = 1.6 + Math.random()*1.4; ST.w1 = (Math.random()-0.5)*1.5; ST.w2 = (Math.random()-0.5)*1.5; }
+  phasePts.length = 0;
+}
+
+function deriv(m, x, y, z, ch) {
+  if (m === 'lorenz') {
+    const rho = 22 + ch * 14, sigma = 10, beta = 8 / 3;
+    return [sigma * (y - x), x * (rho - z) - y, x * y - beta * z];
+  }
+  if (m === 'rossler') {
+    const a = 0.2, b = 0.2, c = 3.6 + ch * 3.2;
+    return [-y - z, x + a * y, b + z * (x - c)];
+  }
+  if (m === 'thomas') {
+    const b = 0.23 - ch * 0.065;
+    return [Math.sin(y) - b * x, Math.sin(z) - b * y, Math.sin(x) - b * z];
+  }
+  return [0, 0, 0];
+}
+
+function stepChaos(dtSec) {
+  const speed = 0.06 * Math.pow(80, P.rate);
+  let rx = 0, ry = 0, rz = 0;
+  if (P.model === 'pendulum') {
+    const dt = Math.min(0.02, dtSec * speed * 1.6);
+    const g = 9.81, damp = 0.015 * (1 - P.chaos * 0.9);
+    for (let s = 0; s < 3; s++) {
+      const d = ST.a1 - ST.a2, sd = Math.sin(d), cd = Math.cos(d);
+      const den = 2 - cd * cd;
+      const aa1 = (-g * 2 * Math.sin(ST.a1) - g * Math.sin(ST.a1 - 2 * ST.a2) - 2 * sd * (ST.w2 * ST.w2 + ST.w1 * ST.w1 * cd)) / den;
+      const aa2 = (2 * sd * (ST.w1 * ST.w1 * 2 + g * 2 * Math.cos(ST.a1) + ST.w2 * ST.w2 * cd)) / den;
+      ST.w1 = (ST.w1 + aa1 * dt) * (1 - damp);
+      ST.w2 = (ST.w2 + aa2 * dt) * (1 - damp);
+      const energy = ST.w1 * ST.w1 + ST.w2 * ST.w2;
+      if (energy < 0.8 + P.chaos * 4) ST.w1 += Math.sign(ST.w1 || 1) * 0.12 * dt * (1 + P.chaos * 3);
+      ST.a1 += ST.w1 * dt; ST.a2 += ST.w2 * dt;
+    }
+    rx = Math.sin(ST.a1);
+    ry = Math.sin(ST.a2);
+    rz = Math.tanh((ST.w1 - ST.w2) * 0.22);
+  } else {
+    const scaleDt = P.model === 'lorenz' ? 0.42 : P.model === 'rossler' ? 1.5 : 2.2;
+    const h = Math.min(0.018, dtSec * speed * scaleDt);
+    const steps = 2;
+    for (let s = 0; s < steps; s++) {
+      const k1 = deriv(P.model, ST.x, ST.y, ST.z, P.chaos);
+      const k2 = deriv(P.model, ST.x + 0.5*h*k1[0], ST.y + 0.5*h*k1[1], ST.z + 0.5*h*k1[2], P.chaos);
+      const k3 = deriv(P.model, ST.x + 0.5*h*k2[0], ST.y + 0.5*h*k2[1], ST.z + 0.5*h*k2[2], P.chaos);
+      const k4 = deriv(P.model, ST.x + h*k3[0], ST.y + h*k3[1], ST.z + h*k3[2], P.chaos);
+      ST.x += (h / 6) * (k1[0] + 2*k2[0] + 2*k3[0] + k4[0]);
+      ST.y += (h / 6) * (k1[1] + 2*k2[1] + 2*k3[1] + k4[1]);
+      ST.z += (h / 6) * (k1[2] + 2*k2[2] + 2*k3[2] + k4[2]);
+      if (!Number.isFinite(ST.x) || Math.abs(ST.x) > 500) { resetOrbit(true); break; }
+    }
+    if (P.model === 'lorenz') { rx = Math.tanh(ST.x / 16); ry = Math.tanh(ST.y / 20); rz = Math.tanh((ST.z - 25) / 14); }
+    else if (P.model === 'rossler') { rx = Math.tanh(ST.x / 8); ry = Math.tanh(ST.y / 8); rz = Math.tanh((ST.z - 4) / 8); }
+    else { rx = Math.tanh(ST.x / 2.6); ry = Math.tanh(ST.y / 2.6); rz = Math.tanh(ST.z / 2.6); }
+  }
+  const sm = 1 - Math.pow(P.smooth, 0.6) * 0.92;
+  const bias = (P.bias - 0.5) * 1.2;
+  const raw = [rx, ry, rz];
+  for (let i = 0; i < 3; i++) {
+    const tgt = Math.max(-1, Math.min(1, raw[i] * P.spread + bias));
+    ST.out[i] += (tgt - ST.out[i]) * sm;
+    hist[i][histI] = ST.out[i];
+  }
+  histI = (histI + 1) % HIST_N;
+  phasePts.push([ST.out[0], P.model === 'lorenz' ? ST.out[2] : ST.out[1]]);
+  if (phasePts.length > 160) phasePts.shift();
+}
+
+// ---- Routing Matrix State ----
+const ROUTES = {
+  Cutoff: { CX: 0.55, CY: 0.0, CZ: 0.20, L1: 0, L2: 0 },
+  Reso:   { CX: 0.0,  CY: 0.35, CZ: 0.0, L1: 0, L2: 0 },
+  Detune: { CX: 0.0,  CY: 0.40, CZ: 0.0, L1: 0, L2: 0 },
+  Pan:    { CX: 0.0,  CY: 0.0,  CZ: 0.65, L1: 0, L2: 0 },
+};
+
+// ---- Real Web Audio Audition Synth ----
+let AC = null, synthOn = false, synthNodes = null;
+function toggleAudio() {
+  if (synthOn) {
+    synthOn = false;
+    if (synthNodes) {
+      const now = AC.currentTime;
+      synthNodes.g.gain.setTargetAtTime(0.0001, now, 0.06);
+      const old = synthNodes;
+      setTimeout(() => old.oscs.forEach(o => { try { o.stop(); } catch (e) {} }), 300);
+      synthNodes = null;
+    }
+    document.getElementById('audBtn').textContent = '▶ HEAR CHAOS';
+    document.getElementById('audBtn').classList.remove('on');
+    return;
+  }
+  AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+  if (AC.state === 'suspended') AC.resume();
+  const now = AC.currentTime;
+  const flt = AC.createBiquadFilter(); flt.type = 'lowpass'; flt.frequency.value = 650; flt.Q.value = 4.5;
+  const pan = AC.createStereoPanner(); pan.pan.value = 0;
+  const g = AC.createGain(); g.gain.setValueAtTime(0.0001, now); g.gain.linearRampToValueAtTime(0.18, now + 0.18);
+  const dly = AC.createDelay(); dly.delayTime.value = 0.27;
+  const fb = AC.createGain(); fb.gain.value = 0.34;
+  const dWet = AC.createGain(); dWet.gain.value = 0.28;
+  flt.connect(pan); pan.connect(g); g.connect(AC.destination);
+  pan.connect(dly); dly.connect(fb); fb.connect(dly); dly.connect(dWet); dWet.connect(AC.destination);
+
+  // Warm C minor 9 chord voices (C2, G2, Bb2, D3, Eb3)
+  const freqs = [65.41, 98.0, 116.54, 146.83, 155.56];
+  const oscs = freqs.map((f, i) => {
+    const o = AC.createOscillator();
+    o.type = i < 2 ? 'sawtooth' : 'triangle';
+    o.frequency.value = f;
+    o.detune.value = (i - 2) * 5;
+    o.connect(flt); o.start(now);
+    return o;
+  });
+  synthNodes = { oscs, flt, pan, g };
+  synthOn = true;
+  document.getElementById('audBtn').textContent = '■ STOP AUDIO';
+  document.getElementById('audBtn').classList.add('on');
+}
+document.getElementById('audBtn').onclick = toggleAudio;
+
+function applyAudioMod() {
+  if (!synthOn || !synthNodes || !AC) return;
+  const mod = (dst) => {
+    const r = ROUTES[dst];
+    return r.CX * ST.out[0] + r.CY * ST.out[1] + r.CZ * ST.out[2];
+  };
+  const now = AC.currentTime;
+  const cutNorm = Math.max(0.05, Math.min(0.98, 0.42 + mod('Cutoff') * 0.5));
+  const cutHz = 110 * Math.pow(55, cutNorm);
+  synthNodes.flt.frequency.setTargetAtTime(cutHz, now, 0.025);
+  const resQ = Math.max(0.6, Math.min(14, 3.8 + mod('Reso') * 9));
+  synthNodes.flt.Q.setTargetAtTime(resQ, now, 0.025);
+  const det = mod('Detune') * 28;
+  synthNodes.oscs.forEach((o, i) => o.detune.setTargetAtTime((i - 2) * 5 + det * (i % 2 ? 1 : -1), now, 0.03));
+  synthNodes.pan.pan.setTargetAtTime(Math.max(-0.9, Math.min(0.9, mod('Pan'))), now, 0.03);
+}
+
+// ---- Real Groovebox Rotary Canvas Knobs ----
+const KNOBS = [
+  { k: 'rate',   l: 'Rate',   def: 0.48, fmt: v => (0.06 * Math.pow(80, v)).toFixed(2) + 'x' },
+  { k: 'chaos',  l: 'Chaos',  def: 0.58, fmt: v => Math.round(v * 100) + '%' },
+  { k: 'smooth', l: 'Smooth', def: 0.22, fmt: v => Math.round(v * 100) + '%' },
+  { k: 'spread', l: 'Spread', def: 0.85, fmt: v => Math.round(v * 100) + '%' },
+  { k: 'bias',   l: 'Bias',   def: 0.50, fmt: v => (v >= 0.5 ? '+' : '') + Math.round((v - 0.5) * 100) },
+];
+
+function drawKnob(cv, val, col) {
+  const dpr = window.devicePixelRatio || 1;
+  cv.width = 48 * dpr; cv.height = 48 * dpr;
+  const g = cv.getContext('2d'); g.scale(dpr, dpr);
+  const cx = 24, cy = 24, r = 18, a0 = Math.PI * 0.75, a1 = Math.PI * 2.25, av = a0 + val * (a1 - a0);
+  g.clearRect(0, 0, 48, 48);
+  // Track arc
+  g.strokeStyle = '#2b2a27'; g.lineWidth = 3; g.beginPath(); g.arc(cx, cy, r, a0, a1); g.stroke();
+  // Active arc
+  g.strokeStyle = col; g.lineWidth = 3; g.beginPath(); g.arc(cx, cy, r, a0, av); g.stroke();
+  // Inner recessed cap
+  g.fillStyle = '#070708'; g.beginPath(); g.arc(cx, cy, 12.5, 0, Math.PI * 2); g.fill();
+  g.strokeStyle = '#2b2a27'; g.lineWidth = 1; g.stroke();
+  // Pointer tick
+  g.strokeStyle = '#f3f0e8'; g.lineWidth = 2; g.beginPath();
+  g.moveTo(cx + Math.cos(av) * 4, cy + Math.sin(av) * 4);
+  g.lineTo(cx + Math.cos(av) * 12, cy + Math.sin(av) * 12);
+  g.stroke();
+}
+
+function buildKnobs() {
+  const row = document.getElementById('knobRow');
+  row.innerHTML = KNOBS.map((q, i) => `<div class="knob" data-ki="${i}"><canvas></canvas><span class="kl">${q.l}</span><span class="kv">${q.fmt(P[q.k])}</span></div>`).join('');
+  row.querySelectorAll('.knob').forEach(el => {
+    const q = KNOBS[+el.dataset.ki], cv = el.querySelector('canvas'), kv = el.querySelector('.kv');
+    drawKnob(cv, P[q.k], '#d48a6a');
+    let lastTap = 0;
+    el.onpointerdown = e => {
+      e.preventDefault(); el.setPointerCapture(e.pointerId);
+      const now = performance.now();
+      if (now - lastTap < 300) { P[q.k] = q.def; drawKnob(cv, P[q.k], '#d48a6a'); kv.textContent = q.fmt(P[q.k]); return; }
+      lastTap = now;
+      const y0 = e.clientY, v0 = P[q.k];
+      el.onpointermove = ev => {
+        P[q.k] = Math.max(0, Math.min(1, v0 + (y0 - ev.clientY) / 110));
+        drawKnob(cv, P[q.k], '#d48a6a'); kv.textContent = q.fmt(P[q.k]);
+      };
+      el.onpointerup = () => { el.onpointermove = null; };
+    };
+  });
+}
+
+// ---- Build Routing Matrix ----
+function buildMatrix() {
+  const srcs = [['CX', '#d48a6a'], ['CY', '#c9a86a'], ['CZ', '#7eb8a8'], ['L1', '#7fb5ad'], ['L2', '#6f97a8']];
+  const box = document.getElementById('matrixBox');
+  let h = `<div class="mmh">TARGET</div>` + srcs.map(([s, c]) => `<div class="mmh" style="--c:${c}">${s}</div>`).join('');
+  for (const dst of Object.keys(ROUTES)) {
+    h += `<div class="mml">${dst.toUpperCase()}</div>`;
+    for (const [s, c] of srcs) {
+      const v = ROUTES[dst][s];
+      const txt = v === 0 ? '' : (v > 0 ? '+' : '') + Math.round(v * 100);
+      h += `<div class="mcell ${v > 0 ? 'pos' : v < 0 ? 'neg' : ''}" data-dst="${dst}" data-src="${s}" style="--c:${c};--v:${Math.abs(v)}"><i></i><b>${txt}</b></div>`;
+    }
+  }
+  box.innerHTML = h;
+  box.querySelectorAll('.mcell').forEach(cell => {
+    let lastTap = 0;
+    const paint = v => {
+      cell.style.setProperty('--v', Math.abs(v));
+      cell.classList.toggle('pos', v > 0); cell.classList.toggle('neg', v < 0);
+      cell.querySelector('b').textContent = v === 0 ? '' : (v > 0 ? '+' : '') + Math.round(v * 100);
+    };
+    cell.onpointerdown = e => {
+      e.preventDefault(); cell.setPointerCapture(e.pointerId);
+      const dst = cell.dataset.dst, src = cell.dataset.src, now = performance.now();
+      if (now - lastTap < 300) { ROUTES[dst][src] = 0; paint(0); return; }
+      lastTap = now;
+      const y0 = e.clientY, v0 = ROUTES[dst][src];
+      cell.onpointermove = ev => {
+        let v = Math.max(-1, Math.min(1, Math.round((v0 + (y0 - ev.clientY) / 75) * 20) / 20));
+        if (Math.abs(v) < 0.04) v = 0;
+        ROUTES[dst][src] = v; paint(v);
+      };
+      cell.onpointerup = () => { cell.onpointermove = null; };
+    };
+  });
+}
+
+// ---- Scope + 2D Phase Portrait Render ----
+function drawScopes() {
+  const wc = document.getElementById('waveCv'), pc = document.getElementById('phaseCv');
+  if (!wc || !pc) return;
+  const dpr = window.devicePixelRatio || 1;
+  const ww = wc.clientWidth || 280, wh = wc.clientHeight || 94;
+  if (wc.width !== ww * dpr) { wc.width = ww * dpr; wc.height = wh * dpr; }
+  const wg = wc.getContext('2d'); wg.setTransform(dpr, 0, 0, dpr, 0, 0);
+  wg.fillStyle = '#000'; wg.fillRect(0, 0, ww, wh);
+  wg.strokeStyle = 'rgba(243,240,232,0.12)'; wg.beginPath(); wg.moveTo(0, wh/2); wg.lineTo(ww, wh/2); wg.stroke();
+  for (let c = 0; c < 3; c++) {
+    if (HIDE[c]) continue;
+    wg.strokeStyle = COLS[c]; wg.lineWidth = 1.5; wg.beginPath();
+    for (let i = 0; i < HIST_N; i++) {
+      const idx = (histI + i) % HIST_N;
+      const x = (i / (HIST_N - 1)) * ww, y = wh / 2 - hist[c][idx] * (wh / 2 - 5);
+      if (i === 0) wg.moveTo(x, y); else wg.lineTo(x, y);
+    }
+    wg.stroke();
+  }
+
+  // 2D Strange Attractor Phase Portrait
+  const pw = pc.clientWidth || 94, ph = pc.clientHeight || 94;
+  if (pc.width !== pw * dpr) { pc.width = pw * dpr; pc.height = ph * dpr; }
+  const pg = pc.getContext('2d'); pg.setTransform(dpr, 0, 0, dpr, 0, 0);
+  pg.fillStyle = '#000'; pg.fillRect(0, 0, pw, ph);
+  pg.strokeStyle = 'rgba(243,240,232,0.08)';
+  pg.beginPath(); pg.moveTo(pw/2, 0); pg.lineTo(pw/2, ph); pg.moveTo(0, ph/2); pg.lineTo(pw, ph/2); pg.stroke();
+  if (phasePts.length > 1) {
+    for (let i = 1; i < phasePts.length; i++) {
+      const a = i / phasePts.length;
+      pg.strokeStyle = `rgba(212,138,106,${(a * 0.85).toFixed(2)})`;
+      pg.lineWidth = 1.4;
+      pg.beginPath();
+      pg.moveTo(pw/2 + phasePts[i-1][0]*(pw*0.42), ph/2 - phasePts[i-1][1]*(ph*0.42));
+      pg.lineTo(pw/2 + phasePts[i][0]*(pw*0.42), ph/2 - phasePts[i][1]*(ph*0.42));
+      pg.stroke();
+    }
+    const last = phasePts[phasePts.length - 1];
+    pg.fillStyle = '#f3f0e8'; pg.beginPath();
+    pg.arc(pw/2 + last[0]*(pw*0.42), ph/2 - last[1]*(ph*0.42), 2.5, 0, Math.PI * 2); pg.fill();
+  }
+  document.getElementById('mRead').textContent = `${P.model.toUpperCase()} · ${ST.out[0] >= 0 ? '+' : ''}${ST.out[0].toFixed(2)}`;
+}
+
+// Controls wiring
+document.querySelectorAll('#modelRail button').forEach(b => b.onclick = () => {
+  P.model = b.dataset.m;
+  document.querySelectorAll('#modelRail button').forEach(x => x.classList.toggle('on', x === b));
+  resetOrbit(false);
+});
+document.getElementById('nudgeBtn').onclick = () => resetOrbit(true);
+document.querySelectorAll('.mleg').forEach(b => b.onclick = () => {
+  const i = +b.dataset.leg; HIDE[i] = !HIDE[i]; b.classList.toggle('off', HIDE[i]);
+});
+
+const tabChaos = document.getElementById('tabChaos'), tabRoute = document.getElementById('tabRoute');
+tabChaos.onclick = () => {
+  document.getElementById('viewChaos').classList.remove('hidden');
+  document.getElementById('viewRoute').classList.add('hidden');
+  tabChaos.className = 'btn ch-on'; tabRoute.className = 'btn';
+};
+tabRoute.onclick = () => {
+  document.getElementById('viewChaos').classList.add('hidden');
+  document.getElementById('viewRoute').classList.remove('hidden');
+  tabRoute.className = 'btn on'; tabChaos.className = 'btn';
+};
+
+buildKnobs();
+buildMatrix();
+let lastT = performance.now();
+function loop(now) {
+  const dt = Math.min(0.05, (now - lastT) / 1000); lastT = now;
+  stepChaos(dt);
+  applyAudioMod();
+  if (!document.getElementById('viewChaos').classList.contains('hidden')) drawScopes();
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
