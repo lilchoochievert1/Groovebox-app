@@ -235,7 +235,7 @@ const FXFMT = { 'reverb.Type': v => RV_TYPES[Math.round(v * 3)], 'reverb.Pre': v
 const FMODES = ['LP', 'HP', 'BP', 'BS', 'LDR LP', 'LDR LP12', 'LDR HP', 'LDR BP'];
 const FMODE_NAMES = ['LOW PASS', 'HIGH PASS', 'BAND PASS', 'BAND STOP', 'LADDER LOW PASS 24', 'LADDER LOW PASS 12', 'LADDER HIGH PASS 24', 'LADDER BAND PASS'];
 const SHAPES = ['SIN', 'TRI', 'SAW', 'SQR', 'S&H'];
-const SRCS = { L1: 'LFO1', L2: 'LFO2', L3: 'LFO3', E3: 'ENV3', E4: 'ENV4', T1: 'SWL1', T2: 'SWL2', T3: 'SWL3', T4: 'SWL4', M1: 'X1', M2: 'X2', M3: 'X3', M4: 'Y' };   // Tides 2's four outputs; Marbles' X1-X3 and Y
+const SRCS = { L1: 'LFO1', L2: 'LFO2', L3: 'LFO3', E3: 'ENV3', E4: 'ENV4', EX: 'EXPR', T1: 'SWL1', T2: 'SWL2', T3: 'SWL3', T4: 'SWL4', M1: 'X1', M2: 'X2', M3: 'X3', M4: 'Y' };   // Tides 2's four outputs; Marbles' X1-X3 and Y
 const PAGES = ['SRC', 'FILT', 'AMP', 'MOD', 'FX', 'GEN'];
 const PAGE_FULL = ['SOURCE', 'FILTER', 'AMP', 'MODULATION', 'EFFECTS'];
 
@@ -769,8 +769,75 @@ function envAt(i, e, tm) {
   if (!hit) return 0;
   return envVal(e, tm - hit.at, hit.end === null ? (msOf(e.a) + msOf(e.d)) / 1000 + .002 : hit.end - hit.at);
 }
+/* EXPR_MOD_START */
+const EXPR_DEF = { axis: 'auto', mode: 'uni', rel: 'spring', sens: 0.5 };
+const EXPR_LIVE = {};
+function exprCfgOf(t) {
+  if (!t) return Object.assign({}, EXPR_DEF);
+  if (!t.expr || typeof t.expr !== 'object') t.expr = Object.assign({}, EXPR_DEF);
+  return t.expr;
+}
+function exprAxisFor(t, surface) {
+  const ax = exprCfgOf(t).axis || 'auto';
+  if (ax === 'x' || ax === 'y') return ax;
+  return surface === 'hex' ? 'x' : 'y';
+}
+function exprTravelPx(t) {
+  const s = Math.max(0, Math.min(1, exprCfgOf(t).sens ?? 0.5));
+  return Math.round(110 - s * 80);
+}
+function exprCalc(t, surface, dx, dy) {
+  const cfg = exprCfgOf(t), ax = exprAxisFor(t, surface);
+  const raw = ax === 'x' ? dx : -dy;
+  const dead = 6;
+  if (Math.abs(raw) <= dead) return 0;
+  const eff = (Math.abs(raw) - dead) * Math.sign(raw);
+  const travel = Math.max(16, exprTravelPx(t));
+  const norm = Math.max(-1, Math.min(1, eff / travel));
+  return cfg.mode === 'bi' ? norm : Math.max(0, norm);
+}
+function exprStateOf(ti) {
+  return EXPR_LIVE[ti] || (EXPR_LIVE[ti] = { val: 0, held: false, relVal: 0, relAt: 0 });
+}
+function exprSet(ti, v) {
+  const st = exprStateOf(ti);
+  st.val = Math.max(-1, Math.min(1, Number(v) || 0));
+  st.held = true;
+  st.relAt = 0;
+  if (typeof exprPaintBadge === 'function') exprPaintBadge(ti, st.val);
+}
+function exprRelease(t, ti, now) {
+  const st = exprStateOf(ti);
+  st.held = false;
+  if (exprCfgOf(t).rel === 'hold') return;
+  st.relVal = st.val;
+  st.relAt = now !== undefined ? now : (typeof performance !== 'undefined' ? performance.now() / 1000 : 0);
+  if (typeof exprPaintBadge === 'function') exprPaintBadge(ti, 0);
+}
+function exprVal(t, tm) {
+  const ti = typeof tracks !== 'undefined' ? tracks.indexOf(t) : 0;
+  if (ti < 0) return 0;
+  const st = EXPR_LIVE[ti];
+  if (!st) return 0;
+  if (st.held || exprCfgOf(t).rel === 'hold') return st.val;
+  if (Math.abs(st.relVal) < 0.001) { st.val = 0; return 0; }
+  const now = tm !== undefined ? tm : (typeof performance !== 'undefined' ? performance.now() / 1000 : 0);
+  const dt = Math.max(0, now - st.relAt);
+  const cur = st.relVal * Math.exp(-dt / 0.09);
+  st.val = Math.abs(cur) < 0.002 ? 0 : cur;
+  if (st.val === 0) st.relVal = 0;
+  return st.val;
+}
+function exprPaintBadge(ti, v) {
+  const b = document.getElementById('exprpill');
+  if (!b || (typeof S !== 'undefined' && S.track !== ti)) return;
+  const a = Math.abs(v);
+  b.style.setProperty('--ex', a.toFixed(3));
+  b.classList.toggle('live', a > 0.02);
+}
+/* EXPR_MOD_END */
 const MOD_IDX = { T1: 0, T2: 1, T3: 2, T4: 3, M1: 4, M2: 5, M3: 6, M4: 7 };   // the engine's eight outputs per track (mod_src.h)
-function srcVal(t, src, tm) { if (src[0] === 'T' || src[0] === 'M') { const i = tracks.indexOf(t); return GB.ready && GB.mod && i >= 0 && i < 8 ? GB.mod[i * 8 + MOD_IDX[src]] || 0 : 0; }   // Tides and Marbles run in the audio engine
+function srcVal(t, src, tm) { if (src === 'EX') return exprVal(t, tm); if (src[0] === 'T' || src[0] === 'M') { const i = tracks.indexOf(t); return GB.ready && GB.mod && i >= 0 && i < 8 ? GB.mod[i * 8 + MOD_IDX[src]] || 0 : 0; }   // Tides and Marbles run in the audio engine
   if (src[0] === 'L') return lfoVal(t.lfo[+src[1] - 1], tm); return envAt(tracks.indexOf(t), t.menv[src === 'E3' ? 0 : 1], tm); }
 function modOf(t, name, tm) { let s = 0; for (const sl of t.slots) if (sl.dst === name && Math.abs(sl.amt) > .005) s += sl.amt * srcVal(t, sl.src, tm); return s * (t.mix.mdepth ?? 1); }   // mdepth: the MOD DEPTH macro, 0 to 2
 /* Wub's filter lives inside the engine (src/wub.h): a 24 dB low pass that the wobble sweeps, by an LFO of Rate's length in beats and
@@ -1669,7 +1736,7 @@ function pageAmp(t) {
     <div class="ampout"><div class="knobs" style="padding-top:4px;grid-template-columns:repeat(4,1fr)">${knob('Pluck', () => t.aenv.curve ?? .7, v => { t.aenv.curve = v; }, { glyph: 'T:drumDecay', def: .7, key: null, size: 48 })}${knob('Velocity', () => cval(t, 'VelSens', .6), v => { t.vals['*:VelSens'] = v; }, { glyph: 'T:velSens', def: .6, key: null, size: 48 })}</div></div>`;   // volume and pan live on the mixer, gain on the filter page
 }
 /* a route is a slot {src, dst, amt}. The matrix finds or makes the slot for a cell, and frees it when the amount returns to zero. */
-const MOD_SRCS = ['L1', 'L2', 'L3', 'E3', 'E4', 'T1', 'T2', 'T3', 'T4', 'M1', 'M2', 'M3', 'M4'];
+const MOD_SRCS = ['L1', 'L2', 'L3', 'E3', 'E4', 'EX', 'T1', 'T2', 'T3', 'T4', 'M1', 'M2', 'M3', 'M4'];
 const TIDES_DEF = { mode: 0, out: 0, freq: .45, pw: .5, shape: .5, smooth: .5, shift: .3 };
 const MARB_DEF = { model: 0, rate: .5, jitter: .2, bias: .5, deja: 0, len: .5, spread: .5, xbias: .5, steps: .2 };
 const modCfgOf = (t, k) => { const D = k === 'tides' ? TIDES_DEF : MARB_DEF; return t[k] || (t[k] = Object.assign({}, D)); };
@@ -1692,10 +1759,10 @@ function xmodsOf(t) {
   if (!Array.isArray(t.xmods)) { const u = modUsed(t); t.xmods = Object.keys(XMODS).filter(k => XMODS[k].srcs.some(x => u.has(x))); }
   return t.xmods;
 }
-const modSrcsShown = t => [...xmodsOf(t).flatMap(k => XMODS[k].srcs), ...MOD_SRCS.filter(k => 'LE'.includes(k[0]))];
+const modSrcsShown = t => [...xmodsOf(t).flatMap(k => XMODS[k].srcs), ...MOD_SRCS.filter(k => k === 'EX' || 'LE'.includes(k[0]))];
 const modXShown = t => xmodsOf(t).length > 0;
 /* ---- what each modulator looks like: shared by the live scope's colours and the knob glyphs ---- */
-const MOD_COL = { L1: '#7fb5ad', L2: '#6f97a8', L3: '#8d83a6', E3: '#b08a72', E4: '#a99a74', T1: '#b07886', T2: '#bf9aa4', T3: '#9c6478', T4: '#cfb4bb', M1: '#93a878', M2: '#aeb285', M3: '#759a6c', M4: '#b3a46e' };
+const MOD_COL = { L1: '#7fb5ad', L2: '#6f97a8', L3: '#8d83a6', E3: '#b08a72', E4: '#a99a74', EX: '#e8a855', T1: '#b07886', T2: '#bf9aa4', T3: '#9c6478', T4: '#cfb4bb', M1: '#93a878', M2: '#aeb285', M3: '#759a6c', M4: '#b3a46e' };
 function tidesWave(c, p) {   // one cycle of Tides at phase p (0..1), -1..1: slope sets how much is rise, shape bends it, smooth rounds it or folds it
   const pw = Math.min(.98, Math.max(.02, c.pw));
   let u = p < pw ? p / pw : (1 - p) / (1 - pw);
@@ -1825,10 +1892,23 @@ function pageMod(t) {
     let h = names_ + bar + `<div class="mmxw"><div class="mmx" style="--n:${modSrcsShown(t).length}"><div class="mmh"><select class="msel" data-modaddrow aria-label="Add a target row"><option value="">ADD</option>${more.map(n => `<option value="${n}">${labelOf(n)}</option>`).join('')}</select></div>${shown.map(k => `<button class="mmh ${k === cur ? 'sel' : ''}" data-act="mxsel:${k}" style="--c:${MOD_COL[k]}" aria-label="${SRCS[k]}: show its knobs">${SRCS[k]}</button>`).join('')}`;
     rows.concat(more).forEach((d, j) => { h += `<div class="mxr ${j < rows.length ? '' : 'xtra'}"><div class="mml">${labelOf(d)}</div>${modSrcsShown(t).map(k => { const a = modGet(t, k, d); return `<div class="mcell ${a < 0 ? 'neg' : a > 0 ? 'pos' : ''}" data-src="${k}" data-dst="${d}" style="--v:${Math.abs(a)};--c:${MOD_COL[k]}" aria-label="${SRCS[k]} to ${labelOf(d)}"><i></i><b>${mxText(a)}</b></div>`; }).join('')}</div>`; });
     h += `</div></div>`;
-    const panel = cur[0] === 'L' ? lfo(+cur[1] - 1, true) : cur[0] === 'E' ? env(+cur[1] - 3, true) : `<div class="mcard"><div class="mhead"><b>${SRCS[cur]}</b>${wave(cur)}</div>${xpanel(cur[0] === 'T' ? 'tides' : 'marb')}</div>`;
+    const exprCard = () => {
+      const c = exprCfgOf(t), ax = exprAxisFor(t, S.pm);
+      const pill = (k, v, l) => `<button class="btn sm ${c[k] === v ? 'on' : ''}" data-act="exprcfg:${k}:${v}">${l}</button>`;
+      return `<div class="mcard"><div class="mhead"><b>EXPR · ${ax.toUpperCase()}-SLIDE</b>${wave('EX')}</div>
+        <div class="rowline" style="gap:4px;margin:4px 0;flex-wrap:wrap">
+          ${pill('axis', 'auto', 'AUTO')}${pill('axis', 'y', 'Y UP/DN')}${pill('axis', 'x', 'X L/R')}
+          <span style="width:6px"></span>
+          ${pill('mode', 'uni', '0→1')}${pill('mode', 'bi', '±BI')}
+          <span style="width:6px"></span>
+          ${pill('rel', 'spring', 'SPRING')}${pill('rel', 'hold', 'HOLD')}
+        </div>
+        <div class="knobs mk">${knob('Sens', () => c.sens ?? .5, v => { c.sens = v; }, { def: .5, key: null, size: 44, fmt: v => Math.round(110 - v * 80) + 'px' })}</div></div>`;
+    };
+    const panel = cur === 'EX' ? exprCard() : cur[0] === 'L' ? lfo(+cur[1] - 1, true) : cur[0] === 'E' ? env(+cur[1] - 3, true) : `<div class="mcard"><div class="mhead"><b>${SRCS[cur]}</b>${wave(cur)}</div>${xpanel(cur[0] === 'T' ? 'tides' : 'marb')}</div>`;
     return tabs + h + `<div class="mxsrc" style="--c:${MOD_COL[cur]}">${panel}</div>`;
   }
-  return tabs + scope(['L1', 'L2', 'L3', 'E3', 'E4']) + `<div class="mcards">${lfo(0)}${lfo(1)}${lfo(2)}${env(0)}${env(1)}</div>`;
+  return tabs + scope(['L1', 'L2', 'L3', 'E3', 'E4', 'EX']) + `<div class="mcards">${lfo(0)}${lfo(1)}${lfo(2)}${env(0)}${env(1)}</div>`;
 }
 document.addEventListener('scroll', e => { if (e.target.classList && e.target.classList.contains('mmxw')) { S.mxX = e.target.scrollLeft; mxThumb(); } }, true);
 function mxDown(e, el) {
@@ -2565,7 +2645,10 @@ function drawDock() {
     if (S.panes.play) {
       if (S.pm === 'xy') S.pm = 'grid';
       const padlike = drum || isBrk(t), opts = padlike ? [['keys', 'PADS']] : [['grid', 'GRID'], ['keys', 'KEYS'], ['chord', 'CHORD'], ['tonnetz', 'TONNETZ'], ['hex', 'HEX']];
-      pane('play', (padlike ? '' : `<select class="vsel" data-pmode aria-label="Play mode">${opts.map(([k, l]) => `<option value="${k}" ${S.pm === k || padlike ? 'selected' : ''}>${l}</option>`).join('')}</select>`) + (padlike ? (drum ? bankChips(t) : '') : `<span class="oct">OCT <button class="btn sm" data-act="oct:-1" aria-label="Octave down">-</button>${S.octave}<button class="btn sm" data-act="oct:1" aria-label="Octave up">+</button><button class="btn sm" data-act="sheet:scale">${NOTE[S.root]} ${S.scale.toUpperCase().slice(0, 5)}</button>${S.pm === 'tonnetz' ? `<button class="btn sm ${S.theme.strum !== 'off' ? 'on' : ''}" data-act="ab:strum:${S.theme.strum !== 'off' ? 'off' : 'on'}" aria-label="Strum strip above the lattice (shown while PLAY is the only pane open); off gives the lattice the room">STRUM</button><button class="btn sm ${S.theme.tzpath === 'on' ? 'on' : ''}" data-act="tz_path" aria-label="Path: a slide becomes a chord loop that keeps playing, with a melody from the note that moves">PATH</button>` : ''}${S.pm === 'grid' || S.pm === 'hex' ? segBtn('glay', ['SCALE', 'ALL'], S.theme.glay === 'chrom' ? 1 : 0, 'Show scale notes active only, or all chromatic notes playable') : ''}</span>`), hapWrap(keysBody(t)));
+      const exRouted = t.slots && t.slots.some(sl => sl.src === 'EX' && sl.dst && sl.dst !== '-' && Math.abs(sl.amt) > .005);
+      const exAx = exprAxisFor(t, S.pm).toUpperCase();
+      const exBtn = !padlike && (S.pm === 'grid' || S.pm === 'keys' || S.pm === 'hex') ? `<button id="exprpill" class="btn sm exprpill ${exRouted ? 'on' : ''}" data-act="expr_jump" aria-label="Expression mod source (${exAx}-slide): open Mod Matrix">EX:${exAx}</button>` : '';
+      pane('play', (padlike ? '' : `<select class="vsel" data-pmode aria-label="Play mode">${opts.map(([k, l]) => `<option value="${k}" ${S.pm === k || padlike ? 'selected' : ''}>${l}</option>`).join('')}</select>`) + (padlike ? (drum ? bankChips(t) : '') : `<span class="oct">OCT <button class="btn sm" data-act="oct:-1" aria-label="Octave down">-</button>${S.octave}<button class="btn sm" data-act="oct:1" aria-label="Octave up">+</button><button class="btn sm" data-act="sheet:scale">${NOTE[S.root]} ${S.scale.toUpperCase().slice(0, 5)}</button>${exBtn}${S.pm === 'tonnetz' ? `<button class="btn sm ${S.theme.strum !== 'off' ? 'on' : ''}" data-act="ab:strum:${S.theme.strum !== 'off' ? 'off' : 'on'}" aria-label="Strum strip above the lattice (shown while PLAY is the only pane open); off gives the lattice the room">STRUM</button><button class="btn sm ${S.theme.tzpath === 'on' ? 'on' : ''}" data-act="tz_path" aria-label="Path: a slide becomes a chord loop that keeps playing, with a melody from the note that moves">PATH</button>` : ''}${S.pm === 'grid' || S.pm === 'hex' ? segBtn('glay', ['SCALE', 'ALL'], S.theme.glay === 'chrom' ? 1 : 0, 'Show scale notes active only, or all chromatic notes playable') : ''}</span>`), hapWrap(keysBody(t)));
     }
     if (S.panes.xy) {
       const a = axes(t);
@@ -3525,6 +3608,17 @@ document.addEventListener('click', e => {
     case 'modadd': { const a = xmodsOf(t); if (XMODS[x] && !a.includes(x)) a.unshift(x); S.modView = x; renderPage(''); return; }   // newest first, ahead of the rest
     case 'modrm': { t.xmods = xmodsOf(t).filter(k => k !== x); if (XMODS[x]) t.slots.forEach(sl => { if (XMODS[x].srcs.includes(sl.src)) { sl.dst = '-'; sl.amt = 0; } }); S.modView = 'route'; renderPage(''); return; }
     case 'mxsel': S.modSel = x; renderPage(''); return;
+    case 'exprcfg': { const c = exprCfgOf(t); c[x] = y; if (x === 'rel' && y === 'spring') { const st = exprStateOf(S.track); st.held = false; st.val = 0; st.relVal = 0; } renderPage(''); renderDock(); return; }
+    case 'expr_jump': {
+      const hasEx = t.slots && t.slots.some(sl => sl.src === 'EX' && sl.dst && sl.dst !== '-' && Math.abs(sl.amt) > .005);
+      if (!hasEx) {
+        const names = paramList(t).map(p => p.k);
+        const dst = names.includes('Cutoff') ? 'Cutoff' : (ctxNames(t)[0] || names[0] || 'Cutoff');
+        modSet(t, 'EX', dst, .5);
+      }
+      S.page = 3; S.modView = 'route'; S.modSel = 'EX'; S.view = 'track';
+      renderAll(); return;
+    }
     case 'mxjump': S.modSel = x; S.mxX = Math.max(0, modSrcsShown(t).indexOf(x)) * 57; renderPage(''); return;   // 57: a column and its gap
     case 'mshide': { S.modHide = S.modHide || {}; S.modHide[x] = !S.modHide[x]; renderPage(''); return; }
     case 'xyhold': t.xyhold = t.xyhold === false; renderDock(); return;
@@ -3913,7 +4007,8 @@ document.addEventListener('pointerdown', e => {
   const ppad = tg.closest('#perf .pp'); if (ppad) { perfDown(e, ppad); return; }
   const key = tg.closest('#kb [data-note], #kb [data-pad]');
   if (key) {
-    e.preventDefault(); const id = e.pointerId; let rel = null; key.classList.add('down');
+    e.preventDefault(); const id = e.pointerId, x0 = e.clientX, y0 = e.clientY, ti0 = S.track, surf = S.pm || 'grid'; let rel = null; key.classList.add('down');
+    if (exprCfgOf(tr()).rel !== 'hold') exprSet(ti0, 0);
     // the first press ticks too, like a slide onto a key (an iPhone gets its tick from the hidden switch, hapWrap)
     if (navigator.vibrate) hapFeel('note');
     const mute = k => (gridChrom() || S.pm === 'keys') && k.classList.contains('out');   // the scale decides what plays: notes outside it stay silent and a slide passes over them (the Chromatic scale plays every key)
@@ -3921,16 +4016,20 @@ document.addEventListener('pointerdown', e => {
     else if (mute(key)) key.classList.remove('down');
     else { const p = +key.dataset.note; rel = blipHold(p); if (S.rec && S.playing) recordNote(p); }
     // slide across: every key or pad the finger crosses into plays (a strum or glissando), with a ridge between them (ridgeStep)
-    let cur = key; const rg = ridgeTrack(e.clientX, e.clientY);
+    let cur = key, exMag = 0; const rg = ridgeTrack(e.clientX, e.clientY);
     const hit = k => { if (k.dataset.pad !== undefined) { selectPad(+k.dataset.pad); if (S.rec && S.playing) recordDrum(+k.dataset.pad); } else { const p = +k.dataset.note; rel = blipHold(p); if (S.rec && S.playing) recordNote(p); } };
     const mv = ev => {
       if (ev.pointerId !== id) return;
+      const exv = exprCalc(tracks[ti0] || tr(), surf, ev.clientX - x0, ev.clientY - y0);
+      exMag = Math.abs(exv);
+      exprSet(ti0, exv);
+      cur.style.setProperty('--ex', exMag.toFixed(3));
       const el = document.elementFromPoint(ev.clientX, ev.clientY), k0 = el && el.closest && el.closest('#kb [data-note], #kb [data-pad]'), k = k0 && mute(k0) ? null : k0;
       if (!ridgeStep(rg, cur, k, ev.clientX, ev.clientY)) return;
-      cur.classList.remove('down'); if (cur.dataset.note !== undefined) recordRelease(+cur.dataset.note); if (rel) { rel(); rel = null; }
-      cur = k; k.classList.add('down'); hit(k);
+      cur.classList.remove('down'); cur.style.removeProperty('--ex'); if (cur.dataset.note !== undefined) recordRelease(+cur.dataset.note); if (rel) { rel(); rel = null; }
+      cur = k; k.classList.add('down'); k.style.setProperty('--ex', exMag.toFixed(3)); hit(k);
     };
-    const off = ev => { if (ev.pointerId !== id) return; cur.classList.remove('down'); if (cur.dataset.note !== undefined) recordRelease(+cur.dataset.note); if (rel) { rel(); rel = null; } removeEventListener('pointermove', mv); removeEventListener('pointerup', off); removeEventListener('pointercancel', off); };
+    const off = ev => { if (ev.pointerId !== id) return; cur.classList.remove('down'); cur.style.removeProperty('--ex'); exprRelease(tracks[ti0] || tr(), ti0); if (cur.dataset.note !== undefined) recordRelease(+cur.dataset.note); if (rel) { rel(); rel = null; } removeEventListener('pointermove', mv); removeEventListener('pointerup', off); removeEventListener('pointercancel', off); };
     addEventListener('pointermove', mv); addEventListener('pointerup', off); addEventListener('pointercancel', off); return;
   }
   const rk = tg.closest('.rk[data-trk]');
@@ -3950,7 +4049,7 @@ requestAnimationFrame(frame);
 </script>
 <script src="gb-wasm.js"></script>
 <script>
-const GB_VERSION = "v236";
+const GB_VERSION = "v237";
 /* ============================ real sound: Plaits + drum kit compiled to WebAssembly ============================
    The same C++ as the Android app's engine (Mutable Instruments Plaits, MIT) runs here in an AudioWorklet.
    Keys, the sequencer, and every knob on the screen drive it. The old oscillator blip stays as a fallback. */
@@ -11515,6 +11614,7 @@ function hexNoteOff(p, ti) {
 function hexDown(e, cv) {
   e.preventDefault();
   const id = e.pointerId, r = cv.getBoundingClientRect(), L = hexLayout(r.width, r.height);
+  const x0 = e.clientX, y0 = e.clientY, trkIdx = S.track;
   const hit0 = hexHit(L, e.clientX - r.left, e.clientY - r.top);
   const start = hit0 && hit0.hx.playable ? hit0.hx : null;
   let cur = null;
@@ -11526,18 +11626,22 @@ function hexDown(e, cv) {
     cur = { key: start.key, midi: start.midi, ti, x: start.x, y: start.y };
     HEX.touches.set(id, cur);
   }
+  if (exprCfgOf(tr()).rel !== 'hold') exprSet(trkIdx, 0);
   hexDraw(cv);
   const mv = ev => {
     if (ev.pointerId !== id) return;
+    const exv = exprCalc(tr(), 'hex', ev.clientX - x0, ev.clientY - y0);
+    exprSet(trkIdx, exv);
     const rc = cv.getBoundingClientRect(), x = ev.clientX - rc.left, y = ev.clientY - rc.top;
     const LL = hexLayout(rc.width, rc.height), h = hexHit(LL, x, y);
-    if (!h) return;
+    if (!h) { if (Math.abs(exv) > 0.01) hexDraw(cv); return; }
     const { hx, bd } = h;
     if (cur && hx.key === cur.key) {
       if (S.theme.htick === 'bubble') hapBubble(Math.min(1, bd / (LL.R * 0.866)));
+      if (Math.abs(exv) > 0.01) hexDraw(cv);
       return;
     }
-    if (!hx.playable) return;
+    if (!hx.playable) { if (Math.abs(exv) > 0.01) hexDraw(cv); return; }
     if (cur) hexNoteOff(cur.midi, cur.ti);
     const vel = Math.max(0.66, Math.min(0.96, 0.8 + (hx.y - y) / (LL.R * 4)));
     const ti = hexNoteOn(hx.midi, vel);
@@ -11553,6 +11657,7 @@ function hexDown(e, cv) {
     if (ev.pointerId !== id) return;
     if (cur) hexNoteOff(cur.midi, cur.ti);
     HEX.touches.delete(id);
+    if (HEX.touches.size === 0) exprRelease(tracks[trkIdx] || tr(), trkIdx);
     hexDraw(cv);
     removeEventListener('pointermove', mv); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
   };
@@ -11562,6 +11667,7 @@ function hexDraw(cv) {
   const s = setupCanvas(cv); if (!s) return;
   const { g, w, h } = s, L = hexLayout(w, h), col = tr().color || SK.ink, now = performance.now();
   const activeKeys = new Set([...HEX.touches.values()].map(t => t.key));
+  const exMag = Math.abs(typeof exprVal === 'function' ? exprVal(tr()) : 0);
   g.font = "9px 'Michroma', sans-serif"; g.textAlign = 'center'; g.textBaseline = 'middle';
   for (const hx of L.hexes) {
     const on = activeKeys.has(hx.key);
@@ -11578,6 +11684,10 @@ function hexDraw(cv) {
     g.strokeStyle = on || hx.isRoot ? col : SK.ink3;
     g.lineWidth = on ? 2 : 1;
     g.stroke();
+    if (on && exMag > 0.02) {
+      g.strokeStyle = '#e8a855'; g.lineWidth = 2.5; g.globalAlpha = 0.9;
+      g.beginPath(); g.arc(hx.x, hx.y, hx.R * 0.72, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * exMag); g.stroke();
+    }
     g.fillStyle = on ? '#000' : hx.isRoot ? SK.ink : hx.inScale ? SK.ink2 : SK.ink3;
     g.globalAlpha = on ? 1 : hx.playable ? 0.85 : 0.3;
     g.fillText(NOTE[((hx.midi % 12) + 12) % 12] + (Math.floor(hx.midi / 12) - 1), hx.x, hx.y);

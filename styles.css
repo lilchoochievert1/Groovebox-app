@@ -1612,3 +1612,10 @@ body.pl-led .piano .bk.root { background: color-mix(in srgb, var(--ink) 26%, #06
 .vc-acts .btn:disabled { opacity: .35; }
 .euc-st b { flex: 1; text-align: center; font: 9px var(--wide, var(--px)); color: var(--ink); font-weight: 400; }
 .euc-st .btn { height: 24px !important; min-height: 24px !important; min-width: 24px; padding: 0 5px !important; }
+
+/* v237: EXPR Mod Matrix source live feedback on PLAY pill and pressed keys/pads */
+.exprpill { position: relative; overflow: hidden; }
+.exprpill.on { border-color: #e8a855; color: #e8a855; }
+.exprpill::after { content: ''; position: absolute; inset: 0; background: #e8a855; opacity: .28; transform-origin: left center; transform: scaleX(var(--ex, 0)); pointer-events: none; transition: transform 40ms linear; }
+#kb .down { position: relative; }
+#kb .down::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 100%; background: linear-gradient(to top, rgba(232,168,85,.55), rgba(232,168,85,.12)); transform-origin: bottom center; transform: scaleY(var(--ex, 0)); pointer-events: none; }

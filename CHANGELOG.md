@@ -2,6 +2,14 @@
 
 All notable changes to **Groovebox** are documented here.
 
+## [v237] - 2026-12-24
+### Orientation-Aware `EXPR` Mod Matrix Source (`KEYS`, `GRID` & `HEX`)
+- **First-Class `EX` (`EXPR`) Mod Matrix Source (`EXPR_MOD`):** Added **`EXPR`** (`#e8a855`) directly into Groovebox's Mod Matrix alongside `LFO1–3` and `ENV3–4`, so you can drag bipolar modulation depth from thumb expression to **any combination of track parameters** (Cutoff, Reso, Timbre, Morph, Pos A, Fold, Bright, FX Mix, etc.) and see it live on the Mod scope.
+- **Orientation-Aware `AUTO` Axis (Zero Strum Conflict):** Defaults to **`AUTO`** — **vertical Y-slide (up/down)** on `KEYS` and `GRID` (keeping horizontal strumming untouched) and **horizontal X-slide (left/right)** on `HEX` (keeping up-and-down hex playing untouched), with per-track **`AUTO | Y UP/DN | X L/R`**, **`0→1 | ±BI`**, **`SPRING | HOLD`**, and **`Sens`** travel controls right in the `EXPR` Mod card.
+- **One-Tap `EX:Y` / `EX:X` Pill & Live Visuals:** Added a compact **`EX:Y`** / **`EX:X`** pill in the `PLAY` header (one tap auto-routes a starter `EXPR → Cutoff +50%` slot if unrouted and jumps straight to the `EXPR` column in `MOD`), plus a 6 px tap deadzone, smooth ~90 ms spring-back on lift, amber vertical fill on pressed keys/pads, and a live amber radial arc on `HEX`.
+- Added zero-dependency Node 22 unit tests in `tests/expr_mod.test.mjs`.
+- Bumped `GB_VERSION` to `"v237"` and `sw.js` cache key to `'gb-v237'`.
+
 ## [v236] - 2026-12-24
 ### Storage Manager, Shared `AudioContext`, Zero-Build Modularization & Reliability Suite
 - **Settings Storage & Captures Manager (`SET // STORAGE`, `STORAGE_MGR`):** Added a hardware-native storage panel in `SETTINGS` with browser quota telemetry (`navigator.storage.estimate()`), per-store breakdown (`gb-projects`, `gb-reels` captures & cached stems, `gb-kits`, `gb-breaks`, `localStorage`), capture audition (`▶`/`■`), 16-bit PCM mono/stereo WAV export (`stEncodeWav`), 2-tap delete, and safe **`PRUNE UNUSED STEMS`** / **`PRUNE ORPHANS`** that scan the live session, all saved projects, and version snapshots (`stCollectUsedReels`) so in-use audio is never removed.
