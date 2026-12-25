@@ -4182,7 +4182,7 @@ requestAnimationFrame(frame);
 </script>
 <script src="gb-wasm.js"></script>
 <script>
-const GB_VERSION = "v249";
+const GB_VERSION = "v250";
 /* ============================ real sound: Plaits + drum kit compiled to WebAssembly ============================
    The same C++ as the Android app's engine (Mutable Instruments Plaits, MIT) runs here in an AudioWorklet.
    Keys, the sequencer, and every knob on the screen drive it. The old oscillator blip stays as a fallback. */
@@ -8670,6 +8670,123 @@ function smpSplitStems(data, side) {
 }
 /* SMP_STEMS_V2_END */
 
+/* DSP_WORKER_START */
+const DSP_WK = { worker: null, disabled: false, nextId: 1, pending: new Map(), latestByKey: new Map() };
+
+function dspWorkerSyncFallback(op, payload) {
+  if (op === 'stems') {
+    const stems = smpSplitStems(payload.data, payload.side || null);
+    return { stale: false, ok: true, op, stems };
+  }
+  if (op === 'warp') {
+    const mode = payload.mode === 'beats' ? 'beats' : 'complex';
+    const r = { data: payload.data, side: payload.side || null };
+    const res = mode === 'beats'
+      ? smpWsolaRender(r, payload.warps, payload.targetSecs)
+      : smpComplexRender(r, payload.warps, payload.targetSecs);
+    return { stale: false, ok: true, op, mode, data: res.data, side: res.side };
+  }
+  throw new Error('Unknown DSP op: ' + op);
+}
+
+function dspWorkerInit() {
+  if (DSP_WK.disabled) return null;
+  if (DSP_WK.worker) return DSP_WK.worker;
+  if (typeof Worker !== 'function') { DSP_WK.disabled = true; return null; }
+  try {
+    const wk = new Worker('gb-dsp-worker.js');
+    wk.onmessage = (ev) => {
+      const d = ev && ev.data;
+      if (!d) return;
+      const job = DSP_WK.pending.get(d.id);
+      if (!job) return;
+      const isStale = !!(job.key && DSP_WK.latestByKey.get(job.key) !== d.id);
+      if (d.type === 'progress') {
+        if (!isStale && typeof job.onProgress === 'function') job.onProgress(d.pct || 0);
+        return;
+      }
+      DSP_WK.pending.delete(d.id);
+      if (isStale) {
+        job.resolve({ stale: true, ok: true, op: d.op });
+        return;
+      }
+      if (d.ok) {
+        job.resolve(Object.assign({ stale: false }, d));
+      } else {
+        job.reject(new Error(d.error || 'DSP worker error'));
+      }
+    };
+    wk.onerror = () => {
+      DSP_WK.disabled = true;
+      DSP_WK.worker = null;
+      const jobs = [...DSP_WK.pending.values()];
+      DSP_WK.pending.clear();
+      for (const job of jobs) {
+        const isStale = !!(job.key && DSP_WK.latestByKey.get(job.key) !== job.id);
+        if (isStale) { job.resolve({ stale: true, ok: true, op: job.op }); continue; }
+        try { job.resolve(dspWorkerSyncFallback(job.op, job.payload)); }
+        catch (err) { job.reject(err); }
+      }
+    };
+    DSP_WK.worker = wk;
+    return wk;
+  } catch (e) {
+    DSP_WK.disabled = true;
+    return null;
+  }
+}
+
+function dspWorkerRun(op, payload, opts) {
+  const id = DSP_WK.nextId++;
+  const key = opts && opts.key ? String(opts.key) : '';
+  const onProgress = opts && typeof opts.onProgress === 'function' ? opts.onProgress : null;
+  if (key) DSP_WK.latestByKey.set(key, id);
+
+  const wk = dspWorkerInit();
+  if (!wk) {
+    try {
+      const res = dspWorkerSyncFallback(op, payload);
+      if (key && DSP_WK.latestByKey.get(key) !== id) return Promise.resolve({ stale: true, ok: true, op });
+      return Promise.resolve(res);
+    } catch (err) {
+      return Promise.reject(err);
+    }
+  }
+
+  return new Promise((resolve, reject) => {
+    DSP_WK.pending.set(id, { id, op, key, payload, onProgress, resolve, reject });
+    try {
+      const dataCopy = new Float32Array(payload.data);
+      const sideCopy = payload.side ? new Float32Array(payload.side) : null;
+      const transfer = [dataCopy.buffer];
+      if (sideCopy) transfer.push(sideCopy.buffer);
+      const msg = {
+        id,
+        op,
+        data: dataCopy,
+        side: sideCopy,
+        sr: typeof SMP_RATE !== 'undefined' ? SMP_RATE : 48000,
+      };
+      if (op === 'warp') {
+        msg.mode = payload.mode === 'beats' ? 'beats' : 'complex';
+        msg.warps = Array.isArray(payload.warps) ? payload.warps.slice() : [0, 1];
+        msg.targetSecs = payload.targetSecs;
+      }
+      wk.postMessage(msg, transfer);
+    } catch (err) {
+      DSP_WK.pending.delete(id);
+      DSP_WK.disabled = true;
+      DSP_WK.worker = null;
+      try {
+        resolve(dspWorkerSyncFallback(op, payload));
+      } catch (fbErr) {
+        reject(fbErr);
+      }
+    }
+  });
+}
+/* DSP_WORKER_END */
+
 async function smpUseStem(kind) {
   if (SMP_STEM_BUSY) return;
   const ti = S.track, t = tr(), o = smpOf(t);
@@ -8694,28 +8811,36 @@ async function smpUseStem(kind) {
   SMP_STEM_BUSY = true;
   SMP_MSG = 'SPLITTING STEMS (V2)…';
   renderSheet();
-  setTimeout(() => {
-    try {
-      const stems = smpSplitStems(base.data, base.side);
-      const tagMap = { drums: 'DRM', bass: 'BAS', vocals: 'VOX', other: 'OTH' };
-      const cleanBase = (base.name || 'SAMPLE').replace(/\s+\[(DRM|BAS|VOX|OTH)\]$/, '').slice(0, 18);
-      for (const k of ['drums', 'bass', 'vocals', 'other']) {
-        const sid = baseId + '::' + k;
-        const sname = (cleanBase + ' [' + tagMap[k] + ']').toUpperCase();
-        REELS.set(sid, { name: sname, data: stems[k], side: stems.side ? stems.side[k] : null, peaks: null });
-      }
-      SMP_STEMS.set(baseId, 2);
-      const chosen = REELS.get(stemId);
-      smpIdbPut(stemId, { name: chosen.name, data: chosen.data, side: chosen.side || null });
-      SMP_STEM_BUSY = false;
-      SMP_MSG = '';
-      smpLoad(ti, stemId, chosen.name);
-    } catch (e) {
-      SMP_STEM_BUSY = false;
-      SMP_MSG = 'COULD NOT SPLIT STEMS';
-      if (S.sheet && S.sheet.kind === 'sample') renderSheet();
+  try {
+    const res = await dspWorkerRun('stems', { data: base.data, side: base.side || null }, {
+      key: 'stems:' + baseId,
+      onProgress: (pct) => {
+        if (!SMP_STEM_BUSY) return;
+        const p = Math.max(0, Math.min(99, Math.round(pct * 100)));
+        SMP_MSG = p > 0 ? `SPLITTING STEMS (V2) ${p}%…` : 'SPLITTING STEMS (V2)…';
+        if (S.sheet && S.sheet.kind === 'sample') renderSheet();
+      },
+    });
+    if (res.stale) { SMP_STEM_BUSY = false; return; }
+    const stems = res.stems;
+    const tagMap = { drums: 'DRM', bass: 'BAS', vocals: 'VOX', other: 'OTH' };
+    const cleanBase = (base.name || 'SAMPLE').replace(/\s+\[(DRM|BAS|VOX|OTH)\]$/, '').slice(0, 18);
+    for (const k of ['drums', 'bass', 'vocals', 'other']) {
+      const sid = baseId + '::' + k;
+      const sname = (cleanBase + ' [' + tagMap[k] + ']').toUpperCase();
+      REELS.set(sid, { name: sname, data: stems[k], side: stems.side ? stems.side[k] : null, peaks: null });
     }
-  }, 25);
+    SMP_STEMS.set(baseId, 2);
+    const chosen = REELS.get(stemId);
+    smpIdbPut(stemId, { name: chosen.name, data: chosen.data, side: chosen.side || null });
+    SMP_STEM_BUSY = false;
+    SMP_MSG = '';
+    smpLoad(ti, stemId, chosen.name);
+  } catch (e) {
+    SMP_STEM_BUSY = false;
+    SMP_MSG = 'COULD NOT SPLIT STEMS';
+    if (S.sheet && S.sheet.kind === 'sample') renderSheet();
+  }
 }
 
 /* ---- kick-weighted beat & downbeat detector + live stem/loop audition ---- */
@@ -9072,26 +9197,39 @@ function smpBakeWarpSoon(t, delay) {
   _warpTimer = setTimeout(() => { _warpTimer = 0; smpBakeWarp(t); }, delay || 65);
 }
 
-function smpBakeWarp(t) {
+async function smpBakeWarp(t) {
   if (!t || t.engine !== 'looper') return;
   const o = smpOf(t), r = REELS.get(o.id);
   if (!r || !r.data || r.data.length < SMP_RATE * 0.5) return;
-  if (o.lpStretch === false) { o.warpReelId = null; return; }
+  if (o.lpStretch === false) { o.warpReelId = null; o._warping = false; return; }
   const warps = smpEnsureWarps(t, o);
   const bars = Math.max(0.5, o.lpBars || 4);
   const bpm = Math.max(40, Math.min(220, S.bpm || 120));
   const targetSecs = bars * 4 * (60 / bpm);
   const mode = o.lpStretchMode || 'complex';
-  const res = mode === 'beats' ? smpWsolaRender(r, warps, targetSecs) : smpComplexRender(r, warps, targetSecs);
-  const wid = o.id + '::w' + (Date.now() & 0xffff);
-  if (o.warpReelId && o.warpReelId !== o.id) REELS.delete(o.warpReelId);
-  REELS.set(wid, { name: r.name + (mode === 'beats' ? ' [BEATS]' : ' [COMPLEX]'), data: res.data, side: res.side, peaks: null });
-  o.warpReelId = wid;
-  o.warpBpm = bpm;
-  const ti = tracks.indexOf(t);
-  if (ti >= 0 && typeof GB !== 'undefined' && GB.reelOn) GB.reelOn[ti] = undefined;
-  if (typeof gbSync === 'function') gbSync();
-  if (typeof gbSyncLoopers === 'function') gbSyncLoopers();
+  const reqId = o.id;
+  const gen = (o._warpGen = (o._warpGen || 0) + 1);
+  const trackKey = 'warp:' + (t.id != null ? t.id : tracks.indexOf(t));
+  o._warping = true;
+  try {
+    const res = await dspWorkerRun('warp', { mode, data: r.data, side: r.side || null, warps: warps.slice(), targetSecs }, {
+      key: trackKey,
+    });
+    if (res.stale || o._warpGen !== gen || o.id !== reqId || o.lpStretch === false || t.engine !== 'looper') return;
+    o._warping = false;
+    const wid = reqId + '::w' + (Date.now() & 0xffff);
+    if (o.warpReelId && o.warpReelId !== reqId) REELS.delete(o.warpReelId);
+    REELS.set(wid, { name: r.name + (mode === 'beats' ? ' [BEATS]' : ' [COMPLEX]'), data: res.data, side: res.side, peaks: null });
+    o.warpReelId = wid;
+    o.warpBpm = bpm;
+    const ti = tracks.indexOf(t);
+    if (ti >= 0 && typeof GB !== 'undefined' && GB.reelOn) GB.reelOn[ti] = undefined;
+    if (typeof gbSync === 'function') gbSync();
+    if (typeof gbSyncLoopers === 'function') gbSyncLoopers();
+    if (typeof renderPage === 'function' && tr() === t) renderPage('');
+  } catch (e) {
+    if (o._warpGen === gen) o._warping = false;
+  }
 }
 
 function smpClearWarp(o) {
@@ -9099,6 +9237,8 @@ function smpClearWarp(o) {
   o.warpReelId = null;
   o.warps = null;
   o.warpId = null;
+  o._warping = false;
+  o._warpGen = (o._warpGen || 0) + 1;
 }
 
 /* ---- live in-sheet loop audition & seamless stem A/B ---- */

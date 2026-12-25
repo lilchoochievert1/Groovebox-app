@@ -9,7 +9,8 @@
 2. **`styles.css`** — Externalized hardware-bezel stylesheet (dark/amber/paper/steel themes, `.gdraw-grid`, sheets, presets, knobs, Look Lab).
 3. **`gb-wasm.js`** — Loaded synchronously via `<script src="gb-wasm.js"></script>` right before the DSP bootstrap `<script>`. Defines `GB_WASM`, decoded by `gbWasmBytes()` in `index.html` and instantiated inside an `AudioWorklet` (with `ScriptProcessor` fallback in `gbFallback()`).
 4. **`gb-bank.js`** — Loaded synchronously via `<script src="gb-bank.js"></script>`. Defines `GB_BANK` (bundled sample & break bank metadata and attribution credits).
-5. **`sw.js`** — Offline-first service worker. Uses network-first for navigation (`index.html`) so updates appear on first visit, and cache-first for precached assets (`styles.css`, `gb-wasm.js`, `gb-bank.js`, icons, and `banks/`).
+5. **`gb-dsp-worker.js`** — Zero-build Web Worker for heavy offline DSP (Stem Splitter v2, `BEATS` WSOLA, `COMPLEX` Peak-Locked Phase Vocoder) with transferable `Float32Array` outputs, progress updates, job superseding, and automatic synchronous fallback in `index.html` (`DSP_WORKER_START`..`DSP_WORKER_END`).
+6. **`sw.js`** — Offline-first two-cache service worker. Uses network-first for navigation (`index.html`), versioned `CACHE` (`gb-v250`) for app shell assets (`styles.css`, `gb-wasm.js`, `gb-bank.js`, `gb-dsp-worker.js`, icons), and stable `BANK_CACHE` (`gb-banks-v1`) for `banks/` so app updates never re-download bundled audio.
 
 ## `index.html` Section Map
 

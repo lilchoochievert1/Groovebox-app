@@ -56,5 +56,11 @@ A lightweight log of approved feature mini-plans, kept concise so we always know
 - **Anti-Musical-Noise 3×3 Smoothing & True Stereo Preservation:** Adds a zero-allocation 3-frame × 3-bin mask smoother and preserves true stereo `(data, side)` for `DRUMS`, `VOX`, and `OTHER` (fixing the old Mid+Side comb-filtering bug), stored in `REELS` and IndexedDB.
 - **Isolation & Tests:** Bounded `/* SMP_STEMS_V2_START */ ... /* SMP_STEMS_V2_END */` block + `tests/stem_splitter.test.mjs`.
 
+---
 
-
+## v250 — Structural Foundation (Part 1): Non-Blocking Offline DSP Web Worker & Two-Cache Service Worker
+- **Status:** Approved & implemented (`v250`)
+- **Offline DSP Web Worker (`gb-dsp-worker.js`):** Moves heavy offline DSP (`smpSplitStems`, `smpWsolaRender`, `smpComplexRender`) off the main UI/sequencer thread with transferable `Float32Array` outputs and live progress updates so stem splitting and tempo warping never freeze touch input or hiccup playback.
+- **Host Bridge (`DSP_WORKER_START`..`DSP_WORKER_END`):** Clones input `Float32Array`s before transfer (preserving `REELS` buffers), supersedes stale jobs by key on rapid tempo/mode edits, and falls back synchronously if `Worker` is unavailable.
+- **Two-Cache Service Worker (`sw.js`):** Splits precaching into versioned `CACHE = 'gb-v250'` (app shell including `gb-dsp-worker.js`) and stable `BANK_CACHE = 'gb-banks-v1'` (the 62 bundled `banks/*.mp4` files), preserving `BANK_CACHE` across app updates so future releases don't re-download ~20 MB of samples.
+- **Isolation & Tests:** `gb-dsp-worker.js`, bounded `/* DSP_WORKER_START */ ... /* DSP_WORKER_END */` in `index.html`, updated `scripts/check.mjs` precache & worker validation, and `tests/dsp_worker.test.mjs`.

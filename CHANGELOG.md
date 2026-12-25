@@ -2,6 +2,13 @@
 
 All notable changes to **Groovebox** are documented here.
 
+## [v250] - 2026-12-25
+### Structural Foundation (Part 1) — Non-Blocking Offline DSP Web Worker & Two-Cache Service Worker
+- **Offline DSP Web Worker (`gb-dsp-worker.js`):** Moved heavy offline DSP (`smpSplitStems`, `smpWsolaRender`, `smpComplexRender`) off the main UI/sequencer thread with transferable `Float32Array` outputs and live `%` progress updates so stem splitting and tempo warping never freeze touch input or hiccup playback.
+- **Host Bridge (`DSP_WORKER_START`..`DSP_WORKER_END`):** Clones input `Float32Array`s before transfer (keeping `REELS` intact), supersedes stale warp/stem jobs by key on rapid tempo/mode changes, and automatically falls back to synchronous DSP if `Worker` is unavailable.
+- **Two-Cache Service Worker (`sw.js`):** Split precaching into versioned `CACHE = 'gb-v250'` (app shell + `gb-dsp-worker.js`) and stable `BANK_CACHE = 'gb-banks-v1'` (all 62 bundled `banks/*.mp4` files), preserving `BANK_CACHE` across app updates so future releases don't re-download ~20 MB of audio.
+- **Tooling & Tests:** Updated `scripts/check.mjs` to syntax-check `Worker` scripts and validate both `FILES` and `BANK_FILES`, added `tests/dsp_worker.test.mjs` (exact worker/sync parity, job superseding, fallback, and 2-cache SW rollover), updated `docs/ARCHITECTURE.md` and `docs/MINI_PLANS.md`, and bumped `GB_VERSION` / `sw.js` cache to `v250`.
+
 ## [v249] - 2026-12-25
 ### Stem Splitter v2 — Multi-Scale HPSS, Onset Kick/Bass, Foreground Vox & True Stereo
 - **Multi-Scale HPSS & Sharpened Wiener Masks (`SMP_STEMS_V2_START`..`SMP_STEMS_V2_END`):** Upgraded `smpSplitStems` from narrow 9-tap medians to 13-tap harmonic (~138 ms), 15-tap percussive (~350 Hz), and 15-tap strided background (~310 ms) medians with `p = 2.5` Wiener sharpening for noticeably cleaner drum/harmonic separation.

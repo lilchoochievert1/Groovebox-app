@@ -190,7 +190,7 @@ runCheck('Version sync: index.html GB_VERSION <-> sw.js CACHE', () => {
   return `${gbVersion} === ${swCache}`;
 });
 
-// 5. sw.js FILES existence and banks/ precache coverage
+// 5. sw.js FILES + BANK_FILES existence and banks/ precache coverage
 runCheck('sw.js FILES existence and banks/ precache coverage', () => {
   const filesMatch = swJs.match(/\bFILES\s*=\s*(\[[\s\S]*?\])\s*;/);
   if (!filesMatch) {
@@ -201,11 +201,18 @@ runCheck('sw.js FILES existence and banks/ precache coverage', () => {
     throw new Error('sw.js FILES is empty or not an array');
   }
 
+  const bankFilesMatch = swJs.match(/\bBANK_FILES\s*=\s*(\[[\s\S]*?\])\s*;/);
+  const bankEntries = bankFilesMatch ? vm.runInNewContext(bankFilesMatch[1]) : [];
+  if (bankFilesMatch && !Array.isArray(bankEntries)) {
+    throw new Error('sw.js BANK_FILES is not an array');
+  }
+
+  const allEntries = [...files, ...bankEntries];
   const missingOnDisk = [];
   const normalizedSet = new Set();
-  for (const entry of files) {
+  for (const entry of allEntries) {
     if (typeof entry !== 'string') {
-      throw new Error(`non-string entry in sw.js FILES: ${String(entry)}`);
+      throw new Error(`non-string entry in sw.js precache list: ${String(entry)}`);
     }
     const clean = entry.replace(/^\.\//, '');
     normalizedSet.add(clean);
@@ -215,22 +222,27 @@ runCheck('sw.js FILES existence and banks/ precache coverage', () => {
     }
   }
   if (missingOnDisk.length > 0) {
-    throw new Error(`sw.js FILES entries missing on disk: ${missingOnDisk.join(', ')}`);
+    throw new Error(`sw.js precache entries missing on disk: ${missingOnDisk.join(', ')}`);
   }
 
   const bankFiles = walkFiles(path.join(ROOT, 'banks')).map(toPosixRel).sort();
   const uncachedBanks = bankFiles.filter((f) => !normalizedSet.has(f));
   if (uncachedBanks.length > 0) {
-    throw new Error(`banks/ files missing from sw.js FILES: ${uncachedBanks.join(', ')}`);
+    throw new Error(`banks/ files missing from sw.js FILES/BANK_FILES: ${uncachedBanks.join(', ')}`);
   }
 
-  // Ensure every local <script src="..."> and <link rel="stylesheet" href="..."> in index.html is precached and valid
+  // Ensure every local <script src="...">, <link rel="stylesheet" href="...">, and Worker script in index.html is precached and valid
   const localAssets = [];
   const srcRe = /<script\b[^>]*\bsrc\s*=\s*["']([^"']+)["'][^>]*>/gi;
   let m;
   while ((m = srcRe.exec(indexHtml)) !== null) {
     const u = m[1];
     if (!/^https?:|^data:|^\/\//i.test(u)) localAssets.push({ type: 'js', path: u.replace(/^\.\//, '') });
+  }
+  const workerRe = /\bnew\s+Worker\s*\(\s*["']([^"']+)["']\s*\)/g;
+  while ((m = workerRe.exec(indexHtml)) !== null) {
+    const u = m[1];
+    if (!/^https?:|^data:|^blob:|^\/\//i.test(u)) localAssets.push({ type: 'js', path: u.replace(/^\.\//, '') });
   }
   const cssRe = /<link\b[^>]*\brel\s*=\s*["']stylesheet["'][^>]*\bhref\s*=\s*["']([^"']+)["'][^>]*>/gi;
   while ((m = cssRe.exec(indexHtml)) !== null) {
@@ -249,7 +261,7 @@ runCheck('sw.js FILES existence and banks/ precache coverage', () => {
     }
   }
 
-  return `${files.length} precached entries, ${bankFiles.length}/${bankFiles.length} banks/ + ${localAssets.length} local assets covered`;
+  return `${files.length} app + ${bankEntries.length} bank precached entries, ${bankFiles.length}/${bankFiles.length} banks/ + ${localAssets.length} local assets covered`;
 });
 
 // 6. manifest.webmanifest JSON and icon existence
