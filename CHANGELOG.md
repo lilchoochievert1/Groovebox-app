@@ -2,6 +2,13 @@
 
 All notable changes to **Groovebox** are documented here.
 
+## [v240] - 2026-12-24
+### Master Tape Machine (`GBTAPE`) & `COMPLEX` Peak-Locked Spectral Stretch
+- **ChowTape-Inspired Master Tape Machine (`gbTapeMk` / `GBTAPE`, `MASTER` Card 6):** Added a zero-WASM stereo analog tape AudioWorklet stage (and fallback) captured in Bounce WAV, featuring asymmetric hysteresis saturation (`Sat`), stereo-offset `Wow` & `Flutter` interpolated delay modulation, magnetic head HF rolloff + warm 105 Hz head bump (`Tone`), tape dropout `Chew` + soft pink hiss, and click-free wet/dry `Mix` — with one-tap **`REEL`**, **`CASS`**, **`VHS`**, and **`SP-303`** presets persisted in `S.master.tape`.
+- **`COMPLEX` Peak-Locked Spectral Stretch (`smpComplexRender`):** Added a 2048-pt 75%-overlap stereo Mid/Side Peak-Locked Phase Vocoder with spectral-flux Transient Phase Reset (Signalsmith / Ableton *Complex*-style) for smooth polyphonic chords, vocals, and radio loops across wide tempo changes, exposed in Looper `EDIT` as **`COMPLEX | BEATS | TAPE`** (keeping v233 WSOLA as `BEATS` for punchy drums/breaks).
+- Added zero-dependency DSP unit tests in `tests/stretch_tape.test.mjs`.
+- Bumped `GB_VERSION` to `"v240"` and `sw.js` cache key to `'gb-v240'`.
+
 ## [v239] - 2026-12-24
 ### `EXPR` as Addable `MOD` Tab (Like `SWELL`, First Column on Left)
 - **`XMODS.expr` Integration:** Registered `expr` in `XMODS` alongside `SWELL` (`tides`) and `RANDOM` (`marb`), so adding **`EXPR`** via `+` on the `MOD` page immediately opens its own `EXPR` tab (with full-width live scope, axis/polarity/release/sensitivity controls, and `REMOVE`) and places **`EXPR`** as the **first column on the left** of the `ROUTING` matrix.

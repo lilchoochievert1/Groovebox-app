@@ -2000,18 +2000,32 @@ const MFMT = {
   clip: v => v <= .01 ? 'OFF' : '-' + (v * 6).toFixed(1) + ' DB',
   char: v => v < .2 ? 'SOFT' : v > .8 ? 'HARD' : Math.round(v * 100) + '% HARD',
 };
+const TAPE_PRESETS = {
+  reel: { sat: .28, wow: .12, flut: .08, tone: .86, chew: .04, mix: 1 },
+  cassette: { sat: .48, wow: .32, flut: .22, tone: .62, chew: .18, mix: 1 },
+  vhs: { sat: .62, wow: .58, flut: .38, tone: .42, chew: .45, mix: 1 },
+  sp303: { sat: .52, wow: .44, flut: .16, tone: .54, chew: .12, mix: .85 },
+};
+function tapeOf() {
+  if (!S.master) S.master = { gain: .5, glue: .25, mono: .58, clip: .3, char: .2 };
+  if (!S.master.tape || typeof S.master.tape !== 'object') S.master.tape = Object.assign({ on: false, pre: 'cassette' }, TAPE_PRESETS.cassette);
+  return S.master.tape;
+}
 function pageMaster() {
   const m = S.master, k = (key, nm, glyph, def) => knob(nm, () => m[key], v => { m[key] = v; }, { glyph, def, key: 'MASTER ' + nm, size: 44, fmt: MFMT[key] });
+  const tp = tapeOf(), tk = (key, nm, glyph, def, fmt) => knob(nm, () => tp[key] ?? def, v => { tp[key] = v; tp.pre = ''; }, { glyph, def, key: 'TAPE ' + nm, size: 44, fmt });
   const card = (n, title, body, hint) => `<div class="fxc"><div class="fxh"><b>${n} ${title}</b><span class="grow"></span>${hint || ''}</div>${body}</div>`;
   const grm = id => `<div class="mgr"><span>GR</span><div class="hrow2"><i data-mgr="${id}"></i></div><b data-mgrv="${id}">0.0</b></div>`;
   const limOn = S.theme.lim !== 'off';
+  const tapePres = [['reel', 'REEL'], ['cassette', 'CASS'], ['vhs', 'VHS'], ['sp303', 'SP-303']].map(([id, lbl]) => `<button class="btn sm ${tp.on && tp.pre === id ? 'on' : ''}" data-act="tape_pre:${id}">${lbl}</button>`).join('');
   return `<div class="fxc mmeters"><canvas class="mspec" id="mspec" aria-label="Spectrum of the whole mix"></canvas><div class="mrow"><span>MOMENTARY</span><b data-mlufs="4">--</b><span>SHORT-TERM</span><b data-mlufs="5">--</b><span>LUFS</span></div><div class="mrow"><span>PEAK</span><b data-mpk>--</b><span>CORRELATION</span><div class="hb corr"><i data-mcorr></i></div><b data-mcorrv>--</b></div></div>`
     + (typeof gbBounceHtml === 'function' ? gbBounceHtml() : '')
     + card(1, 'GAIN', `<div class="knobs">${k('gain', 'Gain', 'Level', .5)}</div>`)
     + card(2, 'MONO BASS', `<div class="knobs">${k('mono', 'Below', 'Eq', .58)}</div>`)
     + card(3, 'GLUE', `<div class="knobs">${k('glue', 'Amount', 'K:glue', .25)}</div>${grm(6)}`)
     + card(4, 'CLIP', `<div class="knobs">${k('clip', 'Shave', 'Drive', .3)}${k('char', 'Character', 'K:clipchar', .2)}</div>`)
-    + card(5, 'LIMIT', `<div class="rowline" style="padding:4px 2px"><button class="btn sm ${limOn ? 'on' : ''}" data-act="lim:${limOn ? 'off' : 'on'}">${limOn ? 'ON' : 'OFF'}</button></div>${grm(2)}`);
+    + card(5, 'LIMIT', `<div class="rowline" style="padding:4px 2px"><button class="btn sm ${limOn ? 'on' : ''}" data-act="lim:${limOn ? 'off' : 'on'}">${limOn ? 'ON' : 'OFF'}</button></div>${grm(2)}`)
+    + card(6, 'TAPE MACHINE', `<div class="rowline" style="padding:4px 2px;gap:4px;flex-wrap:wrap"><button class="btn sm ${tp.on ? 'on' : ''}" data-act="tape_tog">${tp.on ? 'ON' : 'BYPASS'}</button>${tapePres}</div><div class="knobs">${tk('sat', 'Sat', 'Drive', .48)}${tk('wow', 'Wow', 'Phase', .32)}${tk('flut', 'Flutter', 'Rate', .22)}${tk('tone', 'Tone', 'bright', .62, v => fmtHz(1800 * Math.pow(10, v)))}${tk('chew', 'Chew', 'Noise', .18)}${tk('mix', 'Mix', 'Level', 1)}</div>`);
 }
 function paintMasterMeters() {   // the live numbers on the master page, from the engine's meter
   const mm = typeof GB !== 'undefined' && GB.mm; if (!mm || mm.length < 8) return;
@@ -3603,6 +3617,8 @@ document.addEventListener('click', e => {
     case 'modrm': { t.xmods = xmodsOf(t).filter(k => k !== x); if (XMODS[x]) t.slots.forEach(sl => { if (XMODS[x].srcs.includes(sl.src)) { sl.dst = '-'; sl.amt = 0; } }); S.modView = 'route'; renderPage(''); return; }
     case 'mxsel': S.modSel = x; renderPage(''); return;
     case 'exprcfg': { const c = exprCfgOf(t); c[x] = y; if (x === 'rel' && y === 'spring') { const st = exprStateOf(S.track); st.held = false; st.val = 0; st.relVal = 0; } renderPage(''); renderDock(); return; }
+    case 'tape_tog': { const tp = tapeOf(); tp.on = !tp.on; renderPage(''); return; }
+    case 'tape_pre': { const tp = tapeOf(), pr = TAPE_PRESETS[x]; if (pr) Object.assign(tp, pr, { on: true, pre: x }); renderPage(''); return; }
     case 'mxjump': S.modSel = x; S.mxX = Math.max(0, modSrcsShown(t).indexOf(x)) * 57; renderPage(''); return;   // 57: a column and its gap
     case 'mshide': { S.modHide = S.modHide || {}; S.modHide[x] = !S.modHide[x]; renderPage(''); return; }
     case 'xyhold': t.xyhold = t.xyhold === false; renderDock(); return;
@@ -4033,7 +4049,7 @@ requestAnimationFrame(frame);
 </script>
 <script src="gb-wasm.js"></script>
 <script>
-const GB_VERSION = "v239";
+const GB_VERSION = "v240";
 /* ============================ real sound: Plaits + drum kit compiled to WebAssembly ============================
    The same C++ as the Android app's engine (Mutable Instruments Plaits, MIT) runs here in an AudioWorklet.
    Keys, the sequencer, and every knob on the screen drive it. The old oscillator blip stays as a fallback. */
@@ -4470,6 +4486,95 @@ function gbPfxMk(sr) {
   };
 }
 /* GB_PFX_END */
+/* GB_TAPE_START */
+function gbTapeMk(sr) {
+  const N = 4096, MASK = N - 1, dL = new Float32Array(N), dR = new Float32Array(N);
+  let wp = 0, wowPh = 0, flutPh = 0, driftPh = 0, mixSm = 0;
+  let lpL = 0, lpR = 0, bumpL = 0, bumpR = 0, dcXL = 0, dcYL = 0, dcXR = 0, dcYR = 0;
+  let chewEnv = 1, chewHold = 0, chewTarget = 1, hissL = 0, hissR = 0, seed = 2463534242 >>> 0;
+  const p = { on: false, sat: 0.35, wow: 0.22, flut: 0.15, tone: 0.75, chew: 0.1, mix: 1.0 };
+  const rnd = () => { seed ^= seed << 13; seed ^= seed >>> 17; seed ^= seed << 5; return ((seed >>> 0) / 4294967296) * 2 - 1; };
+  const readLag = (buf, lag) => {
+    const pos = wp - lag;
+    const i0 = Math.floor(pos), f = pos - i0;
+    const a = buf[i0 & MASK], b = buf[(i0 + 1) & MASK];
+    return a + (b - a) * f;
+  };
+  return {
+    set(d) {
+      if (!d) return;
+      if (d.on !== undefined) p.on = !!d.on;
+      if (d.sat !== undefined) p.sat = Math.max(0, Math.min(1, +d.sat || 0));
+      if (d.wow !== undefined) p.wow = Math.max(0, Math.min(1, +d.wow || 0));
+      if (d.flut !== undefined) p.flut = Math.max(0, Math.min(1, +d.flut || 0));
+      if (d.tone !== undefined) p.tone = Math.max(0, Math.min(1, +d.tone || 0));
+      if (d.chew !== undefined) p.chew = Math.max(0, Math.min(1, +d.chew || 0));
+      if (d.mix !== undefined) p.mix = Math.max(0, Math.min(1, +d.mix || 0));
+    },
+    run(L, R) {
+      const targetMix = p.on ? p.mix : 0;
+      const n = L.length;
+      if (targetMix < 1e-4 && mixSm < 1e-4) {
+        for (let i = 0; i < n; i++) { dL[wp] = L[i]; dR[wp] = R[i]; wp = (wp + 1) & MASK; }
+        mixSm = 0;
+        return;
+      }
+      const wRate = (2 * Math.PI * (0.45 + p.wow * 0.9)) / sr;
+      const fRate = (2 * Math.PI * (6.2 + p.flut * 5.5)) / sr;
+      const dRate = (2 * Math.PI * 0.17) / sr;
+      const baseLag = 12 + (p.wow * 180 + p.flut * 26);
+      const wowDepth = p.wow * p.wow * (sr * 0.0052);
+      const flutDepth = p.flut * p.flut * (sr * 0.00085);
+      const drive = 1 + p.sat * 4.2, bias = p.sat * 0.11, biasOff = Math.tanh(bias), norm = 1 / Math.tanh(drive);
+      const fc = 1800 * Math.pow(10, p.tone);   // 1.8 kHz .. 18 kHz
+      const lpA = 1 - Math.exp((-2 * Math.PI * Math.min(fc, sr * 0.45)) / sr);
+      const bumpA = 1 - Math.exp((-2 * Math.PI * 105) / sr);
+      const bumpGain = 0.14 * (0.3 + p.sat * 0.7);
+      const hissAmt = p.chew * p.chew * 0.018;
+      for (let i = 0; i < n; i++) {
+        const dryL = L[i], dryR = R[i];
+        dL[wp] = dryL; dR[wp] = dryR;
+        mixSm += (targetMix - mixSm) * 0.006;
+        wowPh += wRate; if (wowPh > 6.2831853) wowPh -= 6.2831853;
+        flutPh += fRate; if (flutPh > 6.2831853) flutPh -= 6.2831853;
+        driftPh += dRate; if (driftPh > 6.2831853) driftPh -= 6.2831853;
+        const dr = Math.sin(driftPh);
+        const modL = Math.sin(wowPh + dr * 0.7) * wowDepth + Math.sin(flutPh) * flutDepth;
+        const modR = Math.sin(wowPh + 0.55 + dr * 0.7) * wowDepth + Math.sin(flutPh + 1.1) * flutDepth;
+        let wL = readLag(dL, Math.max(1, baseLag + modL));
+        let wR = readLag(dR, Math.max(1, baseLag + modR));
+        wp = (wp + 1) & MASK;
+        // Tape chew dropout envelope + soft pink tape hiss
+        if (p.chew > 0.02) {
+          if (--chewHold <= 0) {
+            if (chewTarget < 0.99) { chewTarget = 1; chewHold = Math.round(sr * (0.25 + (1 - p.chew) * 1.4)); }
+            else if (Math.abs(rnd()) < p.chew * 0.35) { chewTarget = 1 - p.chew * (0.28 + Math.abs(rnd()) * 0.45); chewHold = Math.round(sr * (0.015 + Math.abs(rnd()) * 0.055)); }
+            else { chewHold = Math.round(sr * 0.12); }
+          }
+          chewEnv += (chewTarget - chewEnv) * 0.008;
+          hissL = hissL * 0.72 + rnd() * 0.28;
+          hissR = hissR * 0.72 + rnd() * 0.28;
+          wL = wL * chewEnv + hissL * hissAmt;
+          wR = wR * chewEnv + hissR * hissAmt;
+        }
+        // Asymmetric hysteresis soft saturation + DC blocker
+        if (p.sat > 0.005) {
+          const sL = (Math.tanh(wL * drive + bias) - biasOff) * norm;
+          const sR = (Math.tanh(wR * drive + bias) - biasOff) * norm;
+          const bL = sL - dcXL + 0.995 * dcYL; dcXL = sL; dcYL = bL; wL = bL;
+          const bR = sR - dcXR + 0.995 * dcYR; dcXR = sR; dcYR = bR; wR = bR;
+        }
+        // Magnetic head HF rolloff + subtle warm low-end head bump
+        lpL += (wL - lpL) * lpA; lpR += (wR - lpR) * lpA;
+        bumpL += (lpL - bumpL) * bumpA; bumpR += (lpR - bumpR) * bumpA;
+        wL = lpL + bumpL * bumpGain; wR = lpR + bumpR * bumpGain;
+        L[i] = dryL * (1 - mixSm) + wL * mixSm;
+        R[i] = dryR * (1 - mixSm) + wR * mixSm;
+      }
+    }
+  };
+}
+/* GB_TAPE_END */
 const GB_WORKLET = [
 "" + gbHandle,
 "" + gbSwtTables,
@@ -4477,9 +4582,10 @@ const GB_WORKLET = [
 "const GBDS = (" + gbDsMk.toString() + ")(sampleRate);",
 "const GBKP = (" + gbKpMk.toString() + ")(sampleRate);",
 "const GBSWT = (" + gbSwtMk.toString() + ")(sampleRate);",
+"const GBTAPE = (" + gbTapeMk.toString() + ")(sampleRate);",
 "const GBPFX = (" + gbPfxMk.toString() + ")(sampleRate);",
 "class GBProc extends AudioWorkletProcessor {",
-"  constructor() { super(); this.ok = false; this.inf = GBINF; this.ds = GBDS; this.kp = GBKP; this.swt = GBSWT; this.pfx = GBPFX; this.mask = 255; this.sel = 0; this.n = 0; this.q = []; this.bnc = false; this.bL = []; this.bR = []; this.port.onmessage = e => this.msg(e.data); }",
+"  constructor() { super(); this.ok = false; this.inf = GBINF; this.ds = GBDS; this.kp = GBKP; this.swt = GBSWT; this.tape = GBTAPE; this.pfx = GBPFX; this.mask = 255; this.sel = 0; this.n = 0; this.q = []; this.bnc = false; this.bL = []; this.bR = []; this.port.onmessage = e => this.msg(e.data); }",
 "  msg(d) {",
 "    if (d.wasm) { WebAssembly.instantiate(d.wasm, { env: { emscripten_notify_memory_growth: function () {} }, wasi_snapshot_preview1: { fd_close: function () { return 0; }, fd_write: function () { return 0; }, fd_seek: function () { return 0; } } }).then(r => { this.x = r.instance.exports; this.x._initialize(); this.x.gb_init(sampleRate); this.ok = true; this.port.postMessage({ ready: true }); }).catch(e => this.port.postMessage({ error: String(e) })); return; }",
 "    if (d.k === 'infw') { GBINF.setMod(d.iw); return; }",
@@ -4497,7 +4603,7 @@ const GB_WORKLET = [
 "    while (this.q.length && this.q[0].f < horizon) { const e = this.q.shift(); x.gb_at(Math.max(0, e.f - currentFrame)); this.apply(e.d); x.gb_at(-1); }   // each note lands on its own sample inside the block",
 "    const ct = Date.now(); GBINF.run(x); GBDS.run(x); GBKP.run(x); GBSWT.run(x); x.gb_render(this.mask); this.ca = (this.ca || 0) + (Date.now() - ct); this.cn = (this.cn || 0) + 1;   // InfeKt included: it is audio-thread time too",
 "    const o = outputs[0], buf = x.memory.buffer, L = new Float32Array(buf, x.gb_out_l(), 128), R = new Float32Array(buf, x.gb_out_r(), 128);",
-"    o[0].set(L); if (o[1]) o[1].set(R); GBPFX.run(o[0], o[1] || o[0]);",
+"    o[0].set(L); if (o[1]) o[1].set(R); GBTAPE.run(o[0], o[1] || o[0]); GBPFX.run(o[0], o[1] || o[0]);",
 "    if (this.bnc && this.bL.length < 112500) { this.bL.push(o[0].slice()); this.bR.push((o[1] || o[0]).slice()); }",
 "    if ((++this.n & 15) === 0) {",
 "      const sc = new Float32Array(buf, x.gb_scope(this.sel), 512).slice(), lv = [];",
@@ -4586,6 +4692,7 @@ function gbHandle(x, st, d) {
     case 'fxsel': st.fsel = d.t; break;
     case 'spec': st.spec = d.m; break;
     case 'pfx': if (st.pfx) st.pfx.set(d.m, d.bpm); break;
+    case 'tape': if (st.tape) st.tape.set(d); break;
   }
 }
 const gbB64 = b64 => { const bin = atob(b64), buf = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i); return buf; };
@@ -4594,7 +4701,7 @@ function gbWasmBytes() { const bin = atob(GB_WASM), buf = new Uint8Array(bin.len
 function gbFallback(ac) {
   return WebAssembly.instantiate(gbWasmBytes(), { env: { emscripten_notify_memory_growth: () => {} }, wasi_snapshot_preview1: { fd_close: () => 0, fd_write: () => 0, fd_seek: () => 0 } }).then(r => {
     const x = r.instance.exports; x._initialize(); x.gb_init(ac.sampleRate);
-    const st = { mask: 255, sel: 0, n: 0, bnc: false, bL: [], bR: [], inf: gbInfMk(ac.sampleRate), ds: gbDsMk(ac.sampleRate), kp: gbKpMk(ac.sampleRate), swt: gbSwtMk(ac.sampleRate), pfx: gbPfxMk(ac.sampleRate) };
+    const st = { mask: 255, sel: 0, n: 0, bnc: false, bL: [], bR: [], inf: gbInfMk(ac.sampleRate), ds: gbDsMk(ac.sampleRate), kp: gbKpMk(ac.sampleRate), swt: gbSwtMk(ac.sampleRate), tape: gbTapeMk(ac.sampleRate), pfx: gbPfxMk(ac.sampleRate) };
     const sp = ac.createScriptProcessor(512, 1, 2);
     sp.onaudioprocess = e => {
       const oL = e.outputBuffer.getChannelData(0), oR = e.outputBuffer.getChannelData(1), n = oL.length;
@@ -4602,7 +4709,7 @@ function gbFallback(ac) {
         st.inf.run(x); st.ds.run(x); st.kp.run(x); st.swt.run(x);
         const c0 = performance.now(); x.gb_render(st.mask); st.ca = (st.ca || 0) + performance.now() - c0; st.cb = (st.cb || 0) + 1; if (st.cb >= 300) { const v = st.ca / (st.cb * 128 / ac.sampleRate * 1000); GB.cpu = GB.cpu == null ? v : GB.cpu * .5 + v * .5; st.ca = 0; st.cb = 0; }
         const buf = x.memory.buffer, bL = new Float32Array(buf, x.gb_out_l(), 128), bR = new Float32Array(buf, x.gb_out_r(), 128);
-        oL.set(bL, off); oR.set(bR, off); st.pfx.run(oL.subarray(off, off + 128), oR.subarray(off, off + 128));
+        oL.set(bL, off); oR.set(bR, off); st.tape.run(oL.subarray(off, off + 128), oR.subarray(off, off + 128)); st.pfx.run(oL.subarray(off, off + 128), oR.subarray(off, off + 128));
         if (st.bnc && st.bL.length < 112500) { st.bL.push(oL.slice(off, off + 128)); st.bR.push(oR.slice(off, off + 128)); }
         if ((++st.n & 15) === 0) { GB.scope = new Float32Array(buf, x.gb_scope(st.sel), 512).slice(); GB.lv = []; for (let t = 0; t < 8; t++) GB.lv.push(x.gb_level(t)); GB.mod = new Float32Array(buf, x.gb_mod_all(), 64).slice(); GB.mm = Array.from(new Float32Array(buf, x.gb_meter(), 8)); GB.fxm = Array.from(new Float32Array(buf, x.gb_fx_meter(st.fsel ?? st.sel), 36)); if (st.spec) { GB.spec = new Float32Array(buf, x.gb_spec(st.spec === 2 ? -1 : st.sel), 2048).slice(); GB.specM = st.spec; } }
       }
@@ -4800,6 +4907,11 @@ function gbSync() {
   });
   S.buses.forEach((b, k) => { gbSyncChain(b.chain, 8 + k, putK); putK('bv' + k, { k: 'busvol', b: k, v: b.vol }, b.vol); putK('bp' + k, { k: 'buspan', b: k, v: b.pan ?? .5 }, b.pan ?? .5); });
   if (S.master) ['gain', 'glue', 'mono', 'clip', 'char'].forEach((key, n) => { const v = S.master[key] ?? .5; putK('mst' + n, { k: 'mst', n, v: clamp01(v) }, v); });   // the master chain (the limiter's on/off is the 'lim' setting)
+  if (S.master) {
+    const tp = S.master.tape || { on: false, sat: .35, wow: .22, flut: .15, tone: .75, chew: .1, mix: 1 };
+    const sig = (tp.on ? 1 : 0) + '|' + [tp.sat, tp.wow, tp.flut, tp.tone, tp.chew, tp.mix].map(x => Math.round((x ?? 0) * 200)).join(',');
+    if (GB.cache.tape !== sig) { GB.cache.tape = sig; gbSend({ k: 'tape', on: !!tp.on, sat: clamp01(tp.sat ?? .35), wow: clamp01(tp.wow ?? .22), flut: clamp01(tp.flut ?? .15), tone: clamp01(tp.tone ?? .75), chew: clamp01(tp.chew ?? .1), mix: clamp01(tp.mix ?? 1) }); }
+  }
   [S.shfx, ...S.buses.map((b, i) => busSh(i))].forEach((box, g) => ['reverb', 'delay'].forEach((ty, k) => FXTYPES[ty].p.forEach(([pn, , d], q) => { if (pn === 'Mix' || pn === 'In filt') return; const v = (box && box[ty] && box[ty][pn]) ?? d; putK('sh' + g + '.' + k + '.' + q, { k: 'fxsh', ty: g * 2 + k, n: q, v: clamp01(v) }, v); })));   // each group's reverb and delay: the master's, then buses A-D
   if (mask !== GB.mask) { GB.mask = mask; gbSend({ k: 'mask', m: mask }); }
   { const st = Math.min(7, S.track); if (GB.cache.sel !== st) { GB.cache.sel = st; gbSend({ k: 'sel', t: st }); } }
@@ -8402,6 +8514,154 @@ function smpWsolaRender(r, warps, targetSecs) {
   return { data: out, side: outSide };
 }
 
+/* COMPLEX_STRETCH_START */
+let _cxTbl = null;
+function _cxGetTbl(N) {
+  if (_cxTbl && _cxTbl.N === N) return _cxTbl;
+  const bits = Math.round(Math.log2(N));
+  const rev = new Uint32Array(N);
+  for (let i = 0; i < N; i++) {
+    let x = i, r = 0;
+    for (let b = 0; b < bits; b++) { r = (r << 1) | (x & 1); x >>= 1; }
+    rev[i] = r;
+  }
+  const cos = new Float32Array(N >> 1), sin = new Float32Array(N >> 1);
+  for (let i = 0; i < (N >> 1); i++) {
+    const a = (-2 * Math.PI * i) / N;
+    cos[i] = Math.cos(a); sin[i] = Math.sin(a);
+  }
+  const win = new Float32Array(N);
+  for (let i = 0; i < N; i++) win[i] = 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / N);
+  return (_cxTbl = { N, rev, cos, sin, win });
+}
+function _cxFft(re, im, inv) {
+  const N = re.length, T = _cxGetTbl(N), rev = T.rev, cos = T.cos, sin = T.sin;
+  for (let i = 0; i < N; i++) {
+    const j = rev[i];
+    if (j > i) {
+      let t = re[i]; re[i] = re[j]; re[j] = t;
+      t = im[i]; im[i] = im[j]; im[j] = t;
+    }
+  }
+  const sgn = inv ? -1 : 1;
+  for (let len = 2; len <= N; len <<= 1) {
+    const half = len >> 1, step = N / len;
+    for (let i = 0; i < N; i += len) {
+      for (let j = 0, idx = 0; j < half; j++, idx += step) {
+        const wr = cos[idx], wi = sgn * sin[idx];
+        const u = i + j, v = u + half;
+        const tr = re[v] * wr - im[v] * wi, ti = re[v] * wi + im[v] * wr;
+        re[v] = re[u] - tr; im[v] = im[u] - ti;
+        re[u] += tr; im[u] += ti;
+      }
+    }
+  }
+  if (inv) {
+    const sc = 1 / N;
+    for (let i = 0; i < N; i++) { re[i] *= sc; im[i] *= sc; }
+  }
+}
+function _cxStretchChan(src, warps, outLen) {
+  const srcLen = src.length, B = Math.max(1, warps.length - 1);
+  const N = 2048, half = N >> 1, Hs = 512, twoPi = 2 * Math.PI;
+  const T = _cxGetTbl(N), win = T.win;
+  const out = new Float32Array(outLen);
+  const re = new Float32Array(N), im = new Float32Array(N);
+  const mag = new Float32Array(half + 1), prevMag = new Float32Array(half + 1);
+  const anaPh = new Float32Array(half + 1), prevAnaPh = new Float32Array(half + 1);
+  const synPh = new Float32Array(half + 1), prevSynPh = new Float32Array(half + 1);
+  const peaks = new Int32Array(half + 1);
+  const omega = new Float32Array(half + 1);
+  for (let k = 0; k <= half; k++) omega[k] = (twoPi * k) / N;
+  const numFrames = Math.ceil(outLen / Hs);
+  const olaGain = 2 / 3;   // 75% Hann overlap-add unity normalization (sum(win^2) = 1.5)
+  let prevPos = Math.round(warps[0] * srcLen), avgFlux = 0;
+
+  for (let f = 0; f < numFrames; f++) {
+    const outOff = f * Hs;
+    const u = Math.min(0.999999, outOff / outLen);
+    const seg = Math.min(B - 1, Math.floor(u * B));
+    const localU = u * B - seg;
+    let srcPos = Math.round((warps[seg] + localU * (warps[seg + 1] - warps[seg])) * srcLen);
+    srcPos = Math.max(0, Math.min(Math.max(0, srcLen - N), srcPos));
+    const Ha = f === 0 ? Hs : Math.max(1, srcPos - prevPos);
+
+    for (let j = 0; j < N; j++) {
+      const idx = srcPos + j;
+      re[j] = (idx < srcLen ? src[idx] : 0) * win[j];
+      im[j] = 0;
+    }
+    _cxFft(re, im, false);
+
+    let flux = 0;
+    for (let k = 0; k <= half; k++) {
+      const m = Math.hypot(re[k], im[k]);
+      mag[k] = m;
+      anaPh[k] = Math.atan2(im[k], re[k]);
+      const df = m - prevMag[k];
+      if (df > 0) flux += df;
+    }
+    avgFlux = f === 0 ? flux : avgFlux * 0.85 + flux * 0.15;
+    const isTransient = f === 0 || (avgFlux > 1e-4 && flux > avgFlux * 2.35);
+
+    if (isTransient) {
+      // Transient phase reset: lock synthesis phase to analysis phase so kicks/attacks stay crisp
+      for (let k = 0; k <= half; k++) synPh[k] = anaPh[k];
+    } else {
+      // Peak-Locked Phase Vocoder (identity phase locking around spectral peaks)
+      let np = 0;
+      for (let k = 1; k < half; k++) {
+        if (mag[k] >= mag[k - 1] && mag[k] >= mag[k + 1] && mag[k] > 1e-7) peaks[np++] = k;
+      }
+      if (np === 0) {
+        for (let k = 0; k <= half; k++) {
+          let dp = anaPh[k] - prevAnaPh[k] - omega[k] * Ha;
+          dp -= twoPi * Math.round(dp / twoPi);
+          synPh[k] = prevSynPh[k] + (omega[k] + dp / Ha) * Hs;
+        }
+      } else {
+        synPh[0] = anaPh[0]; synPh[half] = anaPh[half];
+        for (let pi = 0; pi < np; pi++) {
+          const pk = peaks[pi];
+          let dp = anaPh[pk] - prevAnaPh[pk] - omega[pk] * Ha;
+          dp -= twoPi * Math.round(dp / twoPi);
+          const pkSyn = prevSynPh[pk] + (omega[pk] + dp / Ha) * Hs;
+          const rot = pkSyn - anaPh[pk];
+          const lo = pi === 0 ? 1 : ((peaks[pi - 1] + pk) >> 1) + 1;
+          const hi = pi === np - 1 ? half - 1 : ((pk + peaks[pi + 1]) >> 1);
+          for (let b = lo; b <= hi; b++) synPh[b] = anaPh[b] + rot;
+        }
+      }
+    }
+
+    // Reconstruct Hermitian-symmetric spectrum
+    re[0] = mag[0] * Math.cos(synPh[0]); im[0] = 0;
+    re[half] = mag[half] * Math.cos(synPh[half]); im[half] = 0;
+    for (let k = 1; k < half; k++) {
+      const r = mag[k] * Math.cos(synPh[k]), ii = mag[k] * Math.sin(synPh[k]);
+      re[k] = r; im[k] = ii;
+      re[N - k] = r; im[N - k] = -ii;
+    }
+    _cxFft(re, im, true);
+
+    const maxJ = Math.min(N, outLen - outOff);
+    for (let j = 0; j < maxJ; j++) out[outOff + j] += re[j] * win[j] * olaGain;
+
+    prevMag.set(mag);
+    prevAnaPh.set(anaPh);
+    prevSynPh.set(synPh);
+    prevPos = srcPos;
+  }
+  return out;
+}
+function smpComplexRender(r, warps, targetSecs) {
+  const outLen = Math.max(2048, Math.min(SMP_RATE * 64, Math.round(targetSecs * SMP_RATE)));
+  const data = _cxStretchChan(r.data, warps, outLen);
+  const side = r.side && r.side.length === r.data.length ? _cxStretchChan(r.side, warps, outLen) : null;
+  return { data, side };
+}
+/* COMPLEX_STRETCH_END */
+
 let _warpTimer = 0;
 function smpBakeWarpSoon(t, delay) {
   if (_warpTimer) clearTimeout(_warpTimer);
@@ -8417,10 +8677,11 @@ function smpBakeWarp(t) {
   const bars = Math.max(0.5, o.lpBars || 4);
   const bpm = Math.max(40, Math.min(220, S.bpm || 120));
   const targetSecs = bars * 4 * (60 / bpm);
-  const res = smpWsolaRender(r, warps, targetSecs);
+  const mode = o.lpStretchMode || 'complex';
+  const res = mode === 'beats' ? smpWsolaRender(r, warps, targetSecs) : smpComplexRender(r, warps, targetSecs);
   const wid = o.id + '::w' + (Date.now() & 0xffff);
   if (o.warpReelId && o.warpReelId !== o.id) REELS.delete(o.warpReelId);
-  REELS.set(wid, { name: r.name + ' [WARP]', data: res.data, side: res.side, peaks: null });
+  REELS.set(wid, { name: r.name + (mode === 'beats' ? ' [BEATS]' : ' [COMPLEX]'), data: res.data, side: res.side, peaks: null });
   o.warpReelId = wid;
   o.warpBpm = bpm;
   const ti = tracks.indexOf(t);
@@ -8779,7 +9040,11 @@ function sampleSheetHtml() {
         ]
       : t.engine === 'looper'
         ? [
-            bwSetRow('Warp', [['smplpstr:1', 'WARP', o.lpStretch !== false], ['smplpstr:0', 'TAPE', o.lpStretch === false]]),
+            bwSetRow('Warp', [
+              ['smplpstr:complex', 'COMPLEX', o.lpStretch !== false && (o.lpStretchMode || 'complex') === 'complex'],
+              ['smplpstr:beats', 'BEATS', o.lpStretch !== false && o.lpStretchMode === 'beats'],
+              ['smplpstr:0', 'TAPE', o.lpStretch === false],
+            ]),
             bwSetRow('Fade', [['smplpfade:0', 'OFF', lpFade < .05], ['smplpfade:0.15', 'SHORT', lpFade >= .05 && lpFade < .4], ['smplpfade:0.6', 'SMOOTH', lpFade >= .4]]),
             bwSetRow('Grain', [['smplpwin:0.15', 'TIGHT', lpWin < .3], ['smplpwin:0.4', 'STD', lpWin >= .3 && lpWin < .65], ['smplpwin:0.8', 'WIDE', lpWin >= .65]]),
             bwSetRow('Dir', [['smprev:0', 'FWD', !o.rev], ['smprev:1', 'REV', !!o.rev]]),
@@ -8906,7 +9171,11 @@ function smpAct(act, x, y) {
       setVal(t, 'Length', lpBarsToNorm(bars));
       gbSyncLoopers(); renderPage(''); return;
     }
-    case 'smplpstr': o.lpStretch = x !== '0'; if (o.lpStretch) smpBakeWarpSoon(t, 20); else { o.warpReelId = null; const ti = tracks.indexOf(t); if (ti >= 0 && GB.reelOn) GB.reelOn[ti] = undefined; if (typeof gbSync === 'function') gbSync(); } renderPage(''); if (S.sheet && S.sheet.kind === 'sample') renderSheet(); return;
+    case 'smplpstr': {
+      if (x === '0') { o.lpStretch = false; o.warpReelId = null; const ti = tracks.indexOf(t); if (ti >= 0 && GB.reelOn) GB.reelOn[ti] = undefined; if (typeof gbSync === 'function') gbSync(); }
+      else { o.lpStretch = true; o.lpStretchMode = x === 'beats' ? 'beats' : 'complex'; smpBakeWarpSoon(t, 20); }
+      renderPage(''); if (S.sheet && S.sheet.kind === 'sample') renderSheet(); return;
+    }
     case 'smplpauto': {
       if (S.sheet && S.sheet.kind === 'smpdrop') { S.sheet = null; renderSheet(); }
       const r = REELS.get(o.id), sa = val(t, 'Start'), sb = Math.max(sa + .01, val(t, 'End'));
