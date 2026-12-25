@@ -2018,6 +2018,7 @@ function pageMaster() {
   const grm = id => `<div class="mgr"><span>GR</span><div class="hrow2"><i data-mgr="${id}"></i></div><b data-mgrv="${id}">0.0</b></div>`;
   const limOn = S.theme.lim !== 'off';
   const tapePres = [['reel', 'REEL'], ['cassette', 'CASS'], ['vhs', 'VHS'], ['sp303', 'SP-303']].map(([id, lbl]) => `<button class="btn sm ${tp.on && tp.pre === id ? 'on' : ''}" data-act="tape_pre:${id}">${lbl}</button>`).join('');
+  const tapeCard = `<div class="fxc ${tp.on ? 'open' : 'off'}" style="--c:${MST_COL}"><div class="fxh"><span class="fxn">6</span><b>TAPE MACHINE</b><span class="grow"></span><button class="btn sm ${tp.on ? 'on' : ''}" data-act="tape_tog">${tp.on ? 'ON' : 'OFF'}</button></div><div style="padding:6px 8px 0"><div class="seg-rail">${tapePres}</div></div><div class="knobs k8">${tk('sat', 'Sat', 'Drive', .48)}${tk('wow', 'Wow', 'Phase', .32)}${tk('flut', 'Flutter', 'Rate', .22)}${tk('tone', 'Tone', 'bright', .62, v => fmtHz(1800 * Math.pow(10, v)))}${tk('chew', 'Chew', 'Noise', .18)}${tk('mix', 'Mix', 'Level', 1)}</div></div>`;
   return `<div class="fxc mmeters"><canvas class="mspec" id="mspec" aria-label="Spectrum of the whole mix"></canvas><div class="mrow"><span>MOMENTARY</span><b data-mlufs="4">--</b><span>SHORT-TERM</span><b data-mlufs="5">--</b><span>LUFS</span></div><div class="mrow"><span>PEAK</span><b data-mpk>--</b><span>CORRELATION</span><div class="hb corr"><i data-mcorr></i></div><b data-mcorrv>--</b></div></div>`
     + (typeof gbBounceHtml === 'function' ? gbBounceHtml() : '')
     + card(1, 'GAIN', `<div class="knobs">${k('gain', 'Gain', 'Level', .5)}</div>`)
@@ -2025,7 +2026,7 @@ function pageMaster() {
     + card(3, 'GLUE', `<div class="knobs">${k('glue', 'Amount', 'K:glue', .25)}</div>${grm(6)}`)
     + card(4, 'CLIP', `<div class="knobs">${k('clip', 'Shave', 'Drive', .3)}${k('char', 'Character', 'K:clipchar', .2)}</div>`)
     + card(5, 'LIMIT', `<div class="rowline" style="padding:4px 2px"><button class="btn sm ${limOn ? 'on' : ''}" data-act="lim:${limOn ? 'off' : 'on'}">${limOn ? 'ON' : 'OFF'}</button></div>${grm(2)}`)
-    + card(6, 'TAPE MACHINE', `<div class="rowline" style="padding:4px 2px;gap:4px;flex-wrap:wrap"><button class="btn sm ${tp.on ? 'on' : ''}" data-act="tape_tog">${tp.on ? 'ON' : 'BYPASS'}</button>${tapePres}</div><div class="knobs">${tk('sat', 'Sat', 'Drive', .48)}${tk('wow', 'Wow', 'Phase', .32)}${tk('flut', 'Flutter', 'Rate', .22)}${tk('tone', 'Tone', 'bright', .62, v => fmtHz(1800 * Math.pow(10, v)))}${tk('chew', 'Chew', 'Noise', .18)}${tk('mix', 'Mix', 'Level', 1)}</div>`);
+    + tapeCard;
 }
 function paintMasterMeters() {   // the live numbers on the master page, from the engine's meter
   const mm = typeof GB !== 'undefined' && GB.mm; if (!mm || mm.length < 8) return;
@@ -4049,7 +4050,7 @@ requestAnimationFrame(frame);
 </script>
 <script src="gb-wasm.js"></script>
 <script>
-const GB_VERSION = "v240";
+const GB_VERSION = "v241";
 /* ============================ real sound: Plaits + drum kit compiled to WebAssembly ============================
    The same C++ as the Android app's engine (Mutable Instruments Plaits, MIT) runs here in an AudioWorklet.
    Keys, the sequencer, and every knob on the screen drive it. The old oscillator blip stays as a fallback. */

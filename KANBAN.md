@@ -1,6 +1,7 @@
 # Groovebox Kanban
 
 ## Done
+- **v241** — Master `TAPE MACHINE` Modern Hardware-Bezel Card Polish (updated Card 6 in `pageMaster()` to match `pageFx()` `.fxc.open`/`.off` state, `.fxh` header `ON/OFF` toggle, `.seg-rail` preset strip `REEL | CASS | VHS | SP-303`, and `.knobs.k8` rotary grid)
 - **v240** — Master Tape Machine (`GBTAPE`) & `COMPLEX` Peak-Locked Spectral Stretch (ChowTape-inspired stereo AudioWorklet Tape FX on `MASTER` with `REEL | CASS | VHS | SP-303` presets, asymmetric hysteresis `Sat`, stereo `Wow` & `Flutter`, head `Tone`/bump, dropout `Chew`/hiss, and `Mix`, captured in Bounce WAV; upgraded Looper stretch with **`COMPLEX`** Peak-Locked Spectral Phase Vocoder + Transient Phase Reset alongside **`BEATS`** WSOLA and **`TAPE`** varispeed; `tests/stretch_tape.test.mjs`)
 - **v239** — `EXPR` as Addable `MOD` Tab (`+` → `EXPR`, First Column on Left) (promoted `expr` into `XMODS` alongside `SWELL` & `RANDOM` so tapping `+` in `MOD` opens its own `EXPR` tab with live scope + `REMOVE` and places `EXPR` as the leftmost column in `ROUTING`)
 - **v238** — Dedicated `EXPR` Tab in `MOD` Page (removed `EX:Y`/`EX:X` button from `PLAY` header so `PLAY` stays clean; added dedicated **`EXPR`** tab in `MOD` alongside `ROUTING`, `LFO/ENV`, `SWELL`, and `RANDOM` with its own full-width live scope and `AUTO | Y UP/DN | X L/R`, `0→1 | ±BI`, `SPRING | HOLD`, and `Sens` controls)
@@ -32,10 +33,14 @@
 - **v210** — `.gdraw-grid` hardware tile visual language & Look Lab refinements
 
 ## Up Next
+- **Per-Track / Per-Bus WASM FX + VCV Rack Modules (Revisit when C++ source is available):**
+  - Bring in the original C++ engine source for `gb-wasm.js` to either add **`TAPE`**, **Vult ZDF / Wavefolder**, **Key-Tuned Comb**, and **Valley `Plateau`** natively into the per-track / per-bus FX chain, or expose per-bus stereo buffers (`gb_bus_l/r`) from WASM for future JS AudioWorklet bus FX.
+  - **`TURING` Machine (`MOD → +`)** — Per-track clock-synced shift-register modulator (`LOCK`, `LEN`, `DIV`, `SLEW`) inside `XMODS` (pure JS, ready anytime).
+- **Internal Resampling (`RESAMPLE 1–4 BARS → SAMPLER / LOOPER / BREAKS`)** — Capture Master or Bus + Punch-In FX straight into a clip.
+- **Auto Key Detect + `SMEAR TO PAD` (Spectral Freeze)** — Reuse STFT pipeline in Sample `EDIT` to turn Radio grabs into key-matched playable ambient pads.
 - **Active Session Plan (`docs/TOMORROW_PLAN.md`):**
   - **Breaks Engine (`v219`) Iteration** — Refine Breakbeat Gen + 4-Bar FX Sequencer after hands-on testing vs. `CLASSIC CHOP`
 - **Custom Perform Pages / Layout Builder** — Optional multi-page Perform banks on top of `v234` layouts (`2×6`, `4 XY`, `1×8`, `12P`)
-- **Expressive Slide Play Surface** — Tabled prototype at `docs/mocks/expressive-play-mock.html` (LinnStrument/GeoShred-style continuous X pitch-glide + Y filter/vibrato; needs ergonomics polish to separate intentional pitch-bend from dragging across notes)
 - **Tonnetz → Chord-Aware Melody & Shared Chord Spine** — Interactive prototype saved at `docs/mocks/tonnetz-melody-mock.html` (`BAKE PATH` from Tonnetz into a shared 4-bar Chord Spine, live Chord-Tone Glow on `GRID`/`KEYS`, Chord-Locked Harp Ribbon, and deterministic Chord-Aware Motif Melody Generator with `CONTOUR`/`DENSITY`/`COLOR`/`MUTATE`)
 - **FM & Metallic Percussion Expansion** — Monomachine / Sophie-inspired metallic FM drum presets, per-voice FM/ring-mod tone shaping & resonant ring delay
 - **Practice Mode (Piano & Rhythm Drills)** — Optional scrolling chord / note / rhythm trainer using Groovebox's built-in keys, pads, and synth engines

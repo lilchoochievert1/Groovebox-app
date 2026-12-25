@@ -2,6 +2,12 @@
 
 All notable changes to **Groovebox** are documented here.
 
+## [v241] - 2026-12-24
+### Master `TAPE MACHINE` Hardware-Bezel Card Polish
+- **Native FX Card Styling (`pageMaster`):** Updated Card 6 (`TAPE MACHINE`) to match Groovebox's modern FX card layout — `.fxc.open`/`.off` state, `.fxh` header with `ON`/`OFF` button on the right, recessed `.seg-rail` preset bar (`REEL | CASS | VHS | SP-303`), and `.knobs.k8` rotary grid.
+- Added per-track/per-bus WASM FX (`TAPE`, `VULT`, `COMB`, `PLATEAU`) and per-track `TURING` Machine to `KANBAN.md` roadmap.
+- Bumped `GB_VERSION` to `"v241"` and `sw.js` cache key to `'gb-v241'`.
+
 ## [v240] - 2026-12-24
 ### Master Tape Machine (`GBTAPE`) & `COMPLEX` Peak-Locked Spectral Stretch
 - **ChowTape-Inspired Master Tape Machine (`gbTapeMk` / `GBTAPE`, `MASTER` Card 6):** Added a zero-WASM stereo analog tape AudioWorklet stage (and fallback) captured in Bounce WAV, featuring asymmetric hysteresis saturation (`Sat`), stereo-offset `Wow` & `Flutter` interpolated delay modulation, magnetic head HF rolloff + warm 105 Hz head bump (`Tone`), tape dropout `Chew` + soft pink hiss, and click-free wet/dry `Mix` — with one-tap **`REEL`**, **`CASS`**, **`VHS`**, and **`SP-303`** presets persisted in `S.master.tape`.
