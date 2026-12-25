@@ -8,6 +8,11 @@ All notable changes to **Groovebox** are documented here.
 - **Tactile `#000` LCD Dual-Bar Grid:** Tap or drag across the 8-step Loop 1 & Loop 2 bars with live dual playheads (`genPaint`), independent `− / +` lengths, `RAND 1` / `RAND 2` / `DICE`, and 3 native `T:` telemetry knobs (`Prob` `T:paJit`, `Gate` `T:drumDecay`, `Vel` `T:velSens`).
 - Added `docs/MINI_PLANS.md` feature log, updated `.claude/skills/develop-groovebox/SKILL.md` to the Hybrid Feature Workflow, added `tests/awake_gen.test.mjs`, and bumped `GB_VERSION` / `sw.js` cache to `v244`.
 
+#### [v244.1] - 2026-12-25 (`AWAKE` Norns OLED Graphic & Tall Step Bars)
+- **Live Norns OLED Graphic (`#awcv`, `drawAwakeCanvas`):** Added an 82 px `#000` OLED canvas above the dual step rows displaying twin concentric phase-orbit rings (outer Loop 1 + inner Loop 2 with convergence pulse on step 1) beside a scrolling 24-step melodic trace and live note/scale/cycle telemetry.
+- **Generous Touch-Friendly Step Bars:** Enlarged Loop 1 bars from 52 px to **84 px** (displaying actual scale note names like `D`, `F`, `A`) and Loop 2 bars to **64 px** with crisp Norns top-cap LED bars and cleaner right-aligned length/randomize controls.
+- Bumped `GB_VERSION` to `"v244.1"` and `sw.js` cache key to `'gb-v244.1'`.
+
 ## [v243] - 2026-12-25
 ### Full-Window `CHAOS` & `EXPR` Mod Editor Tabs Fix
 - **Fixed `modpg` Tab Dispatcher:** Updated `case 'modpg':` and `pageMod()` in `index.html` to accept any key registered in `XMODS` (instead of a hardcoded `['tides', 'marb']` list), so tapping **`CHAOS`** or **`EXPR`** in the `MOD` tab bar now opens their full-window editor (scope, 2D phase portrait, controls, and `REMOVE`) instead of bouncing back to `ROUTING`.
