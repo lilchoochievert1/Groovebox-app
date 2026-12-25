@@ -46,4 +46,15 @@ A lightweight log of approved feature mini-plans, kept concise so we always know
 - **`SET // EXPERIMENTS` A/B (`LOOPER SAMPLE LOAD: AUTO SYNC | RAW`):** Defaults to `AUTO SYNC` (auto-syncs beat grid on load, still fine-draggable) with `RAW` to test loading samples untouched.
 - **Isolation & Tests:** `tests/sampling_v248.test.mjs`.
 
+---
+
+## v249 — Stem Splitter v2 (Multi-Scale HPSS, Onset Kick/Bass, Foreground Vox & True Stereo)
+- **Status:** Approved & implemented (`v249`)
+- **Multi-Scale HPSS & Sharpened Wiener Masks:** Upgraded `smpSplitStems` from narrow 9-tap medians to 13-tap harmonic (~138 ms), 15-tap percussive (~350 Hz), and 15-tap strided background (~310 ms) medians with `p = 2.5` Wiener sharpening.
+- **Onset-Gated Kick vs. Harmonic Bass:** Uses low-band (35–165 Hz) positive spectral flux to route kick transients to `DRUMS` while extending `BASS` with sub-fundamental-gated 2nd harmonics (190–420 Hz) for clearer bass definition.
+- **Foreground Vocal vs. Background/Stereo Other:** Combines sharpened stereo center-panning with foreground-vs-310ms-background temporal contrast so steady pads and panned instruments stay cleanly in `OTHER`.
+- **Anti-Musical-Noise 3×3 Smoothing & True Stereo Preservation:** Adds a zero-allocation 3-frame × 3-bin mask smoother and preserves true stereo `(data, side)` for `DRUMS`, `VOX`, and `OTHER` (fixing the old Mid+Side comb-filtering bug), stored in `REELS` and IndexedDB.
+- **Isolation & Tests:** Bounded `/* SMP_STEMS_V2_START */ ... /* SMP_STEMS_V2_END */` block + `tests/stem_splitter.test.mjs`.
+
+
 

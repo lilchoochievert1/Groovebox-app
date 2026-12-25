@@ -2,6 +2,13 @@
 
 All notable changes to **Groovebox** are documented here.
 
+## [v249] - 2026-12-25
+### Stem Splitter v2 — Multi-Scale HPSS, Onset Kick/Bass, Foreground Vox & True Stereo
+- **Multi-Scale HPSS & Sharpened Wiener Masks (`SMP_STEMS_V2_START`..`SMP_STEMS_V2_END`):** Upgraded `smpSplitStems` from narrow 9-tap medians to 13-tap harmonic (~138 ms), 15-tap percussive (~350 Hz), and 15-tap strided background (~310 ms) medians with `p = 2.5` Wiener sharpening for noticeably cleaner drum/harmonic separation.
+- **Onset-Gated Kick vs. Harmonic-Extended Bass:** Added low-band (35–165 Hz) positive spectral flux detection so kick drum punch and sub-body route cleanly to `DRUMS`, while sustained `BASS` now retains its sub-fundamental-gated 2nd harmonics (190–420 Hz) for real tonal definition.
+- **Foreground Vocal vs. Stereo/Background Other:** Combined sharpened stereo center-panning (`((m² - 1.55 s²)/(m² + s²))^1.5`) with foreground-vs-310ms-background temporal contrast so steady pads, keys, and panned guitars stay in `OTHER` instead of bleeding into `VOX`.
+- **3×3 Anti-Musical-Noise Smoothing & True Stereo Stems:** Added a 3-frame × 3-bin mask smoother with exact energy conservation to reduce metallic artifacts, and preserved true stereo `(data, side)` across `DRUMS`, `VOX`, and `OTHER` (eliminating the old Mid+Side comb-filtering bug), persisted in `REELS` and IndexedDB. Added `tests/stem_splitter.test.mjs` and bumped `GB_VERSION` / `sw.js` cache to `v249`.
+
 ## [v248] - 2026-12-25
 ### Sampling Cleanup — 4s Radio Pre-Roll, Clean Looper `Start`/`End`, Fine Drag, Simple Key & `AUTO SYNC | RAW` A/B
 - **4-Second Radio `● REC` Pre-Roll (`radSkipTail`):** Tapping `● REC` on a live station automatically prepends up to 4 seconds from the rolling Skip-Back buffer so starting slightly late never loses Beat 1 (and positions `looper:Start` at the pre-roll boundary when in `RAW` mode so you can pull left if needed).

@@ -4182,7 +4182,7 @@ requestAnimationFrame(frame);
 </script>
 <script src="gb-wasm.js"></script>
 <script>
-const GB_VERSION = "v248";
+const GB_VERSION = "v249";
 /* ============================ real sound: Plaits + drum kit compiled to WebAssembly ============================
    The same C++ as the Android app's engine (Mutable Instruments Plaits, MIT) runs here in an AudioWorklet.
    Keys, the sequencer, and every knob on the screen drive it. The old oscillator blip stays as a fallback. */
@@ -8423,7 +8423,8 @@ function smpFft(re, im, inv) {
   if (inv) { const k = 1 / N; for (let i = 0; i < N; i++) { re[i] *= k; im[i] *= k; } }
 }
 
-const _smpMedBuf = new Float32Array(9);
+/* SMP_STEMS_V2_START */
+const _smpMedBuf = new Float32Array(21);
 function smpMed(n) {
   for (let i = 1; i < n; i++) {
     const v = _smpMedBuf[i]; let j = i - 1;
@@ -8436,7 +8437,8 @@ function smpMed(n) {
 function smpSplitStems(data, side) {
   const N = 2048, H = 512, B = (N >> 1) + 1;
   const { win } = smpFftInit(N);
-  const len = Math.min(data.length, SMP_RATE * 30);
+  const sr = typeof SMP_RATE !== 'undefined' ? SMP_RATE : 48000;
+  const len = Math.min(data.length, sr * 30);
   const hasSide = !!(side && side.length >= len);
   const F = Math.max(1, Math.ceil((len + N) / H));
   const mRe = new Float32Array(F * B), mIm = new Float32Array(F * B), mMag = new Float32Array(F * B);
@@ -8445,7 +8447,11 @@ function smpSplitStems(data, side) {
   const sMag = hasSide ? new Float32Array(F * B) : null;
   const re = new Float32Array(N), im = new Float32Array(N);
 
-  // Forward STFT (mid + optional side)
+  // 1) Forward STFT (Mid + optional Side) & low-band kick onset flux
+  const binHz = sr / N;
+  const kLo = Math.max(1, Math.floor(35 / binHz)), kHi = Math.min(B - 1, Math.ceil(165 / binHz));
+  const kickEnv = new Float32Array(F);
+  let kDecay = 0;
   for (let f = 0; f < F; f++) {
     const base = f * H - (N >> 1), off = f * B;
     for (let i = 0; i < N; i++) {
@@ -8454,10 +8460,18 @@ function smpSplitStems(data, side) {
       im[i] = 0;
     }
     smpFft(re, im, false);
+    let flux = 0, lowSum = 1e-6;
     for (let b = 0; b < B; b++) {
-      const r = re[b], ii = im[b];
-      mRe[off + b] = r; mIm[off + b] = ii; mMag[off + b] = Math.hypot(r, ii);
+      const r = re[b], ii = im[b], mg = Math.hypot(r, ii);
+      mRe[off + b] = r; mIm[off + b] = ii; mMag[off + b] = mg;
+      if (b >= kLo && b <= kHi) {
+        lowSum += mg;
+        if (f > 0) { const d = mg - mMag[(f - 1) * B + b]; if (d > 0) flux += d; }
+      }
     }
+    const rawK = Math.min(1, (flux / lowSum) * 1.9);
+    kDecay = Math.max(rawK, kDecay * 0.72);
+    kickEnv[f] = kDecay;
     if (hasSide) {
       for (let i = 0; i < N; i++) {
         const idx = base + i;
@@ -8472,62 +8486,68 @@ function smpSplitStems(data, side) {
     }
   }
 
-  // Precompute smooth frequency crossover weights
-  const bassW = new Float32Array(B), vocW = new Float32Array(B);
-  const binHz = SMP_RATE / N;
+  // 2) Smooth frequency crossover weights
+  const bassW = new Float32Array(B), vocW = new Float32Array(B), bassHarmW = new Float32Array(B);
+  const vocLo = Math.max(2, Math.floor(185 / binHz)), vocHi = Math.min(B - 1, Math.ceil(5400 / binHz));
+  const bHarmLo = Math.max(2, Math.floor(185 / binHz)), bHarmHi = Math.min(B - 1, Math.ceil(420 / binHz));
   for (let b = 0; b < B; b++) {
     const hz = b * binHz;
-    bassW[b] = 1 / (1 + Math.pow(hz / 185, 6));
-    vocW[b] = (1 / (1 + Math.pow(210 / (hz + 1), 5))) * (1 / (1 + Math.pow(hz / 5200, 5)));
+    bassW[b] = 1 / (1 + Math.pow(hz / 195, 6));
+    // Vocal formant window: 210 Hz – 4.8 kHz with presence emphasis
+    const loCut = 1 / (1 + Math.pow(215 / (hz + 1), 5));
+    const hiCut = 1 / (1 + Math.pow(hz / 4800, 5));
+    vocW[b] = loCut * hiCut;
+    bassHarmW[b] = (b >= bHarmLo && b <= bHarmHi) ? (1 - bassW[b]) * (1 / (1 + Math.pow(hz / 380, 5))) : 0;
   }
 
-  const out = { drums: new Float32Array(len), bass: new Float32Array(len), vocals: new Float32Array(len), other: new Float32Array(len) };
-  const hMag = new Float32Array(B), pMag = new Float32Array(B);
+  // 3) Output buffers (Mid + true Stereo Side for drums/vocals/other)
+  const out = {
+    drums: new Float32Array(len),
+    bass: new Float32Array(len),
+    vocals: new Float32Array(len),
+    other: new Float32Array(len),
+    side: hasSide ? { drums: new Float32Array(len), bass: null, vocals: new Float32Array(len), other: new Float32Array(len) } : null,
+  };
+  const outs = [out.drums, out.bass, out.vocals, out.other];
+  const sOuts = hasSide ? [out.side.drums, out.side.vocals, out.side.other] : null;
+  const hMag = new Float32Array(B), pMag = new Float32Array(B), bgMag = new Float32Array(B);
   const oRe = [new Float32Array(N), new Float32Array(N), new Float32Array(N), new Float32Array(N)];
   const oIm = [new Float32Array(N), new Float32Array(N), new Float32Array(N), new Float32Array(N)];
-  const outs = [out.drums, out.bass, out.vocals, out.other];
+  // 3-frame sliding ring buffer for 3x3 anti-musical-noise mask smoothing (zero giant allocations)
+  const mRing = [
+    [new Float32Array(B), new Float32Array(B), new Float32Array(B)],
+    [new Float32Array(B), new Float32Array(B), new Float32Array(B)],
+    [new Float32Array(B), new Float32Array(B), new Float32Array(B)],
+    [new Float32Array(B), new Float32Array(B), new Float32Array(B)],
+  ];
+  const sRing = hasSide ? [
+    [new Float32Array(B), new Float32Array(B), new Float32Array(B)],
+    [new Float32Array(B), new Float32Array(B), new Float32Array(B)],
+    [new Float32Array(B), new Float32Array(B), new Float32Array(B)],
+  ] : null;
   const cola = 2 / 3, eps = 1e-12;
 
-  for (let f = 0; f < F; f++) {
-    const off = f * B, base = f * H - (N >> 1);
-    // 9-tap temporal median (harmonic) & 9-tap spectral median (percussive)
+  const emitFrame = (ef) => {
+    const off = ef * B, base = ef * H - (N >> 1);
+    const sPrev = Math.max(0, ef - 1) % 3, sCur = ef % 3, sNext = Math.min(F - 1, ef + 1) % 3;
     for (let b = 0; b < B; b++) {
-      let c = 0;
-      for (let dt = -4; dt <= 4; dt++) { const ff = f + dt; if (ff >= 0 && ff < F) _smpMedBuf[c++] = mMag[ff * B + b]; }
-      hMag[b] = smpMed(c);
-      c = 0;
-      for (let df = -4; df <= 4; df++) { const bb = b + df; if (bb >= 0 && bb < B) _smpMedBuf[c++] = mMag[off + bb]; }
-      pMag[b] = smpMed(c);
-    }
-
-    for (let b = 0; b < B; b++) {
-      const h2 = hMag[b] * hMag[b], p2 = pMag[b] * pMag[b], den = h2 + p2 + eps;
-      const wP = p2 / den, wH = h2 / den;
-      const bw = bassW[b], vw = vocW[b], hiH = wH * (1 - bw);
+      const bm = b > 0 ? b - 1 : 0, bp = b < B - 1 ? b + 1 : B - 1;
+      let g0 = 0, g1 = 0, g2 = 0, g3 = 0;
+      for (let k = 0; k < 4; k++) {
+        const rP = mRing[k][sPrev], rC = mRing[k][sCur], rN = mRing[k][sNext];
+        const tC = 0.2 * rC[bm] + 0.6 * rC[b] + 0.2 * rC[bp];
+        const tP = 0.2 * rP[bm] + 0.6 * rP[b] + 0.2 * rP[bp];
+        const tN = 0.2 * rN[bm] + 0.6 * rN[b] + 0.2 * rN[bp];
+        const sm = 0.25 * tP + 0.5 * tC + 0.25 * tN;
+        if (k === 0) g0 = sm; else if (k === 1) g1 = sm; else if (k === 2) g2 = sm; else g3 = sm;
+      }
+      const sum = g0 + g1 + g2 + g3 + eps;
       const mr = mRe[off + b], mi = mIm[off + b];
-      let center = 0.72;
-      if (hasSide) {
-        const m2 = mMag[off + b] * mMag[off + b], s2 = sMag[off + b] * sMag[off + b];
-        center = Math.max(0, (m2 - 1.35 * s2) / (m2 + s2 + eps));
-      }
-      const dGain = wP * (b < 6 ? 1.15 : 1.0);
-      const bGain = wH * bw;
-      const vGain = hiH * vw * center;
-      const oMidGain = hiH * (1 - vw * center);
-
-      oRe[0][b] = mr * dGain; oIm[0][b] = mi * dGain;
-      oRe[1][b] = mr * bGain; oIm[1][b] = mi * bGain;
-      oRe[2][b] = mr * vGain; oIm[2][b] = mi * vGain;
-      if (hasSide) {
-        oRe[3][b] = mr * oMidGain + sRe[off + b] * hiH * 0.85;
-        oIm[3][b] = mi * oMidGain + sIm[off + b] * hiH * 0.85;
-      } else {
-        oRe[3][b] = mr * oMidGain;
-        oIm[3][b] = mi * oMidGain;
-      }
+      oRe[0][b] = mr * (g0 / sum); oIm[0][b] = mi * (g0 / sum);
+      oRe[1][b] = mr * (g1 / sum); oIm[1][b] = mi * (g1 / sum);
+      oRe[2][b] = mr * (g2 / sum); oIm[2][b] = mi * (g2 / sum);
+      oRe[3][b] = mr * (g3 / sum); oIm[3][b] = mi * (g3 / sum);
     }
-
-    // Mirror conjugate symmetry & overlap-add IFFT for all 4 stems
     for (let k = 0; k < 4; k++) {
       const rk = oRe[k], ik = oIm[k], dst = outs[k];
       for (let b = 1; b < (N >> 1); b++) { rk[N - b] = rk[b]; ik[N - b] = -ik[b]; }
@@ -8537,16 +8557,118 @@ function smpSplitStems(data, side) {
         if (idx >= 0 && idx < len) dst[idx] += rk[i] * win[i] * cola;
       }
     }
+    if (hasSide) {
+      for (let b = 0; b < B; b++) {
+        const bm = b > 0 ? b - 1 : 0, bp = b < B - 1 ? b + 1 : B - 1;
+        let sg0 = 0, sg1 = 0, sg2 = 0;
+        for (let k = 0; k < 3; k++) {
+          const rP = sRing[k][sPrev], rC = sRing[k][sCur], rN = sRing[k][sNext];
+          const tC = 0.2 * rC[bm] + 0.6 * rC[b] + 0.2 * rC[bp];
+          const tP = 0.2 * rP[bm] + 0.6 * rP[b] + 0.2 * rP[bp];
+          const tN = 0.2 * rN[bm] + 0.6 * rN[b] + 0.2 * rN[bp];
+          const sm = 0.25 * tP + 0.5 * tC + 0.25 * tN;
+          if (k === 0) sg0 = sm; else if (k === 1) sg1 = sm; else sg2 = sm;
+        }
+        const ssum = Math.max(1, sg0 + sg1 + sg2 + eps);
+        const sr0 = sRe[off + b], si0 = sIm[off + b];
+        oRe[0][b] = sr0 * (sg0 / ssum); oIm[0][b] = si0 * (sg0 / ssum);
+        oRe[1][b] = sr0 * (sg1 / ssum); oIm[1][b] = si0 * (sg1 / ssum);
+        oRe[2][b] = sr0 * (sg2 / ssum); oIm[2][b] = si0 * (sg2 / ssum);
+      }
+      for (let k = 0; k < 3; k++) {
+        const rk = oRe[k], ik = oIm[k], dst = sOuts[k];
+        for (let b = 1; b < (N >> 1); b++) { rk[N - b] = rk[b]; ik[N - b] = -ik[b]; }
+        smpFft(rk, ik, true);
+        for (let i = 0; i < N; i++) {
+          const idx = base + i;
+          if (idx >= 0 && idx < len) dst[idx] += rk[i] * win[i] * cola;
+        }
+      }
+    }
+  };
+
+  for (let f = 0; f < F; f++) {
+    const off = f * B, slot = f % 3, kEnv = kickEnv[f];
+    // Multi-scale medians: 13-tap harmonic (~138ms), 15-tap percussive (~350Hz), 15-tap strided background (~310ms in vocal band)
+    for (let b = 0; b < B; b++) {
+      let c = 0;
+      for (let dt = -6; dt <= 6; dt++) { const ff = f + dt; if (ff >= 0 && ff < F) _smpMedBuf[c++] = mMag[ff * B + b]; }
+      hMag[b] = smpMed(c);
+      c = 0;
+      for (let df = -7; df <= 7; df++) { const bb = b + df; if (bb >= 0 && bb < B) _smpMedBuf[c++] = mMag[off + bb]; }
+      pMag[b] = smpMed(c);
+      if (b >= vocLo && b <= vocHi) {
+        c = 0;
+        for (let dt = -14; dt <= 14; dt += 2) { const ff = f + dt; if (ff >= 0 && ff < F) _smpMedBuf[c++] = mMag[ff * B + b]; }
+        bgMag[b] = smpMed(c);
+      } else {
+        bgMag[b] = hMag[b];
+      }
+    }
+
+    const rD = mRing[0][slot], rB = mRing[1][slot], rV = mRing[2][slot], rO = mRing[3][slot];
+    const rsD = hasSide ? sRing[0][slot] : null, rsV = hasSide ? sRing[1][slot] : null, rsO = hasSide ? sRing[2][slot] : null;
+
+    for (let b = 0; b < B; b++) {
+      // Sharpened Wiener HPSS (p = 2.5)
+      const h = hMag[b], p = pMag[b] * 1.12;
+      const hp = h * h * Math.sqrt(h + eps), pp = p * p * Math.sqrt(p + eps);
+      const wP = pp / (hp + pp + eps);
+      const bw = bassW[b], vw = vocW[b];
+
+      // Onset-gated kick capture below ~195 Hz
+      const kBoost = bw * Math.min(1, kEnv * 2.1);
+      const dGain = Math.min(1, wP + kBoost * (1 - wP) * 0.85);
+      const hRem = Math.max(0, 1 - dGain);
+
+      // Bass fundamental + 2nd-harmonic overtone extension (190-420 Hz gated by active sub-fundamental)
+      let bOvertone = 0;
+      if (bassHarmW[b] > 0.01) {
+        const fund = hMag[b >> 1];
+        const ratio = fund / (fund + h + eps);
+        bOvertone = bassHarmW[b] * Math.max(0, (ratio - 0.32) * 1.1);
+      }
+      const bGain = hRem * Math.min(1, bw + bOvertone);
+      const hiH = Math.max(0, hRem - bGain);
+
+      // Foreground vocal isolation: stereo center-pan + temporal foreground contrast vs 310ms steady pads
+      let voxCue = 0;
+      if (vw > 0.01) {
+        const fg = Math.min(1, Math.max(0.22, (h - 0.55 * bgMag[b]) / (h + eps)));
+        if (hasSide) {
+          const m2 = mMag[off + b] * mMag[off + b], s2 = sMag[off + b] * sMag[off + b];
+          const rawC = Math.max(0, (m2 - 1.55 * s2) / (m2 + s2 + eps));
+          const center = rawC * Math.sqrt(rawC);
+          voxCue = center * (0.6 + 0.4 * fg);
+        } else {
+          voxCue = 0.72 * fg;
+        }
+      }
+      const vGain = hiH * vw * voxCue;
+      const oGain = Math.max(0, hiH - vGain);
+
+      rD[b] = dGain; rB[b] = bGain; rV[b] = vGain; rO[b] = oGain;
+      if (hasSide) {
+        const sd = wP * (b > kHi ? 0.92 : 0.12);
+        const sv = vGain * 0.2;
+        const so = Math.max(0, 1 - sd - sv);
+        rsD[b] = sd; rsV[b] = sv; rsO[b] = so;
+      }
+    }
+
+    if (f >= 1) emitFrame(f - 1);
   }
+  emitFrame(F - 1);
 
   for (const k of ['drums', 'bass', 'vocals', 'other']) {
-    const d = out[k];
+    const d = out[k], s = out.side ? out.side[k] : null;
     let pk = 0;
     for (let i = 0; i < d.length; i++) { const a = Math.abs(d[i]); if (a > pk) pk = a; }
-    if (pk > 1e-4) smpLevel(d);
+    if (pk > 1e-4 && typeof smpLevel === 'function') smpLevel(d, s);
   }
   return out;
 }
+/* SMP_STEMS_V2_END */
 
 async function smpUseStem(kind) {
   if (SMP_STEM_BUSY) return;
@@ -8560,17 +8682,17 @@ async function smpUseStem(kind) {
     return;
   }
   const stemId = baseId + '::' + kind;
-  if (REELS.has(stemId)) {
+  if (REELS.has(stemId) && SMP_STEMS.get(baseId) === 2) {
     SMP_MSG = '';
     const sr = REELS.get(stemId);
-    smpIdbPut(stemId, { name: sr.name, data: sr.data });
+    smpIdbPut(stemId, { name: sr.name, data: sr.data, side: sr.side || null });
     smpLoad(ti, stemId, sr.name);
     return;
   }
   const base = await smpGet(baseId);
   if (!base || !base.data) return;
   SMP_STEM_BUSY = true;
-  SMP_MSG = 'SPLITTING STEMS…';
+  SMP_MSG = 'SPLITTING STEMS (V2)…';
   renderSheet();
   setTimeout(() => {
     try {
@@ -8580,11 +8702,11 @@ async function smpUseStem(kind) {
       for (const k of ['drums', 'bass', 'vocals', 'other']) {
         const sid = baseId + '::' + k;
         const sname = (cleanBase + ' [' + tagMap[k] + ']').toUpperCase();
-        REELS.set(sid, { name: sname, data: stems[k], peaks: null });
+        REELS.set(sid, { name: sname, data: stems[k], side: stems.side ? stems.side[k] : null, peaks: null });
       }
-      SMP_STEMS.set(baseId, true);
+      SMP_STEMS.set(baseId, 2);
       const chosen = REELS.get(stemId);
-      smpIdbPut(stemId, { name: chosen.name, data: chosen.data });
+      smpIdbPut(stemId, { name: chosen.name, data: chosen.data, side: chosen.side || null });
       SMP_STEM_BUSY = false;
       SMP_MSG = '';
       smpLoad(ti, stemId, chosen.name);
