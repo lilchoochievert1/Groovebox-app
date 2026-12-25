@@ -2,6 +2,14 @@
 
 All notable changes to **Groovebox** are documented here.
 
+## [v235] - 2026-12-24
+### Upgraded Beat Repeat, KO-II AudioWorklet Punch-In DSP & Bus-Specific Latches
+- **Upgraded Beat Repeat & KO-II Master AudioWorklet Stage (`gbPfxMk`, `GBPFX`):** Fixed the silent-buffer stutter bug by running a continuously-hot 3-second stereo ring buffer inside `GBProc` (and `gbFallback`), powering click-free tempo-synced **`STUT 1/4`**, **`STUT 1/8`**, **`STUT 1/16`**, pitched metallic **`RING REP`**, pitch-climbing **`RISER REP`**, KO-II **`TAPE STOP`** vinyl brake, live slip **`REVERSE`**, and 1/16th **`CHOP GATE`** with zero bus FX slots consumed and full Bounce WAV capture.
+- **Curated KO-II 6-Pad Default (`2×6`):** Row 1 (`STUT 1/8`, `STUT 1/16`, `RING REP`) + Row 2 (`TAPE STOP`, `HP LIFT`, `DUB ECHO`), expanding to `REVERSE`, `CHOP GATE`, `STUT 1/4`, `RISER REP`, `WASH`, and `MUTE DROP` in `1×8` and `12P`.
+- **Bus-Specific Latches & Punch Deck Bus Scope:** Replaced the single global latch with per-bus **`LATCH`** toggles on each XY pad header (unlatching springs only that bus back to rest), plus a dedicated **`ALL | A | B | C | D`** bus-scope bar + independent **`PUNCH LATCH`** toggle above the Punch-In deck, leaving **`RESET ALL`** and **`DROP → SCENE N`** cleanly at the bottom.
+- Expanded `tests/perform_punch.test.mjs` with sample-level AudioWorklet DSP tests for all 8 `gbPfxMk` modes.
+- Bumped `GB_VERSION` to `"v235"` and `sw.js` cache key to `'gb-v235'`.
+
 ## [v234] - 2026-12-24
 ### Perform Punch-In FX, Flexible Layouts (`2×6` Default) & Reuse-First Bus Chain
 - **Perform Layout Switcher (`2×6 | 4 XY | 1×8 | 12P`) + `EDIT` Customizer:** Defaults Perform to **`2×6`** (2 large XY macro pads on top + 6 tactile Punch-In FX pads below), with one-tap switching to classic **`4 XY`**, **`1×8`**, or **`12P`** full Punch-In mode, plus a `⇄` bus-swap button on XY slots and an `EDIT` mode opening the `PERF // PUNCH PAD` sheet to pick any FX and target bus (`ALL | A DRUMS | B BASS | C CHORDS | D MELODIC`).

@@ -262,6 +262,11 @@ canvas.eqg { display: block; width: 100%; height: 56px; margin: 2px 0 4px; borde
 .pfp.editing { border-style: dashed; border-color: color-mix(in srgb, var(--ink) 55%, var(--line)); }
 .pfp.editing .pfp-cat::after { content: ' · EDIT'; color: var(--ink); }
 .pf-xyswap { flex: 0 0 auto; width: 24px !important; padding: 0 !important; font-size: 11px !important; color: var(--ink2) !important; }
+.pfpbar { display: flex; align-items: center; gap: 6px; flex: 0 0 auto; }
+.pfpbar .seg-rail { flex: 1 1 auto; }
+.pfpbar .seg-rail .btn.on { border-bottom: 2px solid var(--bc, var(--ink)) !important; }
+.pfpbar .pfpl { flex: 0 0 auto; height: 26px; padding: 0 9px; font-size: 8px !important; letter-spacing: .06em; }
+.pfpbar .pfpl.on { background: var(--ink); color: #000; border-color: var(--ink); }
 .mcadd { display: flex; gap: 6px; margin: 8px 0 0 26px; }
 .mcadd .btn { flex: 0 0 auto; width: auto; padding: 0 12px; height: 26px; }
 .mcpkg { font: 10px var(--wide, var(--px)); color: var(--mag); letter-spacing: .06em; margin: 14px 0 4px; }
@@ -4960,7 +4965,7 @@ document.addEventListener('click', e => {
   if (act.startsWith('smp') || act.startsWith('brk') || act.startsWith('mg')) { smpAct(act, x, y); return; }
   if (act.startsWith('vc_') && typeof voiceAct === 'function') { voiceAct(act, x); return; }
   if (act.startsWith('mm_')) { midiAct(act, x, y); return; }
-  if ((act.startsWith('mc_') || /^pf_(lay|edit|xyswap|pset|ptgt|prst)$/.test(act)) && typeof macAct === 'function') { macAct(act, x, y); return; }
+  if ((act.startsWith('mc_') || /^pf_(lay|edit|xyswap|platch|pbus|pset|ptgt|prst)$/.test(act)) && typeof macAct === 'function') { macAct(act, x, y); return; }
   switch (act) {
     case 'play': if (typeof preAudStop === 'function') preAudStop(); togglePlay(); if (!S.playing && typeof GB_BNC !== 'undefined' && GB_BNC.on && GB_BNC.mode === 'live') gbBounceStop(); return;
     case 'capture': capStart(); return;
@@ -5081,7 +5086,7 @@ document.addEventListener('click', e => {
     case 'busfx': case 'busview': S.fxBus = +x; S.fxTop = 0; S.fxN = undefined; S.view = 'bus'; S.page = 4; S.sheet = null; renderAll(); return;
     case 'busreset': { const bi = +x; if (bi >= 0 && bi < 4 && typeof mcDefaults === 'function') { S.buses[bi].chain = []; mcDefaults(bi); S.fxTop = 0; S.fxN = undefined; if (typeof histPush === 'function') histPush(); renderAll(); } return; }
     case 'pf_save': case 'pf_go': pfAct(act, x); return;
-    case 'pfmode': { const p = perfPads()[+x]; p.mode = p.mode === 'hold' ? 'spring' : 'hold'; renderPerf(); return; }
+    case 'pfmode': { const idx = +x, p = perfPads()[idx]; const wasHold = p.mode === 'hold'; p.mode = wasHold ? 'spring' : 'hold'; if (wasHold && typeof mcRestPad === 'function') mcRestPad(idx); renderPerf(); return; }
     case 'rsnap': S.theme.rsnap = ['1', '2', '4'].includes(x) ? x : '1'; applyTheme(); renderSheet(); return;
     case 'glay': S.theme.glay = S.theme.glay === 'chrom' ? 'scale' : 'chrom'; applyTheme(); renderDock(); return;   // GRID: ALL KEYS shows every note with the scale lit; off, only the scale's notes
     case 'ab': if (['arm', 'fps', 'urpos', 'rlen', 'drag', 'pfl', 'hap', 'strum', 'scn', 'htick', 'slaunch', 'hold', 'lanesAt', 'mxbar', 'gfin', 'dsplit', 'dtstyle', 'ftstyle', 'seqbg', 'plstyle', 'brkui'].includes(x)) S.theme[x] = x === 'dsplit' ? +y : y; if (x === 'hap') { S.hapMsg = ''; buzz(20); } applyTheme(); renderAll(); if (['mxbar', 'gfin', 'dsplit', 'dtstyle', 'ftstyle', 'seqbg', 'plstyle', 'brkui'].includes(x)) renderSheet(); return;
@@ -5539,7 +5544,7 @@ requestAnimationFrame(frame);
 </script>
 <script src="gb-wasm.js"></script>
 <script>
-const GB_VERSION = "v234";
+const GB_VERSION = "v235";
 /* ============================ real sound: Plaits + drum kit compiled to WebAssembly ============================
    The same C++ as the Android app's engine (Mutable Instruments Plaits, MIT) runs here in an AudioWorklet.
    Keys, the sequencer, and every knob on the screen drive it. The old oscillator blip stays as a fallback. */
@@ -5882,6 +5887,100 @@ function gbSwtMk(sr) {
   return S;
 }
 /* END_GB_SWT */
+/* GB_PFX_START */
+function gbPfxMk(sr) {
+  const CAP = Math.max(131072, Math.ceil(sr * 3));
+  const rL = new Float32Array(CAP), rR = new Float32Array(CAP);
+  let wr = 0, mode = 0, prevMode = 0, bpm = 122;
+  let capStart = 0, loopLen = 4096, phase = 0, rate = 1, stopT = 0, wet = 0, gatePh = 0;
+  let lastL = 0, lastR = 0;
+  const rd = (arr, pos) => {
+    let p = pos % CAP; if (p < 0) p += CAP;
+    const i0 = p | 0, i1 = i0 + 1 < CAP ? i0 + 1 : 0, f = p - i0;
+    return arr[i0] + (arr[i1] - arr[i0]) * f;
+  };
+  return {
+    set(m, b) {
+      bpm = Math.max(40, Math.min(240, b || bpm || 122));
+      const nm = m | 0;
+      if (nm === mode) return;
+      prevMode = mode; mode = nm;
+      if (nm === 0) return;
+      const beat = sr * 60 / bpm;
+      phase = 0; rate = 1; stopT = 0; gatePh = 0;
+      if (nm === 1) loopLen = Math.max(256, Math.min(CAP - 1024, Math.round(beat)));
+      else if (nm === 2) loopLen = Math.max(256, Math.min(CAP - 1024, Math.round(beat * .5)));
+      else if (nm === 3) loopLen = Math.max(256, Math.min(CAP - 1024, Math.round(beat * .25)));
+      else if (nm === 4) loopLen = Math.max(160, Math.min(2400, Math.round(beat / 16)));
+      else if (nm === 5) loopLen = Math.max(256, Math.min(CAP - 1024, Math.round(beat * .5)));
+      else if (nm === 7) loopLen = Math.max(512, Math.min(CAP - 1024, Math.round(beat * 4)));
+      else loopLen = Math.max(256, Math.min(CAP - 1024, Math.round(beat * .5)));
+      capStart = (wr - loopLen + CAP) % CAP;
+      if (nm === 6 || nm === 7) capStart = (wr - 2 + CAP) % CAP;
+    },
+    run(L, R) {
+      const n = L.length, xfade = Math.min(128, (loopLen * .25) | 0);
+      const stopDur = sr * .36, riserDur = sr * 60 / bpm * 2;
+      const gateLen = Math.max(256, sr * 60 / bpm * .25);
+      for (let i = 0; i < n; i++) {
+        const dL = L[i], dR = R[i];
+        // Keep ring buffer continuously hot whenever not holding a frozen slice (and during gate/tape stop)
+        if (mode === 0 || mode === 8) { rL[wr] = dL; rR[wr] = dR; wr = wr + 1 < CAP ? wr + 1 : 0; }
+        if (mode === 0) {
+          if (wet > .001) {
+            wet = Math.max(0, wet - 1 / 64);
+            L[i] = dL * (1 - wet) + lastL * wet;
+            R[i] = dR * (1 - wet) + lastR * wet;
+          }
+          continue;
+        }
+        wet = Math.min(1, wet + 1 / 64);
+        let wL = dL, wR = dR;
+        if (mode >= 1 && mode <= 5) {
+          if (mode === 4) rate = Math.min(1.42, 1 + stopT / (sr * 1.4) * .42);
+          else if (mode === 5) rate = Math.min(2.0, 1 + stopT / Math.max(1, riserDur));
+          stopT++;
+          const pos = capStart + phase;
+          wL = rd(rL, pos); wR = rd(rR, pos);
+          if (xfade > 8 && phase > loopLen - xfade) {
+            const t = (phase - (loopLen - xfade)) / xfade;
+            const bL = rd(rL, capStart + (phase - loopLen)), bR = rd(rR, capStart + (phase - loopLen));
+            wL = wL * (1 - t) + bL * t; wR = wR * (1 - t) + bR * t;
+          }
+          phase += rate;
+          if (phase >= loopLen) phase -= loopLen;
+        } else if (mode === 6) {
+          const p = Math.min(1, stopT / stopDur);
+          rate = Math.max(0, (1 - p) * (1 - p));
+          stopT++;
+          const amp = rate > .02 ? 1 : rate / .02;
+          const pos = capStart - (loopLen * .5) + phase;
+          wL = rd(rL, pos) * amp; wR = rd(rR, pos) * amp;
+          phase += rate;
+        } else if (mode === 7) {
+          const pos = capStart - phase;
+          wL = rd(rL, pos); wR = rd(rR, pos);
+          if (xfade > 8 && phase > loopLen - xfade) {
+            const t = (phase - (loopLen - xfade)) / xfade;
+            const bL = rd(rL, capStart), bR = rd(rR, capStart);
+            wL = wL * (1 - t) + bL * t; wR = wR * (1 - t) + bR * t;
+          }
+          phase += 1;
+          if (phase >= loopLen) phase -= loopLen;
+        } else if (mode === 8) {
+          const ph = gatePh / gateLen;
+          const g = ph < .45 ? 1 : ph < .52 ? 1 - (ph - .45) / .07 : ph > .94 ? (ph - .94) / .06 : 0;
+          wL = dL * g; wR = dR * g;
+          gatePh = gatePh + 1 >= gateLen ? 0 : gatePh + 1;
+        }
+        lastL = wL; lastR = wR;
+        L[i] = dL * (1 - wet) + wL * wet;
+        R[i] = dR * (1 - wet) + wR * wet;
+      }
+    }
+  };
+}
+/* GB_PFX_END */
 const GB_WORKLET = [
 "" + gbHandle,
 "" + gbSwtTables,
@@ -5889,8 +5988,9 @@ const GB_WORKLET = [
 "const GBDS = (" + gbDsMk.toString() + ")(sampleRate);",
 "const GBKP = (" + gbKpMk.toString() + ")(sampleRate);",
 "const GBSWT = (" + gbSwtMk.toString() + ")(sampleRate);",
+"const GBPFX = (" + gbPfxMk.toString() + ")(sampleRate);",
 "class GBProc extends AudioWorkletProcessor {",
-"  constructor() { super(); this.ok = false; this.inf = GBINF; this.ds = GBDS; this.kp = GBKP; this.swt = GBSWT; this.mask = 255; this.sel = 0; this.n = 0; this.q = []; this.bnc = false; this.bL = []; this.bR = []; this.port.onmessage = e => this.msg(e.data); }",
+"  constructor() { super(); this.ok = false; this.inf = GBINF; this.ds = GBDS; this.kp = GBKP; this.swt = GBSWT; this.pfx = GBPFX; this.mask = 255; this.sel = 0; this.n = 0; this.q = []; this.bnc = false; this.bL = []; this.bR = []; this.port.onmessage = e => this.msg(e.data); }",
 "  msg(d) {",
 "    if (d.wasm) { WebAssembly.instantiate(d.wasm, { env: { emscripten_notify_memory_growth: function () {} }, wasi_snapshot_preview1: { fd_close: function () { return 0; }, fd_write: function () { return 0; }, fd_seek: function () { return 0; } } }).then(r => { this.x = r.instance.exports; this.x._initialize(); this.x.gb_init(sampleRate); this.ok = true; this.port.postMessage({ ready: true }); }).catch(e => this.port.postMessage({ error: String(e) })); return; }",
 "    if (d.k === 'infw') { GBINF.setMod(d.iw); return; }",
@@ -5908,8 +6008,8 @@ const GB_WORKLET = [
 "    while (this.q.length && this.q[0].f < horizon) { const e = this.q.shift(); x.gb_at(Math.max(0, e.f - currentFrame)); this.apply(e.d); x.gb_at(-1); }   // each note lands on its own sample inside the block",
 "    const ct = Date.now(); GBINF.run(x); GBDS.run(x); GBKP.run(x); GBSWT.run(x); x.gb_render(this.mask); this.ca = (this.ca || 0) + (Date.now() - ct); this.cn = (this.cn || 0) + 1;   // InfeKt included: it is audio-thread time too",
 "    const o = outputs[0], buf = x.memory.buffer, L = new Float32Array(buf, x.gb_out_l(), 128), R = new Float32Array(buf, x.gb_out_r(), 128);",
-"    o[0].set(L); if (o[1]) o[1].set(R);",
-"    if (this.bnc && this.bL.length < 112500) { this.bL.push(L.slice()); this.bR.push(R.slice()); }",
+"    o[0].set(L); if (o[1]) o[1].set(R); GBPFX.run(o[0], o[1] || o[0]);",
+"    if (this.bnc && this.bL.length < 112500) { this.bL.push(o[0].slice()); this.bR.push((o[1] || o[0]).slice()); }",
 "    if ((++this.n & 15) === 0) {",
 "      const sc = new Float32Array(buf, x.gb_scope(this.sel), 512).slice(), lv = [];",
 "      for (let t = 0; t < 8; t++) lv.push(x.gb_level(t));",
@@ -5996,6 +6096,7 @@ function gbHandle(x, st, d) {
     case 'sel': st.sel = d.t; break;
     case 'fxsel': st.fsel = d.t; break;
     case 'spec': st.spec = d.m; break;
+    case 'pfx': if (st.pfx) st.pfx.set(d.m, d.bpm); break;
   }
 }
 const gbB64 = b64 => { const bin = atob(b64), buf = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i); return buf; };
@@ -6004,7 +6105,7 @@ function gbWasmBytes() { const bin = atob(GB_WASM), buf = new Uint8Array(bin.len
 function gbFallback(ac) {
   return WebAssembly.instantiate(gbWasmBytes(), { env: { emscripten_notify_memory_growth: () => {} }, wasi_snapshot_preview1: { fd_close: () => 0, fd_write: () => 0, fd_seek: () => 0 } }).then(r => {
     const x = r.instance.exports; x._initialize(); x.gb_init(ac.sampleRate);
-    const st = { mask: 255, sel: 0, n: 0, bnc: false, bL: [], bR: [], inf: gbInfMk(ac.sampleRate), ds: gbDsMk(ac.sampleRate), kp: gbKpMk(ac.sampleRate), swt: gbSwtMk(ac.sampleRate) };
+    const st = { mask: 255, sel: 0, n: 0, bnc: false, bL: [], bR: [], inf: gbInfMk(ac.sampleRate), ds: gbDsMk(ac.sampleRate), kp: gbKpMk(ac.sampleRate), swt: gbSwtMk(ac.sampleRate), pfx: gbPfxMk(ac.sampleRate) };
     const sp = ac.createScriptProcessor(512, 1, 2);
     sp.onaudioprocess = e => {
       const oL = e.outputBuffer.getChannelData(0), oR = e.outputBuffer.getChannelData(1), n = oL.length;
@@ -6012,8 +6113,8 @@ function gbFallback(ac) {
         st.inf.run(x); st.ds.run(x); st.kp.run(x); st.swt.run(x);
         const c0 = performance.now(); x.gb_render(st.mask); st.ca = (st.ca || 0) + performance.now() - c0; st.cb = (st.cb || 0) + 1; if (st.cb >= 300) { const v = st.ca / (st.cb * 128 / ac.sampleRate * 1000); GB.cpu = GB.cpu == null ? v : GB.cpu * .5 + v * .5; st.ca = 0; st.cb = 0; }
         const buf = x.memory.buffer, bL = new Float32Array(buf, x.gb_out_l(), 128), bR = new Float32Array(buf, x.gb_out_r(), 128);
-        oL.set(bL, off); oR.set(bR, off);
-        if (st.bnc && st.bL.length < 112500) { st.bL.push(bL.slice()); st.bR.push(bR.slice()); }
+        oL.set(bL, off); oR.set(bR, off); st.pfx.run(oL.subarray(off, off + 128), oR.subarray(off, off + 128));
+        if (st.bnc && st.bL.length < 112500) { st.bL.push(oL.slice(off, off + 128)); st.bR.push(oR.slice(off, off + 128)); }
         if ((++st.n & 15) === 0) { GB.scope = new Float32Array(buf, x.gb_scope(st.sel), 512).slice(); GB.lv = []; for (let t = 0; t < 8; t++) GB.lv.push(x.gb_level(t)); GB.mod = new Float32Array(buf, x.gb_mod_all(), 64).slice(); GB.mm = Array.from(new Float32Array(buf, x.gb_meter(), 8)); GB.fxm = Array.from(new Float32Array(buf, x.gb_fx_meter(st.fsel ?? st.sel), 36)); if (st.spec) { GB.spec = new Float32Array(buf, x.gb_spec(st.spec === 2 ? -1 : st.sel), 2048).slice(); GB.specM = st.spec; } }
       }
     };
@@ -11884,7 +11985,7 @@ function mcOptions(g) {   // the B layout's dropdowns can pick any pad's macro t
   return list.length ? [['PAD MACROS', list], ...g] : g;
 }
 
-/* ---- the perform page: layout-aware XY pads + Punch-In FX ---- */
+/* ---- the perform page: layout-aware XY pads + KO-II Punch-In FX ---- */
 function mcPads() {
   const lay = (S.perf && S.perf.layout) || '2x6', canSwap = lay === '2x6' || lay === '1x8';
   document.querySelectorAll('#perf .pcell').forEach(cell => {
@@ -11894,7 +11995,8 @@ function mcPads() {
     cell.style.setProperty('--c', c);
     h.classList.add('mch');
     const swapBtn = canSwap ? `<button class="btn sm pf-xyswap" data-act="pf_xyswap:${slot}" aria-label="Switch bus in XY slot ${slot + 1}" title="Switch bus">⇄</button>` : '';
-    h.innerHTML = `<button class="mcpad" data-act="mc_pad:${i}" aria-label="Pad ${i + 1}: edit its macros"><b>${p.name}</b><span>&rsaquo;</span></button>${swapBtn}<button class="btn sm" data-act="pfmode:${i}" aria-label="Pad ${i + 1} on release">${p.mode === 'hold' ? 'HOLD' : 'SPRING'}</button>`;
+    const isLatch = p.mode === 'hold';
+    h.innerHTML = `<button class="mcpad" data-act="mc_pad:${i}" aria-label="Pad ${i + 1}: edit its macros"><b>${p.name}</b><span>&rsaquo;</span></button>${swapBtn}<button class="btn sm ${isLatch ? 'on' : ''}" data-act="pfmode:${i}" aria-label="Latch ${p.name}">LATCH</button>`;
     pad.classList.add('mcp');
     pad.insertAdjacentHTML('afterbegin', '<i class="mcxh"></i><i class="mcyh"></i><i class="mcg"></i><i class="mcz"></i>');
     pad.insertAdjacentHTML('beforeend', ['x', 'y', 'z'].map(a => `<span class="mcl ${a}" data-mcl="${a}"></span>`).join(''));
@@ -11902,9 +12004,9 @@ function mcPads() {
   });
 }
 HAS.macro = true;
-/* ---- LATCH, RESET, DROP: the perform page's own bar, where the crossfader was (the crossfader lives on the session page) ----
-   LATCH: every pad holds where you leave it (tap again: they spring back). RESET: every pad back to rest now.
-   DROP: hold the tension, then on the next bar every pad slams back to rest and the next scene launches with it. */
+/* ---- RESET & DROP: per-bus LATCH lives on each XY pad header, and Punch-In LATCH lives on the Punch-In bar.
+   RESET: every XY pad and Punch-In back to rest now.
+   DROP: hold the tension, then on the next bar every pad & Punch-In slams back to rest and the next scene launches with it. */
 function mcRestPad(i) {
   const p = S.perf.pads[i]; if (!p || !p.m) return;
   delete PERF[i]; p.v = { x: .5, y: 0, z: 0 }; p.px = .5; p.py = 0;
@@ -11917,8 +12019,8 @@ function mcResetAll() {
 }
 const mcNextScene = () => { const nx = (S.scene || 0) + 1; return nx < PF_SCENES && tracks.some(t => t.clips[nx]) ? nx : -1; };
 function mcCtlHtml() {
-  const latch = S.perf.pads.every(p => p.mode === 'hold'), nx = mcNextScene();
-  return `<div class="mcctl" id="mcctl"><button class="btn ${latch ? 'on' : ''}" data-act="mc_latch">LATCH</button><button class="btn" data-act="mc_rst">RESET</button><button class="btn mcdrop ${MC.drop ? 'armed' : ''}" data-act="mc_dropgo">${MC.drop ? 'DROPPING ON THE BAR' : nx >= 0 ? `DROP &rarr; SCENE ${nx + 1}` : 'DROP'}</button></div>`;
+  const nx = mcNextScene();
+  return `<div class="mcctl" id="mcctl"><button class="btn" data-act="mc_rst">RESET ALL</button><button class="btn mcdrop ${MC.drop ? 'armed' : ''}" data-act="mc_dropgo">${MC.drop ? 'DROPPING ON THE BAR' : nx >= 0 ? `DROP &rarr; SCENE ${nx + 1}` : 'DROP'}</button></div>`;
 }
 function mcDropFire() {   // on the bar line, before the queued clips start
   MC.drop = false; mcResetAll();
@@ -11944,37 +12046,41 @@ const PF_LAYOUTS = [
   { id: '12p', lbl: '12P', xy: 0, p: 12 },
 ];
 const PF_PUNCH_FX = {
-  stut4:   { id: 'stut4',   lbl: 'STUT 1/4',  cat: 'STUT',  col: '#e06b50', fxType: 'repeat', params: { Grid: .32, Repeat: 1, Decay: .25, Mix: 1 } },
-  stut8:   { id: 'stut8',   lbl: 'STUT 1/8',  cat: 'STUT',  col: '#e06b50', fxType: 'repeat', params: { Grid: .56, Repeat: 1, Decay: .28, Mix: 1 } },
-  stut16:  { id: 'stut16',  lbl: 'STUT 1/16', cat: 'STUT',  col: '#e06b50', fxType: 'repeat', params: { Grid: .78, Repeat: 1, Decay: .32, Mix: 1 } },
-  ring:    { id: 'ring',    lbl: 'RING REP',  cat: 'STUT',  col: '#e08a50', fxType: 'repeat', params: { Grid: .96, Repeat: 1, Decay: .62, Mix: 1 } },
-  hplift:  { id: 'hplift',  lbl: 'HP LIFT',   cat: 'FILT',  col: '#70c890', fxType: 'dj',     params: { Sweep: .80, Reso: .36, Mix: 1 } },
-  lpdive:  { id: 'lpdive',  lbl: 'LP DIVE',   cat: 'FILT',  col: '#70c890', fxType: 'dj',     params: { Sweep: .20, Reso: .34, Mix: 1 } },
-  lowkill: { id: 'lowkill', lbl: 'LOW KILL',  cat: 'FILT',  col: '#70c890', fxType: 'eq',     params: { Low: 0, 'Low cut': .58 }, altType: 'dj', altParams: { Sweep: .66, Reso: .12, Mix: 1 } },
-  wash:    { id: 'wash',    lbl: 'WASH',      cat: 'SPACE', col: '#70a8e0', fxType: 'reverb', params: { Mix: .72, Size: .92, Damp: .28 }, sh: { Size: .92, Damp: .28 } },
-  dub:     { id: 'dub',     lbl: 'DUB ECHO',  cat: 'SPACE', col: '#70a8e0', fxType: 'delay',  params: { Mix: .68, Fdbk: .84, Tone: .32, Sync: 1, Time: .38 }, sh: { Fdbk: .84, Tone: .32, Sync: 1, Time: .38 } },
-  freeze:  { id: 'freeze',  lbl: 'FREEZE',    cat: 'SPACE', col: '#9a88e0', fxType: 'beads',  params: { Size: .75, Density: .85, Texture: .5, Mix: .88, Fdbk: .78, Reverb: .45 } },
-  crush:   { id: 'crush',   lbl: 'CRUSH',     cat: 'GRIT',  col: '#e0b050', fxType: 'crush',  params: { Bits: .32, Rate: .28, Mix: .9 } },
-  smash:   { id: 'smash',   lbl: 'SMASH',     cat: 'GRIT',  col: '#e0b050', fxType: 'drive',  params: { Amt: .82, Tone: .58, Mix: .92 } },
-  mute:    { id: 'mute',    lbl: 'MUTE DROP', cat: 'DROP',  col: '#d9674f', fxType: 'vol',    params: {} },
+  stut4:    { id: 'stut4',    lbl: 'STUT 1/4',  cat: 'TIME',  col: '#e06b50', pfxMode: 1 },
+  stut8:    { id: 'stut8',    lbl: 'STUT 1/8',  cat: 'TIME',  col: '#e06b50', pfxMode: 2 },
+  stut16:   { id: 'stut16',   lbl: 'STUT 1/16', cat: 'TIME',  col: '#e06b50', pfxMode: 3 },
+  ring:     { id: 'ring',     lbl: 'RING REP',  cat: 'TIME',  col: '#e08a50', pfxMode: 4 },
+  riser:    { id: 'riser',    lbl: 'RISER REP', cat: 'TIME',  col: '#e08a50', pfxMode: 5 },
+  tapestop: { id: 'tapestop', lbl: 'TAPE STOP', cat: 'KO-II', col: '#d9674f', pfxMode: 6 },
+  reverse:  { id: 'reverse',  lbl: 'REVERSE',   cat: 'KO-II', col: '#c87ae0', pfxMode: 7 },
+  gate:     { id: 'gate',     lbl: 'CHOP GATE', cat: 'KO-II', col: '#e0b050', pfxMode: 8 },
+  hplift:   { id: 'hplift',   lbl: 'HP LIFT',   cat: 'FILT',  col: '#70c890', fxType: 'dj',     params: { Sweep: .80, Reso: .36, Mix: 1 } },
+  lpdive:   { id: 'lpdive',   lbl: 'LP DIVE',   cat: 'FILT',  col: '#70c890', fxType: 'dj',     params: { Sweep: .20, Reso: .34, Mix: 1 } },
+  lowkill:  { id: 'lowkill',  lbl: 'LOW KILL',  cat: 'FILT',  col: '#70c890', fxType: 'eq',     params: { Low: 0, 'Low cut': .58 }, altType: 'dj', altParams: { Sweep: .66, Reso: .12, Mix: 1 } },
+  wash:     { id: 'wash',     lbl: 'WASH',      cat: 'SPACE', col: '#70a8e0', fxType: 'reverb', params: { Mix: .72, Size: .92, Damp: .28 }, sh: { Size: .92, Damp: .28 } },
+  dub:      { id: 'dub',      lbl: 'DUB ECHO',  cat: 'SPACE', col: '#70a8e0', fxType: 'delay',  params: { Mix: .68, Fdbk: .84, Tone: .32, Sync: 1, Time: .38 }, sh: { Fdbk: .84, Tone: .32, Sync: 1, Time: .38 } },
+  freeze:   { id: 'freeze',   lbl: 'FREEZE',    cat: 'SPACE', col: '#9a88e0', fxType: 'beads',  params: { Size: .75, Density: .85, Texture: .5, Mix: .88, Fdbk: .78, Reverb: .45 } },
+  crush:    { id: 'crush',    lbl: 'CRUSH',     cat: 'GRIT',  col: '#e0b050', fxType: 'crush',  params: { Bits: .32, Rate: .28, Mix: .9 } },
+  smash:    { id: 'smash',    lbl: 'SMASH',     cat: 'GRIT',  col: '#e0b050', fxType: 'drive',  params: { Amt: .82, Tone: .58, Mix: .92 } },
+  mute:     { id: 'mute',     lbl: 'MUTE DROP', cat: 'DROP',  col: '#d9674f', fxType: 'vol',    params: {} },
 };
 const PF_PUNCH_DEF = [
-  { fx: 'stut8',  tgt: 'all' },
-  { fx: 'stut16', tgt: 'all' },
-  { fx: 'hplift', tgt: 'all' },
-  { fx: 'dub',    tgt: 'all' },
-  { fx: 'wash',   tgt: 'all' },
-  { fx: 'mute',   tgt: 'all' },
-  { fx: 'lpdive', tgt: 'all' },
-  { fx: 'crush',  tgt: 'all' },
-  { fx: 'stut4',  tgt: 'all' },
-  { fx: 'ring',   tgt: 0 },
-  { fx: 'freeze', tgt: 'all' },
-  { fx: 'smash',  tgt: 0 },
+  { fx: 'stut8',    tgt: 'all' },
+  { fx: 'stut16',   tgt: 'all' },
+  { fx: 'ring',     tgt: 'all' },
+  { fx: 'tapestop', tgt: 'all' },
+  { fx: 'hplift',   tgt: 'all' },
+  { fx: 'dub',      tgt: 'all' },
+  { fx: 'reverse',  tgt: 'all' },
+  { fx: 'gate',     tgt: 'all' },
+  { fx: 'stut4',    tgt: 'all' },
+  { fx: 'riser',    tgt: 'all' },
+  { fx: 'wash',     tgt: 'all' },
+  { fx: 'mute',     tgt: 'all' },
 ];
 const PF_PUNCH_LIVE = new Set();
 const PF_PUNCH_SNAP = {};
-const PF_UI = { edit: false };
+const PF_UI = { edit: false, lastPfx: 0 };
 
 function pfBusDedupe(buses) {   // ensure no bus stacks duplicate FX types (e.g. double OTT on Bus A) or retains stale pfSlot entries
   (buses || []).forEach(b => {
@@ -11997,13 +12103,11 @@ function pfPunchInit() {
   if (!PF_LAYOUTS.some(l => l.id === S.perf.layout)) S.perf.layout = '2x6';
   if (!Array.isArray(S.perf.xySlots) || S.perf.xySlots.length < 2) S.perf.xySlots = [0, 3];
   else S.perf.xySlots = S.perf.xySlots.slice(0, 2).map((n, idx) => (Number.isInteger(n) && n >= 0 && n < 4 ? n : [0, 3][idx]));
-  if (!Array.isArray(S.perf.punch) || S.perf.punch.length < 12) {
-    const old = Array.isArray(S.perf.punch) ? S.perf.punch : [];
-    S.perf.punch = PF_PUNCH_DEF.map((d, i) => {
-      const o = old[i];
-      if (o && PF_PUNCH_FX[o.fx]) return { fx: o.fx, tgt: o.tgt === 'all' || (Number.isInteger(o.tgt) && o.tgt >= 0 && o.tgt < 4) ? o.tgt : d.tgt };
-      return Object.assign({}, d);
-    });
+  if (typeof S.perf.punchLatch !== 'boolean') S.perf.punchLatch = false;
+  if (S.perf.punchBus !== 'all' && !(Number.isInteger(S.perf.punchBus) && S.perf.punchBus >= 0 && S.perf.punchBus < 4)) S.perf.punchBus = 'all';
+  if (!Array.isArray(S.perf.punch) || S.perf.punch.length < 12 || (S.perf.punchVer || 0) < 2) {
+    S.perf.punchVer = 2;
+    S.perf.punch = PF_PUNCH_DEF.map(d => Object.assign({}, d));
   }
 }
 
@@ -12047,7 +12151,7 @@ function pfPunchRestoreAllSnaps() {
 }
 
 function pfPunchApplyToBus(bi, def) {
-  const b = S.buses[bi]; if (!b || !def) return;
+  const b = S.buses[bi]; if (!b || !def || def.pfxMode) return;
   const snap = pfPunchSnapBus(bi);
   if (def.fxType === 'vol') { if (snap && snap.vol === undefined) snap.vol = b.vol; b.vol = 0; return; }
   let e = b.chain.find(q => q.type === def.fxType);
@@ -12072,17 +12176,25 @@ function pfPunchApplyToBus(bi, def) {
 
 function pfPunchSync() {
   pfPunchRestoreAllSnaps();
+  let pfxMode = 0;
   if (PF_PUNCH_LIVE.size === 0) {
     Object.keys(PF_PUNCH_SNAP).forEach(k => delete PF_PUNCH_SNAP[k]);
     if (typeof mcBypass === 'function') mcBypass();
   } else {
     const list = (S.perf && S.perf.punch) || PF_PUNCH_DEF;
+    const deckBus = S.perf && S.perf.punchBus !== undefined ? S.perf.punchBus : 'all';
     PF_PUNCH_LIVE.forEach(idx => {
       const slot = list[idx]; if (!slot) return;
       const def = PF_PUNCH_FX[slot.fx]; if (!def) return;
-      const targets = slot.tgt === 'all' ? [0, 1, 2, 3] : [slot.tgt];
+      if (def.pfxMode) { pfxMode = def.pfxMode; return; }   // AudioWorklet master KO-II / beat-repeat engine (zero bus FX slots!)
+      const effTgt = slot.tgt === 'all' ? deckBus : slot.tgt;
+      const targets = effTgt === 'all' ? [0, 1, 2, 3] : [effTgt];
       targets.forEach(bi => pfPunchApplyToBus(bi, def));
     });
+  }
+  if (pfxMode !== PF_UI.lastPfx || pfxMode > 0) {
+    PF_UI.lastPfx = pfxMode;
+    if (typeof gbSend === 'function') gbSend({ k: 'pfx', m: pfxMode, bpm: S.bpm || 122 });
   }
   if (typeof gbSync === 'function') gbSync();
   if (typeof document !== 'undefined') {
@@ -12101,7 +12213,7 @@ function pfPunchSet(idx, on) {
 }
 
 function pfPunchResetAll() {
-  if (!PF_PUNCH_LIVE.size && !Object.keys(PF_PUNCH_SNAP).length) return;
+  if (!PF_PUNCH_LIVE.size && !Object.keys(PF_PUNCH_SNAP).length && !PF_UI.lastPfx) return;
   PF_PUNCH_LIVE.clear();
   pfPunchSync();
 }
@@ -12112,10 +12224,12 @@ function pfLayoutBarHtml() {
   return `<div class="pflbar"><div class="seg-rail">${PF_LAYOUTS.map(l => `<button class="btn sm ${lay === l.id ? 'on' : ''}" data-act="pf_lay:${l.id}">${l.lbl}</button>`).join('')}</div><button class="btn sm pfed ${PF_UI.edit ? 'on' : ''}" data-act="pf_edit">${PF_UI.edit ? 'DONE' : 'EDIT'}</button></div>`;
 }
 
-function pfTgtLabel(tgt) {
-  if (tgt === 'all') return 'ALL';
-  const b = S.buses[tgt];
-  return b ? `${b.name} ${BUS_ROLE[tgt]}` : 'ALL';
+function pfTgtLabel(tgt, def) {
+  if (def && def.pfxMode) return 'MST';
+  const eff = tgt === 'all' ? (S.perf && S.perf.punchBus !== undefined ? S.perf.punchBus : 'all') : tgt;
+  if (eff === 'all') return 'ALL';
+  const b = S.buses[eff];
+  return b ? `${b.name} ${BUS_ROLE[eff]}` : 'ALL';
 }
 
 function pfPunchGridHtml() {
@@ -12125,27 +12239,36 @@ function pfPunchGridHtml() {
   const cls = spec.p === 8 ? ' g8' : spec.p === 12 ? ' g12' : '';
   const list = (S.perf && S.perf.punch) || PF_PUNCH_DEF;
   const ed = PF_UI.edit ? ' editing' : '';
-  return `<div class="pfpunch${cls}" id="pfpunch">${list.slice(0, spec.p).map((slot, i) => {
+  const pBus = S.perf && S.perf.punchBus !== undefined ? S.perf.punchBus : 'all';
+  const pLatch = !!(S.perf && S.perf.punchLatch);
+  const buses = [['all', 'ALL', 'var(--ink)'], [0, 'A', BUS_COL[0]], [1, 'B', BUS_COL[1]], [2, 'C', BUS_COL[2]], [3, 'D', BUS_COL[3]]];
+  const bar = `<div class="pfpbar"><div class="seg-rail">${buses.map(([v, l, c]) => `<button class="btn sm ${String(pBus) === String(v) ? 'on' : ''}" style="--bc:${c}" data-act="pf_pbus:${v}">${l}</button>`).join('')}</div><button class="btn sm pfpl ${pLatch ? 'on' : ''}" data-act="pf_platch">PUNCH LATCH</button></div>`;
+  return bar + `<div class="pfpunch${cls}" id="pfpunch">${list.slice(0, spec.p).map((slot, i) => {
     const def = PF_PUNCH_FX[slot.fx] || PF_PUNCH_FX.stut8;
     const on = PF_PUNCH_LIVE.has(i) ? ' on' : '';
-    const tc = slot.tgt === 'all' ? def.col : (BUS_COL[slot.tgt] || def.col);
-    return `<button class="pfp${on}${ed}" data-pfp="${i}" style="--pc:${tc}" aria-label="${def.lbl} (${pfTgtLabel(slot.tgt)})"><span class="pfp-top"><span class="pfp-cat">${def.cat}</span><span class="pfp-tgt">${pfTgtLabel(slot.tgt)}</span></span><span class="pfp-lbl">${def.lbl}</span></button>`;
+    const effTgt = def.pfxMode ? 'all' : (slot.tgt === 'all' ? pBus : slot.tgt);
+    const tc = effTgt === 'all' ? def.col : (BUS_COL[effTgt] || def.col);
+    return `<button class="pfp${on}${ed}" data-pfp="${i}" style="--pc:${tc}" aria-label="${def.lbl} (${pfTgtLabel(slot.tgt, def)})"><span class="pfp-top"><span class="pfp-cat">${def.cat}</span><span class="pfp-tgt">${pfTgtLabel(slot.tgt, def)}</span></span><span class="pfp-lbl">${def.lbl}</span></button>`;
   }).join('')}</div>`;
 }
 
 function pfPunchSheetHtml(sd) {
   pfPunchInit();
   const idx = sd.i ?? 0, slot = S.perf.punch[idx] || PF_PUNCH_DEF[idx];
-  const tgts = [['all', 'ALL'], [0, 'A DRUMS'], [1, 'B BASS'], [2, 'C CHORDS'], [3, 'D MELODIC']];
-  const cats = ['STUT', 'FILT', 'SPACE', 'GRIT', 'DROP'];
-  const catNames = { STUT: 'STUTTER & GLITCH', FILT: 'FILTER & EQ', SPACE: 'SPACE & THROW', GRIT: 'GRIT & DRIVE', DROP: 'DROP' };
+  const curDef = PF_PUNCH_FX[slot.fx] || PF_PUNCH_FX.stut8;
+  const tgts = [['all', 'DECK'], [0, 'A DRUMS'], [1, 'B BASS'], [2, 'C CHORDS'], [3, 'D MELODIC']];
+  const cats = ['TIME', 'KO-II', 'FILT', 'SPACE', 'GRIT', 'DROP'];
+  const catNames = { TIME: 'BEAT REPEAT & STUTTER', 'KO-II': 'KO-II TAPE & GATE', FILT: 'FILTER & EQ', SPACE: 'SPACE & THROW', GRIT: 'GRIT & DRIVE', DROP: 'DROP' };
   const fxList = Object.values(PF_PUNCH_FX);
-  return `<div class="lbl" style="margin-top:0">TARGET BUS</div><div class="seg-rail" style="margin-bottom:10px">${tgts.map(([v, l]) => `<button class="btn sm ${String(slot.tgt) === String(v) ? 'on' : ''}" data-act="pf_ptgt:${idx}:${v}">${l}</button>`).join('')}</div>` +
+  const tgtBlock = curDef.pfxMode
+    ? `<div class="set-foot" style="margin:0 0 10px"><span>ROUTING</span><b>MASTER AUDIOWORKLET (ZERO BUS SLOTS)</b></div>`
+    : `<div class="lbl" style="margin-top:0">TARGET BUS (DECK = FOLLOWS PUNCH BAR)</div><div class="seg-rail" style="margin-bottom:10px">${tgts.map(([v, l]) => `<button class="btn sm ${String(slot.tgt) === String(v) ? 'on' : ''}" data-act="pf_ptgt:${idx}:${v}">${l}</button>`).join('')}</div>`;
+  return tgtBlock +
     cats.map(cat => {
       const items = fxList.filter(f => f.cat === cat);
       return `<div class="lbl">${catNames[cat]}</div><div class="gdraw-grid">${items.map(f => `<button class="btn sm ${slot.fx === f.id ? 'on' : ''}" style="--gc:${f.col};border-left:3px solid ${f.col} !important" data-act="pf_pset:${idx}:${f.id}"><span class="gt-lbl"><b>${f.lbl}</b></span>${slot.fx === f.id ? '<small>NOW</small>' : ''}</button>`).join('')}</div>`;
     }).join('') +
-    `<button class="mcreset" data-act="pf_prst">RESET ALL PUNCH PADS TO DEFAULTS</button>`;
+    `<button class="mcreset" data-act="pf_prst">RESET ALL PUNCH PADS TO KO-II DEFAULTS</button>`;
 }
 
 if (typeof addEventListener === 'function') {
@@ -12156,8 +12279,7 @@ if (typeof addEventListener === 'function') {
     const idx = +el.dataset.pfp;
     if (PF_UI.edit) { S.sheet = { kind: 'punch', i: idx }; renderSheet(); return; }
     if (typeof buzz === 'function') buzz(10);
-    const latch = S.perf.pads.every(p => p.mode === 'hold');
-    if (latch) { pfPunchSet(idx, !PF_PUNCH_LIVE.has(idx)); return; }
+    if (S.perf && S.perf.punchLatch) { pfPunchSet(idx, !PF_PUNCH_LIVE.has(idx)); return; }
     const pid = e.pointerId;
     pfPunchSet(idx, true);
     const up = ev => {
@@ -12361,6 +12483,18 @@ function macAct(act, x, y) {
       if (next === other) next = (next + 1) % 4;
       S.perf.xySlots[slot] = next;
       renderPerf(); if (typeof histPush === 'function') histPush(); return;
+    }
+    case 'pf_platch': {
+      pfPunchInit();
+      S.perf.punchLatch = !S.perf.punchLatch;
+      if (!S.perf.punchLatch) pfPunchResetAll();
+      renderPerf(); return;
+    }
+    case 'pf_pbus': {
+      pfPunchInit();
+      const tgt = x === 'all' ? 'all' : +x;
+      if (tgt === 'all' || (tgt >= 0 && tgt < 4)) { S.perf.punchBus = tgt; pfPunchSync(); renderPerf(); }
+      return;
     }
     case 'pf_pset': {
       pfPunchInit();
