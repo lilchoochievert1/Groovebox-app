@@ -1990,22 +1990,20 @@ function pageMod(t) {
     return rail + acts + kn;
   };
   if (view === 'chaos') return tabs + `<div class="chscopes">${scope(XMODS.chaos.srcs)}<canvas id="chphase" class="chphase" aria-label="Strange attractor 2D phase portrait"></canvas></div>` + chaosPanel(false);
-  const exprCard = showWave => {
+  const exprPanel = compact => {
     const c = exprCfgOf(t), ax = exprAxisFor(t, S.pm);
     const pill = (k, v, l) => `<button class="btn sm ${c[k] === v ? 'on' : ''}" data-act="exprcfg:${k}:${v}">${l}</button>`;
-    const rm = !showWave ? `<button class="btn sm" data-act="modrm:expr" aria-label="Remove EXPR from this track">REMOVE</button>` : '';
-    return `<div class="mcard"><div class="mhead"><b>EXPR · ${ax.toUpperCase()}-SLIDE</b>${showWave ? wave('EX') : rm}</div>
-      <div class="rowline" style="gap:4px;margin:4px 0;flex-wrap:wrap">
-        ${pill('axis', 'auto', 'AUTO')}${pill('axis', 'y', 'Y UP/DN')}${pill('axis', 'x', 'X L/R')}
-        <span style="width:6px"></span>
-        ${pill('mode', 'uni', '0→1')}${pill('mode', 'bi', '±BI')}
-        <span style="width:6px"></span>
-        ${pill('rel', 'spring', 'SPRING')}${pill('rel', 'hold', 'HOLD')}
-      </div>
-      <div class="knobs ${showWave ? 'mk' : ''}">${knob('Sens', () => c.sens ?? .5, v => { c.sens = v; }, { def: .5, key: null, size: showWave ? 44 : 48, glyph: 'T:velSens', fmt: v => Math.round(110 - v * 80) + 'px' })}</div>
-      ${!showWave ? `<div class="hint" style="margin:6px 0 0">AUTO: Y-SLIDE ON KEYS/GRID · X-SLIDE ON HEX. ROUTE DEPTH IN ROUTING.</div>` : ''}</div>`;
+    const axisRail = `<div class="seg-rail" style="margin:2px 0 4px">${pill('axis', 'auto', 'AUTO')}${pill('axis', 'y', 'Y UP/DN')}${pill('axis', 'x', 'X L/R')}</div>`;
+    const subRow = `<div class="rowline" style="margin:2px 0 4px;gap:6px"><div class="seg-rail" style="flex:1">${pill('mode', 'uni', '0→1')}${pill('mode', 'bi', '±BI')}</div><div class="seg-rail" style="flex:1">${pill('rel', 'spring', 'SPRING')}${pill('rel', 'hold', 'HOLD')}</div>${compact ? '' : '<button class="btn sm" data-act="modrm:expr" aria-label="Remove EXPR from this track">REMOVE</button>'}</div>`;
+    const kn = `<div class="knobs ${compact ? 'mk' : ''}">${knob('Sens', () => c.sens ?? .5, v => { c.sens = v; }, { def: .5, key: null, size: compact ? 44 : 48, glyph: 'T:velSens', fmt: v => Math.round(110 - v * 80) + 'px' })}</div>`;
+    const hint = compact ? '' : `<div class="hint" style="margin:6px 0 0">ACTIVE: ${ax.toUpperCase()}-SLIDE (AUTO: Y ON KEYS/GRID · X ON HEX). ROUTE DEPTH IN ROUTING.</div>`;
+    return axisRail + subRow + kn + hint;
   };
-  if (view === 'expr') return tabs + scope(['EX']) + `<div class="mcards">${exprCard(false)}</div>`;
+  const exprCard = showWave => {
+    const ax = exprAxisFor(t, S.pm);
+    return `<div class="mcard"><div class="mhead"><b>EXPR · ${ax.toUpperCase()}-SLIDE</b>${showWave ? wave('EX') : ''}</div>${exprPanel(true)}</div>`;
+  };
+  if (view === 'expr') return tabs + scope(['EX']) + exprPanel(false);
   const lfo = (i, w) => { const l = t.lfo[i]; return `<div class="mcard"><div class="mhead"><b>LFO ${i + 1}</b>${w ? wave('L' + (i + 1)) : ''}<select class="msel" data-lfoi="${i}" aria-label="LFO ${i + 1} shape">${SHAPES.map((n, k) => `<option value="${k}" ${l.shape === k ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
     <div class="knobs mk">${knob('Rate', () => l.rate, x => { l.rate = x; }, { def: .4, key: null, size: 44, glyph: `T:lfo:${i}:rate`, fmt: x => (.1 * Math.pow(80, x)).toFixed(1) + 'Hz' })}${knob('Depth', () => l.depth, x => { l.depth = x; }, { def: .5, key: null, size: 44, glyph: `T:lfo:${i}:depth` })}${knob('Phase', () => l.phase, x => { l.phase = x; }, { def: 0, key: null, size: 44, glyph: `T:lfo:${i}:phase` })}${knob('Fade', () => l.fade, x => { l.fade = x; }, { def: 0, key: null, size: 44, glyph: `T:lfo:${i}:fade` })}</div></div>`; };
   const env = (i, w) => `<div class="mcard"><div class="mhead"><b>ENV ${i + 3}</b>${w ? wave('E' + (i + 3)) : ''}</div><div class="gw menvg"><canvas class="graph egraph" data-env="${i}" aria-label="Envelope ${i + 3}: drag A, D, S and R"></canvas><span class="envr"></span><div class="gtag" hidden></div></div></div>`;
@@ -2139,10 +2137,10 @@ function pageMaster() {
   const tapeCard = `<div class="fxc ${tp.on ? 'open' : 'off'}" style="--c:${MST_COL}"><div class="fxh"><span class="fxn">6</span><b>TAPE MACHINE</b><span class="grow"></span><button class="btn sm ${tp.on ? 'on' : ''}" data-act="tape_tog">${tp.on ? 'ON' : 'OFF'}</button></div><div style="padding:6px 8px 0"><div class="seg-rail">${tapePres}</div></div><div class="knobs k8">${tk('sat', 'Sat', 'T:driveCurve', .48)}${tk('wow', 'Wow', 'T:chorusDetune', .32)}${tk('flut', 'Flutter', 'T:chorusRate', .22)}${tk('tone', 'Tone', 'T:hfRoll', .62, v => fmtHz(1800 * Math.pow(10, v)))}${tk('chew', 'Chew', 'T:grainSwarm', .18)}${tk('mix', 'Mix', 'T:lensMix', 1)}</div></div>`;
   return `<div class="fxc mmeters"><canvas class="mspec" id="mspec" aria-label="Spectrum of the whole mix"></canvas><div class="mrow"><span>MOMENTARY</span><b data-mlufs="4">--</b><span>SHORT-TERM</span><b data-mlufs="5">--</b><span>LUFS</span></div><div class="mrow"><span>PEAK</span><b data-mpk>--</b><span>CORRELATION</span><div class="hb corr"><i data-mcorr></i></div><b data-mcorrv>--</b></div></div>`
     + (typeof gbBounceHtml === 'function' ? gbBounceHtml() : '')
-    + card(1, 'GAIN', `<div class="knobs">${k('gain', 'Gain', 'Level', .5)}</div>`)
-    + card(2, 'MONO BASS', `<div class="knobs">${k('mono', 'Below', 'Eq', .58)}</div>`)
+    + card(1, 'GAIN', `<div class="knobs">${k('gain', 'Gain', 'T:gainMeter', .5)}</div>`)
+    + card(2, 'MONO BASS', `<div class="knobs">${k('mono', 'Below', 'T:hpSlope', .58)}</div>`)
     + card(3, 'GLUE', `<div class="knobs">${k('glue', 'Amount', 'K:glue', .25)}</div>${grm(6)}`)
-    + card(4, 'CLIP', `<div class="knobs">${k('clip', 'Shave', 'Drive', .3)}${k('char', 'Character', 'K:clipchar', .2)}</div>`)
+    + card(4, 'CLIP', `<div class="knobs">${k('clip', 'Shave', 'T:driveCurve', .3)}${k('char', 'Character', 'K:clipchar', .2)}</div>`)
     + card(5, 'LIMIT', `<div class="rowline" style="padding:4px 2px"><button class="btn sm ${limOn ? 'on' : ''}" data-act="lim:${limOn ? 'off' : 'on'}">${limOn ? 'ON' : 'OFF'}</button></div>${grm(2)}`)
     + tapeCard;
 }
@@ -2218,7 +2216,7 @@ function busSendsHtml(b) {
     const used = on.some(([k]) => (k.chain || []).some(x => x.type === ty && fxIsSend(x))) || (b.chain || []).some(x => x.type === ty && fxIsSend(x));
     const sel = ty === 'reverb' ? `<select class="vsel rvsel" data-shrv="${bi}" aria-label="Reverb type">${RV_TYPES.map((n, k) => `<option value="${k}" ${k === Math.round((q.Type ?? 0) * 3) ? 'selected' : ''}>${n}</option>`).join('')}</select>` : '';
     const sends = on.map(([k, j]) => { const e = (k.chain || []).find(x => x.type === ty && fxIsSend(x));
-      return e ? knob(`${j + 1}`, () => e.v.Mix ?? .3, v => { e.v.Mix = v; }, { glyph: 'Level', def: .3, key: `${k.name} ${T.label} Send`, size: 34 })
+      return e ? knob(`${j + 1}`, () => e.v.Mix ?? .3, v => { e.v.Mix = v; }, { glyph: 'T:lensMix', def: .3, key: `${k.name} ${T.label} Send`, size: 34 })
         : `<button class="btn sm addsend" data-act="addsend:${j}:${ty}" ${(k.chain || []).length >= 6 ? 'disabled' : ''} aria-label="Give track ${j + 1} a ${T.label.toLowerCase()} send">+ ${j + 1}</button>`; }).join('');
     h += `<div class="fxc shc ${open ? 'open' : 'closed'}" ${used || open ? '' : 'hidden'}><div class="fxh" data-act="sh-tog:${key}"><b>BUS ${b.name} ${T.label.toUpperCase()}</b><span class="fxpos">RETURN</span><span class="grow"></span>${sel}<span class="fxsum">${open ? '▾' : '▸'}</span></div>
       <div class="shbody"><div class="knobs ${T.p.length > 5 ? 'k8' : ''}">${T.p.filter(([pn]) => pn !== 'Mix' && pn !== 'In filt' && pn !== 'Type').map(([pn, glyph, d]) => {
@@ -4170,7 +4168,7 @@ requestAnimationFrame(frame);
 </script>
 <script src="gb-wasm.js"></script>
 <script>
-const GB_VERSION = "v243";
+const GB_VERSION = "v243.1";
 /* ============================ real sound: Plaits + drum kit compiled to WebAssembly ============================
    The same C++ as the Android app's engine (Mutable Instruments Plaits, MIT) runs here in an AudioWorklet.
    Keys, the sequencer, and every knob on the screen drive it. The old oscillator blip stays as a fallback. */

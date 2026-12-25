@@ -8,6 +8,11 @@ All notable changes to **Groovebox** are documented here.
 - **Native `T:` Glyph on `EXPR` `Sens` Knob:** Upgraded the `Sens` knob in `exprCard` to `T:velSens` (48 px in full-window view).
 - Added regression assertion in `tests/chaos_mod.test.mjs` and bumped `GB_VERSION` / `sw.js` cache to `v243`.
 
+#### [v243.1] - 2026-12-25 (Polish Pass)
+- **Native `T:` Glyphs Across Master & Shared Sends:** Upgraded remaining legacy glyph strings on Master `GAIN` (`T:gainMeter`), `MONO BASS` (`T:hpSlope`), `CLIP` `Shave` (`T:driveCurve`), and Bus Shared Send mini-knobs (`T:lensMix`) so the entire Master & FX chain renders in Look Lab's modern telemetry style.
+- **`EXPR` Full-Window Editor Parity:** Unified `MOD → EXPR` with `.seg-rail` groups (`AUTO | Y UP/DN | X L/R`, `0→1 | ±BI`, `SPRING | HOLD`) directly under the scope, matching `SWELL`, `PACHINKO`, and `CHAOS`.
+- Bumped `GB_VERSION` to `"v243.1"` and `sw.js` cache key to `'gb-v243.1'`.
+
 ## [v242] - 2026-12-25
 ### `CHAOS` Strange Attractor Modulator (`MOD → +`) & Native `T:` Glyphs on Tape Machine
 - **`CHAOS` Strange Attractor Modulator (`XMODS.chaos`, `MOD → +`):** Added a per-track strange-attractor modulator providing 3 coupled bipolar Mod Matrix columns (`CX`, `CY`, `CZ` in `MOD → ROUTING`) driven by a 4th-order Runge-Kutta (`chaosStep`) engine with 4 selectable models (**`LORENZ`**, **`ROSSLER`**, **`THOMAS`**, **`PENDULUM`**), divergence protection, live 3-trace oscilloscope + 2D phase portrait (`#chphase`), **`⚡ NUDGE`** state perturbation, **`REMOVE`**, and 5 native `T:` telemetry knobs (`Rate`, `Chaos`, `Smooth`, `Spread`, `Bias`).
