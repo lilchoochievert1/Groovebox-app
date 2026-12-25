@@ -42,6 +42,9 @@ Read `docs/ARCHITECTURE.md` alongside this skill before editing `index.html`, `s
    - **When to ship directly vs. mock first:**
      - **Ship directly (`vX.0` → live testing → `vX.1` polish):** Features that plug into existing Groovebox slots (`GEN` sequencers, `XMODS` modulators, `SEQ` transforms, `gb_ext_buf` voices).
      - **Interactive HTML mock first:** Only for brand-new unproven touch surfaces (e.g. `HEX`, `TONNETZ`, `MLR` cut grid) or fuzzy DSP algorithms that need tuning on real audio before wiring into `index.html` (e.g. Auto Key Detect).
+9. **0 / 1 / 2 Open Bottom Tools Layout Budget (`fitLayout()` & `.shed1`–`.shed5`)**:
+   - Every new page view or visual widget in `#page` **must** work cleanly with **0 tools** (`.roomy` / `.huge` / `.big`), **1 tool** (`.shed1`–`.shed3`, ~50% height), and **2 tools open** (`.shed4` / `.shedk` / `.shed5`, ~30–34% height, ~180–220 px total).
+   - Never rely only on fixed pixel heights for custom canvases or bar grids: pair them with progressive `.shed1`–`.shed5` CSS rules in `styles.css` (shrinking bar/canvas heights on `.shed1`–`.shed3`, hiding secondary visualizers on `.shed4` like `canvas.echo`, and collapsing secondary rows on `.shed5`) so nothing clips or cuts off when 1 or 2 tools are open.
 
 ## Three-Agent TDD Workflow
 

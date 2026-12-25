@@ -10301,7 +10301,7 @@ function notePageGen(t) {
       <div class="awhdr"><b>LOOP 2 · OFFSET</b><span class="awlen"><button class="btn sm" data-act="gx_awlen:2:-1">−</button><b>${a.l2}</b><button class="btn sm" data-act="gx_awlen:2:1">+</button></span><button class="btn sm" data-act="gx_awrand:2">RAND</button></div>
       ${barRow('aw2', a.s2, a.l2, 7, true)}
     </div>`;
-    const awKnobs = `<div class="knobs" style="padding-top:4px;grid-template-columns:repeat(4,1fr)">${K('Prob', () => a.prob ?? .92, v => { a.prob = v; }, 'T:paJit', .92)}${K('Gate', () => a.gate ?? .72, v => { a.gate = v; }, 'T:drumDecay', .72)}${K('Vel', () => a.vel ?? .85, v => { a.vel = v; }, 'T:velSens', .85)}<div class="knob gdicew"><span class="kl">DICE</span><button class="gdice" data-act="gx_dice" aria-label="Randomize both AWAKE loops"><canvas class="gdice-cv" width="48" height="48" data-die="${(g.seed || 1) % 6}"></canvas></button><div class="kbar" style="opacity:.28"><u style="width:100%"></u></div></div></div>`;
+    const awKnobs = `<div class="knobs awknobs" style="padding-top:4px;grid-template-columns:repeat(4,1fr)">${K('Prob', () => a.prob ?? .92, v => { a.prob = v; }, 'T:paJit', .92)}${K('Gate', () => a.gate ?? .72, v => { a.gate = v; }, 'T:drumDecay', .72)}${K('Vel', () => a.vel ?? .85, v => { a.vel = v; }, 'T:velSens', .85)}<div class="knob gdicew"><span class="kl">DICE</span><button class="gdice" data-act="gx_dice" aria-label="Randomize both AWAKE loops"><canvas class="gdice-cv" width="48" height="48" data-die="${(g.seed || 1) % 6}"></canvas></button><div class="kbar" style="opacity:.28"><u style="width:100%"></u></div></div></div>`;
     return head + awBox + awKnobs + foot('');
   }
   if (g.type === 'cart') {

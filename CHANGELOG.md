@@ -19,6 +19,11 @@ All notable changes to **Groovebox** are documented here.
 - **Generous Touch-Friendly Step Bars:** Enlarged Loop 1 bars from 52 px to **84 px** (displaying actual scale note names like `D`, `F`, `A`) and Loop 2 bars to **64 px** with crisp Norns top-cap LED bars and cleaner right-aligned length/randomize controls.
 - Bumped `GB_VERSION` to `"v244.1"` and `sw.js` cache key to `'gb-v244.1'`.
 
+#### [v244.2] - 2026-12-25 (`AWAKE` 0/1/2 Open-Tools Responsive Shedding)
+- **Zero-Cutoff Layout with 1 & 2 Tools Open:** Added progressive `.roomy` and `.shed1`–`.shed5` rules in `styles.css` for `.awcv`, `.awrow`, `.awrow.aw2`, `.awhdr`, and `.awknobs` so `AWAKE` scales smoothly into `fitLayout()` across 0, 1, and 2 open bottom tools.
+- **Persisted Layout Rule:** Added Core Rule #9 (**0 / 1 / 2 Open Bottom Tools Layout Budget**) to `.claude/skills/develop-groovebox/SKILL.md`.
+- Bumped `GB_VERSION` to `"v244.2"` and `sw.js` cache key to `'gb-v244.2'`.
+
 ## [v243] - 2026-12-25
 ### Full-Window `CHAOS` & `EXPR` Mod Editor Tabs Fix
 - **Fixed `modpg` Tab Dispatcher:** Updated `case 'modpg':` and `pageMod()` in `index.html` to accept any key registered in `XMODS` (instead of a hardcoded `['tides', 'marb']` list), so tapping **`CHAOS`** or **`EXPR`** in the `MOD` tab bar now opens their full-window editor (scope, 2D phase portrait, controls, and `REMOVE`) instead of bouncing back to `ROUTING`.

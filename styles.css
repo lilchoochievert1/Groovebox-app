@@ -1639,5 +1639,12 @@ body.pl-led .piano .bk.root { background: color-mix(in srgb, var(--ink) 26%, #06
 .awc.off { opacity: .22; }
 .awc.cur { border-color: var(--c, var(--ink)); box-shadow: inset 0 0 0 1px var(--c, var(--ink)); }
 .awc.cur i { background: color-mix(in srgb, var(--c, var(--ink)) 62%, transparent); border-top-color: #fff; }
+.roomy .awcv { height: 92px; } .roomy .awrow { height: 96px; } .roomy .awrow.aw2 { height: 72px; }
+.shed1 .awbox { padding: 5px; margin-bottom: 4px; } .shed1 .awcv { height: 58px; margin-bottom: 5px; } .shed1 .awrow { height: 64px; margin-bottom: 5px; } .shed1 .awrow.aw2 { height: 48px; }
+.shed2 .awcv { height: 46px; margin-bottom: 4px; } .shed2 .awrow { height: 52px; margin-bottom: 4px; } .shed2 .awrow.aw2 { height: 40px; } .shed2 .awhdr { margin-bottom: 3px; }
+.shed3 .awcv { display: none; } .shed3 .awrow { height: 48px; margin-bottom: 4px; } .shed3 .awrow.aw2 { height: 38px; }
+.shed4 .awcv { display: none; } .shed4 .awrow { height: 40px; margin-bottom: 3px; } .shed4 .awrow.aw2 { height: 32px; } .shed4 .awhdr .btn.sm { height: 20px; padding: 0 5px; font-size: 8.5px; }
+.shed5 .awknobs { display: none; } .shed5 .awrow { height: 38px; margin-bottom: 3px; } .shed5 .awrow.aw2 { height: 30px; }
+
 
 
