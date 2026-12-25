@@ -804,7 +804,6 @@ function exprSet(ti, v) {
   st.val = Math.max(-1, Math.min(1, Number(v) || 0));
   st.held = true;
   st.relAt = 0;
-  if (typeof exprPaintBadge === 'function') exprPaintBadge(ti, st.val);
 }
 function exprRelease(t, ti, now) {
   const st = exprStateOf(ti);
@@ -812,7 +811,6 @@ function exprRelease(t, ti, now) {
   if (exprCfgOf(t).rel === 'hold') return;
   st.relVal = st.val;
   st.relAt = now !== undefined ? now : (typeof performance !== 'undefined' ? performance.now() / 1000 : 0);
-  if (typeof exprPaintBadge === 'function') exprPaintBadge(ti, 0);
 }
 function exprVal(t, tm) {
   const ti = typeof tracks !== 'undefined' ? tracks.indexOf(t) : 0;
@@ -827,13 +825,6 @@ function exprVal(t, tm) {
   st.val = Math.abs(cur) < 0.002 ? 0 : cur;
   if (st.val === 0) st.relVal = 0;
   return st.val;
-}
-function exprPaintBadge(ti, v) {
-  const b = document.getElementById('exprpill');
-  if (!b || (typeof S !== 'undefined' && S.track !== ti)) return;
-  const a = Math.abs(v);
-  b.style.setProperty('--ex', a.toFixed(3));
-  b.classList.toggle('live', a > 0.02);
 }
 /* EXPR_MOD_END */
 const MOD_IDX = { T1: 0, T2: 1, T3: 2, T4: 3, M1: 4, M2: 5, M3: 6, M4: 7 };   // the engine's eight outputs per track (mod_src.h)
@@ -1857,11 +1848,11 @@ function mxBarDown(e, bar) {   // drag the window, or touch anywhere on the bar 
 }
 function pageMod(t) {
   const added = xmodsOf(t), canAdd = Object.keys(XMODS).filter(k => !added.includes(k));
-  let view = ['src', 'tides', 'marb', 'add'].includes(S.modView) || (S.modView === 'lanes' && lanesAt() === 'mod') ? S.modView : 'route';
+  let view = ['src', 'expr', 'tides', 'marb', 'add'].includes(S.modView) || (S.modView === 'lanes' && lanesAt() === 'mod') ? S.modView : 'route';
   if ((view === 'tides' || view === 'marb') && !added.includes(view)) view = 'route'; if (view === 'add' && !canAdd.length) view = 'route';
-  // a live scope on each source page (not on the matrix): Tides' two outputs, Marbles' two, or the LFOs and envelopes together
+  // a live scope on each source page (not on the matrix): Tides' two outputs, Marbles' two, EXPR, or the LFOs and envelopes together
   const scope = srcs => `<div class="mscope"><canvas id="mscope" data-srcs="${srcs.join(',')}" aria-label="${srcs.map(k => SRCS[k]).join(', ')}, live"></canvas><div class="mlegend">${srcs.map(k => `<button class="mleg ${(S.modHide || {})[k] ? 'off' : ''}" data-act="mshide:${k}" style="--mc:${MOD_COL[k]}" aria-label="Show or hide ${SRCS[k]} in the scope">${SRCS[k]}</button>`).join('')}</div></div>`;
-  const tabs = `<div class="chips2 modtabs">${[['route', 'ROUTING'], ...added.map(k => [k, XMODS[k].label]), ['src', 'LFO/ENV']].concat(lanesAt() === 'mod' ? [['lanes', 'LANES']] : []).map(([k, l]) => `<button class="btn sm ${view === k ? 'on' : ''}" data-act="modpg:${k}">${l}</button>`).join('')}${canAdd.length ? `<button class="btn sm ${view === 'add' ? 'on' : ''}" data-act="modpg:add" aria-label="Add a modulator">+</button>` : ''}</div>`;
+  const tabs = `<div class="chips2 modtabs">${[['route', 'ROUTING'], ...added.map(k => [k, XMODS[k].label]), ['src', 'LFO/ENV'], ['expr', 'EXPR']].concat(lanesAt() === 'mod' ? [['lanes', 'LANES']] : []).map(([k, l]) => `<button class="btn sm ${view === k ? 'on' : ''}" data-act="modpg:${k}">${l}</button>`).join('')}${canAdd.length ? `<button class="btn sm ${view === 'add' ? 'on' : ''}" data-act="modpg:add" aria-label="Add a modulator">+</button>` : ''}</div>`;
   if (view === 'lanes') return tabs + `<div class="modlanes">${lanesHtml(t)}</div>`;
   if (view === 'add') return tabs + `<div class="lbl" style="margin-top:4px">Add a modulator</div>` + canAdd.map(k => `<button class="opt" data-act="modadd:${k}"><b>${XMODS[k].label}</b><span>${XMODS[k].desc}</span></button>`).join('');
   const xpanel = v => {
@@ -1878,6 +1869,21 @@ function pageMod(t) {
   if (view === 'tides' || view === 'marb') return tabs + scope(XMODS[view].srcs) + xpanel(view);
   // the card of one source; `wave` adds its own live trace beside the name
   const wave = k => `<canvas id="mscope" class="mxwave" data-srcs="${k}" aria-label="${SRCS[k]}, live"></canvas>`;
+  const exprCard = showWave => {
+    const c = exprCfgOf(t), ax = exprAxisFor(t, S.pm);
+    const pill = (k, v, l) => `<button class="btn sm ${c[k] === v ? 'on' : ''}" data-act="exprcfg:${k}:${v}">${l}</button>`;
+    return `<div class="mcard"><div class="mhead"><b>EXPR · ${ax.toUpperCase()}-SLIDE</b>${showWave ? wave('EX') : ''}</div>
+      <div class="rowline" style="gap:4px;margin:4px 0;flex-wrap:wrap">
+        ${pill('axis', 'auto', 'AUTO')}${pill('axis', 'y', 'Y UP/DN')}${pill('axis', 'x', 'X L/R')}
+        <span style="width:6px"></span>
+        ${pill('mode', 'uni', '0→1')}${pill('mode', 'bi', '±BI')}
+        <span style="width:6px"></span>
+        ${pill('rel', 'spring', 'SPRING')}${pill('rel', 'hold', 'HOLD')}
+      </div>
+      <div class="knobs mk">${knob('Sens', () => c.sens ?? .5, v => { c.sens = v; }, { def: .5, key: null, size: 44, fmt: v => Math.round(110 - v * 80) + 'px' })}</div>
+      ${!showWave ? `<div class="hint" style="margin:6px 0 0">AUTO: Y-SLIDE ON KEYS/GRID · X-SLIDE ON HEX. ROUTE DEPTH IN ROUTING.</div>` : ''}</div>`;
+  };
+  if (view === 'expr') return tabs + scope(['EX']) + `<div class="mcards">${exprCard(false)}</div>`;
   const lfo = (i, w) => { const l = t.lfo[i]; return `<div class="mcard"><div class="mhead"><b>LFO ${i + 1}</b>${w ? wave('L' + (i + 1)) : ''}<select class="msel" data-lfoi="${i}" aria-label="LFO ${i + 1} shape">${SHAPES.map((n, k) => `<option value="${k}" ${l.shape === k ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
     <div class="knobs mk">${knob('Rate', () => l.rate, x => { l.rate = x; }, { def: .4, key: null, size: 44, glyph: `T:lfo:${i}:rate`, fmt: x => (.1 * Math.pow(80, x)).toFixed(1) + 'Hz' })}${knob('Depth', () => l.depth, x => { l.depth = x; }, { def: .5, key: null, size: 44, glyph: `T:lfo:${i}:depth` })}${knob('Phase', () => l.phase, x => { l.phase = x; }, { def: 0, key: null, size: 44, glyph: `T:lfo:${i}:phase` })}${knob('Fade', () => l.fade, x => { l.fade = x; }, { def: 0, key: null, size: 44, glyph: `T:lfo:${i}:fade` })}</div></div>`; };
   const env = (i, w) => `<div class="mcard"><div class="mhead"><b>ENV ${i + 3}</b>${w ? wave('E' + (i + 3)) : ''}</div><div class="gw menvg"><canvas class="graph egraph" data-env="${i}" aria-label="Envelope ${i + 3}: drag A, D, S and R"></canvas><span class="envr"></span><div class="gtag" hidden></div></div></div>`;
@@ -1892,23 +1898,10 @@ function pageMod(t) {
     let h = names_ + bar + `<div class="mmxw"><div class="mmx" style="--n:${modSrcsShown(t).length}"><div class="mmh"><select class="msel" data-modaddrow aria-label="Add a target row"><option value="">ADD</option>${more.map(n => `<option value="${n}">${labelOf(n)}</option>`).join('')}</select></div>${shown.map(k => `<button class="mmh ${k === cur ? 'sel' : ''}" data-act="mxsel:${k}" style="--c:${MOD_COL[k]}" aria-label="${SRCS[k]}: show its knobs">${SRCS[k]}</button>`).join('')}`;
     rows.concat(more).forEach((d, j) => { h += `<div class="mxr ${j < rows.length ? '' : 'xtra'}"><div class="mml">${labelOf(d)}</div>${modSrcsShown(t).map(k => { const a = modGet(t, k, d); return `<div class="mcell ${a < 0 ? 'neg' : a > 0 ? 'pos' : ''}" data-src="${k}" data-dst="${d}" style="--v:${Math.abs(a)};--c:${MOD_COL[k]}" aria-label="${SRCS[k]} to ${labelOf(d)}"><i></i><b>${mxText(a)}</b></div>`; }).join('')}</div>`; });
     h += `</div></div>`;
-    const exprCard = () => {
-      const c = exprCfgOf(t), ax = exprAxisFor(t, S.pm);
-      const pill = (k, v, l) => `<button class="btn sm ${c[k] === v ? 'on' : ''}" data-act="exprcfg:${k}:${v}">${l}</button>`;
-      return `<div class="mcard"><div class="mhead"><b>EXPR · ${ax.toUpperCase()}-SLIDE</b>${wave('EX')}</div>
-        <div class="rowline" style="gap:4px;margin:4px 0;flex-wrap:wrap">
-          ${pill('axis', 'auto', 'AUTO')}${pill('axis', 'y', 'Y UP/DN')}${pill('axis', 'x', 'X L/R')}
-          <span style="width:6px"></span>
-          ${pill('mode', 'uni', '0→1')}${pill('mode', 'bi', '±BI')}
-          <span style="width:6px"></span>
-          ${pill('rel', 'spring', 'SPRING')}${pill('rel', 'hold', 'HOLD')}
-        </div>
-        <div class="knobs mk">${knob('Sens', () => c.sens ?? .5, v => { c.sens = v; }, { def: .5, key: null, size: 44, fmt: v => Math.round(110 - v * 80) + 'px' })}</div></div>`;
-    };
-    const panel = cur === 'EX' ? exprCard() : cur[0] === 'L' ? lfo(+cur[1] - 1, true) : cur[0] === 'E' ? env(+cur[1] - 3, true) : `<div class="mcard"><div class="mhead"><b>${SRCS[cur]}</b>${wave(cur)}</div>${xpanel(cur[0] === 'T' ? 'tides' : 'marb')}</div>`;
+    const panel = cur === 'EX' ? exprCard(true) : cur[0] === 'L' ? lfo(+cur[1] - 1, true) : cur[0] === 'E' ? env(+cur[1] - 3, true) : `<div class="mcard"><div class="mhead"><b>${SRCS[cur]}</b>${wave(cur)}</div>${xpanel(cur[0] === 'T' ? 'tides' : 'marb')}</div>`;
     return tabs + h + `<div class="mxsrc" style="--c:${MOD_COL[cur]}">${panel}</div>`;
   }
-  return tabs + scope(['L1', 'L2', 'L3', 'E3', 'E4', 'EX']) + `<div class="mcards">${lfo(0)}${lfo(1)}${lfo(2)}${env(0)}${env(1)}</div>`;
+  return tabs + scope(['L1', 'L2', 'L3', 'E3', 'E4']) + `<div class="mcards">${lfo(0)}${lfo(1)}${lfo(2)}${env(0)}${env(1)}</div>`;
 }
 document.addEventListener('scroll', e => { if (e.target.classList && e.target.classList.contains('mmxw')) { S.mxX = e.target.scrollLeft; mxThumb(); } }, true);
 function mxDown(e, el) {
@@ -2645,10 +2638,7 @@ function drawDock() {
     if (S.panes.play) {
       if (S.pm === 'xy') S.pm = 'grid';
       const padlike = drum || isBrk(t), opts = padlike ? [['keys', 'PADS']] : [['grid', 'GRID'], ['keys', 'KEYS'], ['chord', 'CHORD'], ['tonnetz', 'TONNETZ'], ['hex', 'HEX']];
-      const exRouted = t.slots && t.slots.some(sl => sl.src === 'EX' && sl.dst && sl.dst !== '-' && Math.abs(sl.amt) > .005);
-      const exAx = exprAxisFor(t, S.pm).toUpperCase();
-      const exBtn = !padlike && (S.pm === 'grid' || S.pm === 'keys' || S.pm === 'hex') ? `<button id="exprpill" class="btn sm exprpill ${exRouted ? 'on' : ''}" data-act="expr_jump" aria-label="Expression mod source (${exAx}-slide): open Mod Matrix">EX:${exAx}</button>` : '';
-      pane('play', (padlike ? '' : `<select class="vsel" data-pmode aria-label="Play mode">${opts.map(([k, l]) => `<option value="${k}" ${S.pm === k || padlike ? 'selected' : ''}>${l}</option>`).join('')}</select>`) + (padlike ? (drum ? bankChips(t) : '') : `<span class="oct">OCT <button class="btn sm" data-act="oct:-1" aria-label="Octave down">-</button>${S.octave}<button class="btn sm" data-act="oct:1" aria-label="Octave up">+</button><button class="btn sm" data-act="sheet:scale">${NOTE[S.root]} ${S.scale.toUpperCase().slice(0, 5)}</button>${exBtn}${S.pm === 'tonnetz' ? `<button class="btn sm ${S.theme.strum !== 'off' ? 'on' : ''}" data-act="ab:strum:${S.theme.strum !== 'off' ? 'off' : 'on'}" aria-label="Strum strip above the lattice (shown while PLAY is the only pane open); off gives the lattice the room">STRUM</button><button class="btn sm ${S.theme.tzpath === 'on' ? 'on' : ''}" data-act="tz_path" aria-label="Path: a slide becomes a chord loop that keeps playing, with a melody from the note that moves">PATH</button>` : ''}${S.pm === 'grid' || S.pm === 'hex' ? segBtn('glay', ['SCALE', 'ALL'], S.theme.glay === 'chrom' ? 1 : 0, 'Show scale notes active only, or all chromatic notes playable') : ''}</span>`), hapWrap(keysBody(t)));
+      pane('play', (padlike ? '' : `<select class="vsel" data-pmode aria-label="Play mode">${opts.map(([k, l]) => `<option value="${k}" ${S.pm === k || padlike ? 'selected' : ''}>${l}</option>`).join('')}</select>`) + (padlike ? (drum ? bankChips(t) : '') : `<span class="oct">OCT <button class="btn sm" data-act="oct:-1" aria-label="Octave down">-</button>${S.octave}<button class="btn sm" data-act="oct:1" aria-label="Octave up">+</button><button class="btn sm" data-act="sheet:scale">${NOTE[S.root]} ${S.scale.toUpperCase().slice(0, 5)}</button>${S.pm === 'tonnetz' ? `<button class="btn sm ${S.theme.strum !== 'off' ? 'on' : ''}" data-act="ab:strum:${S.theme.strum !== 'off' ? 'off' : 'on'}" aria-label="Strum strip above the lattice (shown while PLAY is the only pane open); off gives the lattice the room">STRUM</button><button class="btn sm ${S.theme.tzpath === 'on' ? 'on' : ''}" data-act="tz_path" aria-label="Path: a slide becomes a chord loop that keeps playing, with a melody from the note that moves">PATH</button>` : ''}${S.pm === 'grid' || S.pm === 'hex' ? segBtn('glay', ['SCALE', 'ALL'], S.theme.glay === 'chrom' ? 1 : 0, 'Show scale notes active only, or all chromatic notes playable') : ''}</span>`), hapWrap(keysBody(t)));
     }
     if (S.panes.xy) {
       const a = axes(t);
@@ -3609,16 +3599,6 @@ document.addEventListener('click', e => {
     case 'modrm': { t.xmods = xmodsOf(t).filter(k => k !== x); if (XMODS[x]) t.slots.forEach(sl => { if (XMODS[x].srcs.includes(sl.src)) { sl.dst = '-'; sl.amt = 0; } }); S.modView = 'route'; renderPage(''); return; }
     case 'mxsel': S.modSel = x; renderPage(''); return;
     case 'exprcfg': { const c = exprCfgOf(t); c[x] = y; if (x === 'rel' && y === 'spring') { const st = exprStateOf(S.track); st.held = false; st.val = 0; st.relVal = 0; } renderPage(''); renderDock(); return; }
-    case 'expr_jump': {
-      const hasEx = t.slots && t.slots.some(sl => sl.src === 'EX' && sl.dst && sl.dst !== '-' && Math.abs(sl.amt) > .005);
-      if (!hasEx) {
-        const names = paramList(t).map(p => p.k);
-        const dst = names.includes('Cutoff') ? 'Cutoff' : (ctxNames(t)[0] || names[0] || 'Cutoff');
-        modSet(t, 'EX', dst, .5);
-      }
-      S.page = 3; S.modView = 'route'; S.modSel = 'EX'; S.view = 'track';
-      renderAll(); return;
-    }
     case 'mxjump': S.modSel = x; S.mxX = Math.max(0, modSrcsShown(t).indexOf(x)) * 57; renderPage(''); return;   // 57: a column and its gap
     case 'mshide': { S.modHide = S.modHide || {}; S.modHide[x] = !S.modHide[x]; renderPage(''); return; }
     case 'xyhold': t.xyhold = t.xyhold === false; renderDock(); return;
@@ -4049,7 +4029,7 @@ requestAnimationFrame(frame);
 </script>
 <script src="gb-wasm.js"></script>
 <script>
-const GB_VERSION = "v237";
+const GB_VERSION = "v238";
 /* ============================ real sound: Plaits + drum kit compiled to WebAssembly ============================
    The same C++ as the Android app's engine (Mutable Instruments Plaits, MIT) runs here in an AudioWorklet.
    Keys, the sequencer, and every knob on the screen drive it. The old oscillator blip stays as a fallback. */

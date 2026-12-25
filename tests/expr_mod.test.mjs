@@ -103,12 +103,13 @@ test('exprRelease decays smoothly in SPRING mode, holds in HOLD mode, and drives
   assert.equal(exprVal(t, 3.0), 0.75, 'HOLD mode preserves expression after finger lift');
 });
 
-test('EX (EXPR) Mod Matrix source, PLAY pill, and CSS indicators are wired', () => {
+test('EX (EXPR) Mod Matrix source, dedicated EXPR tab, and CSS key indicators are wired', () => {
   assert.ok(indexHtml.includes("EX: 'EXPR'"), 'EX label registered in SRCS');
   assert.ok(indexHtml.includes("'E4', 'EX', 'T1'"), 'EX registered in MOD_SRCS');
   assert.ok(indexHtml.includes("EX: '#e8a855'"), 'EX amber accent registered in MOD_COL');
   assert.ok(indexHtml.includes("case 'exprcfg':"), 'exprcfg action wired');
-  assert.ok(indexHtml.includes("case 'expr_jump':"), 'expr_jump action wired');
-  assert.ok(indexHtml.includes('id="exprpill"'), 'PLAY EXPR pill wired');
-  assert.ok(stylesCss.includes('.exprpill'), 'EXPR pill CSS present in styles.css');
+  assert.ok(indexHtml.includes("['expr', 'EXPR']"), 'Dedicated EXPR tab present in MOD page tabs');
+  assert.ok(indexHtml.includes("if (view === 'expr') return tabs + scope(['EX'])"), 'EXPR tab renders live scope + card');
+  assert.equal(indexHtml.includes('id="exprpill"'), false, 'PLAY header stays uncluttered without an extra EXPR button');
+  assert.ok(stylesCss.includes('#kb .down::after'), 'Pressed key/pad EXPR feedback CSS present in styles.css');
 });

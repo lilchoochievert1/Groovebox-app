@@ -2,6 +2,12 @@
 
 All notable changes to **Groovebox** are documented here.
 
+## [v238] - 2026-12-24
+### Dedicated `EXPR` Tab in `MOD` Page
+- **Dedicated `EXPR` Tab (`MOD → EXPR`):** Promoted `EXPR` to its own top-level tab in the `MOD` page alongside `ROUTING`, `LFO/ENV`, `SWELL`, and `RANDOM`, featuring its own full-width live scope (`scope(['EX'])`) and `AUTO | Y UP/DN | X L/R`, `0→1 | ±BI`, `SPRING | HOLD`, and `Sens` controls.
+- **Uncluttered `PLAY` Header:** Removed the `EX:Y` / `EX:X` button from the `PLAY` header so `EXPR` lives purely as a native Mod Matrix source & `MOD` tab while still providing live amber visual feedback on pressed keys/pads and `HEX` cells.
+- Updated `tests/expr_mod.test.mjs` and bumped `GB_VERSION` to `"v238"` and `sw.js` cache key to `'gb-v238'`.
+
 ## [v237] - 2026-12-24
 ### Orientation-Aware `EXPR` Mod Matrix Source (`KEYS`, `GRID` & `HEX`)
 - **First-Class `EX` (`EXPR`) Mod Matrix Source (`EXPR_MOD`):** Added **`EXPR`** (`#e8a855`) directly into Groovebox's Mod Matrix alongside `LFO1–3` and `ENV3–4`, so you can drag bipolar modulation depth from thumb expression to **any combination of track parameters** (Cutoff, Reso, Timbre, Morph, Pos A, Fold, Bright, FX Mix, etc.) and see it live on the Mod scope.
