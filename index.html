@@ -1960,8 +1960,8 @@ function mxBarDown(e, bar) {   // drag the window, or touch anywhere on the bar 
 }
 function pageMod(t) {
   const added = xmodsOf(t), canAdd = Object.keys(XMODS).filter(k => !added.includes(k));
-  let view = ['src', 'expr', 'chaos', 'tides', 'marb', 'add'].includes(S.modView) || (S.modView === 'lanes' && lanesAt() === 'mod') ? S.modView : 'route';
-  if ((view === 'tides' || view === 'marb' || view === 'expr' || view === 'chaos') && !added.includes(view)) view = 'route'; if (view === 'add' && !canAdd.length) view = 'route';
+  let view = ['src', 'add'].includes(S.modView) || XMODS[S.modView] || (S.modView === 'lanes' && lanesAt() === 'mod') ? S.modView : 'route';
+  if (XMODS[view] && !added.includes(view)) view = 'route'; if (view === 'add' && !canAdd.length) view = 'route';
   // a live scope on each source page (not on the matrix): Tides' four outputs, Marbles' four, CHAOS's three, EXPR, or the LFOs and envelopes together
   const scope = srcs => `<div class="mscope"><canvas id="mscope" data-srcs="${srcs.join(',')}" aria-label="${srcs.map(k => SRCS[k]).join(', ')}, live"></canvas><div class="mlegend">${srcs.map(k => `<button class="mleg ${(S.modHide || {})[k] ? 'off' : ''}" data-act="mshide:${k}" style="--mc:${MOD_COL[k]}" aria-label="Show or hide ${SRCS[k]} in the scope">${SRCS[k]}</button>`).join('')}</div></div>`;
   const tabs = `<div class="chips2 modtabs">${[['route', 'ROUTING'], ...added.map(k => [k, XMODS[k].label]), ['src', 'LFO/ENV']].concat(lanesAt() === 'mod' ? [['lanes', 'LANES']] : []).map(([k, l]) => `<button class="btn sm ${view === k ? 'on' : ''}" data-act="modpg:${k}">${l}</button>`).join('')}${canAdd.length ? `<button class="btn sm ${view === 'add' ? 'on' : ''}" data-act="modpg:add" aria-label="Add a modulator">+</button>` : ''}</div>`;
@@ -2002,7 +2002,7 @@ function pageMod(t) {
         <span style="width:6px"></span>
         ${pill('rel', 'spring', 'SPRING')}${pill('rel', 'hold', 'HOLD')}
       </div>
-      <div class="knobs mk">${knob('Sens', () => c.sens ?? .5, v => { c.sens = v; }, { def: .5, key: null, size: 44, fmt: v => Math.round(110 - v * 80) + 'px' })}</div>
+      <div class="knobs ${showWave ? 'mk' : ''}">${knob('Sens', () => c.sens ?? .5, v => { c.sens = v; }, { def: .5, key: null, size: showWave ? 44 : 48, glyph: 'T:velSens', fmt: v => Math.round(110 - v * 80) + 'px' })}</div>
       ${!showWave ? `<div class="hint" style="margin:6px 0 0">AUTO: Y-SLIDE ON KEYS/GRID · X-SLIDE ON HEX. ROUTE DEPTH IN ROUTING.</div>` : ''}</div>`;
   };
   if (view === 'expr') return tabs + scope(['EX']) + `<div class="mcards">${exprCard(false)}</div>`;
@@ -3731,7 +3731,7 @@ document.addEventListener('click', e => {
     case 'mlay': S.theme.mlay = x; applyTheme(); renderAll(); renderSheet(); return;
     case 'recl': S.theme.recl = x; applyTheme(); renderSheet(); return;
     case 'xyrel': S.theme.xyrel = x; applyTheme(); renderSheet(); return;
-    case 'modpg': S.modView = ['src', 'tides', 'marb', 'add', 'lanes'].includes(x) ? x : 'route'; renderPage(''); return;
+    case 'modpg': S.modView = (['src', 'add', 'lanes'].includes(x) || !!XMODS[x]) ? x : 'route'; renderPage(''); return;
     case 'modadd': { const a = xmodsOf(t); if (XMODS[x] && !a.includes(x)) a.unshift(x); S.modView = x; renderPage(''); return; }   // newest first, ahead of the rest
     case 'modrm': { t.xmods = xmodsOf(t).filter(k => k !== x); if (XMODS[x]) t.slots.forEach(sl => { if (XMODS[x].srcs.includes(sl.src)) { sl.dst = '-'; sl.amt = 0; } }); S.modView = 'route'; renderPage(''); return; }
     case 'mxsel': S.modSel = x; renderPage(''); return;
@@ -4170,7 +4170,7 @@ requestAnimationFrame(frame);
 </script>
 <script src="gb-wasm.js"></script>
 <script>
-const GB_VERSION = "v242";
+const GB_VERSION = "v243";
 /* ============================ real sound: Plaits + drum kit compiled to WebAssembly ============================
    The same C++ as the Android app's engine (Mutable Instruments Plaits, MIT) runs here in an AudioWorklet.
    Keys, the sequencer, and every knob on the screen drive it. The old oscillator blip stays as a fallback. */

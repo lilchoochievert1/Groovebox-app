@@ -60,5 +60,6 @@ test('CHAOS XMODS tab, CX/CY/CZ columns, and native T: telemetry glyphs on CHAOS
   assert.ok(indexHtml.includes('id="chphase"'), '2D phase portrait canvas wired in CHAOS tab');
   assert.ok(indexHtml.includes("K('Rate', 'rate', 'T:swRate'"), 'CHAOS uses native T: telemetry glyphs');
   assert.ok(indexHtml.includes("tk('sat', 'Sat', 'T:driveCurve'"), 'Tape Machine uses native T: telemetry glyphs');
+  assert.ok(indexHtml.includes("case 'modpg': S.modView = (['src', 'add', 'lanes'].includes(x) || !!XMODS[x]) ? x : 'route';"), 'modpg opens full-window editors for all XMODS tabs (EXPR, CHAOS, SWELL, PACHINKO)');
   assert.ok(stylesCss.includes('.chscopes'), 'CHAOS scope grid CSS present in styles.css');
 });

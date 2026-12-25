@@ -2,6 +2,12 @@
 
 All notable changes to **Groovebox** are documented here.
 
+## [v243] - 2026-12-25
+### Full-Window `CHAOS` & `EXPR` Mod Editor Tabs Fix
+- **Fixed `modpg` Tab Dispatcher:** Updated `case 'modpg':` and `pageMod()` in `index.html` to accept any key registered in `XMODS` (instead of a hardcoded `['tides', 'marb']` list), so tapping **`CHAOS`** or **`EXPR`** in the `MOD` tab bar now opens their full-window editor (scope, 2D phase portrait, controls, and `REMOVE`) instead of bouncing back to `ROUTING`.
+- **Native `T:` Glyph on `EXPR` `Sens` Knob:** Upgraded the `Sens` knob in `exprCard` to `T:velSens` (48 px in full-window view).
+- Added regression assertion in `tests/chaos_mod.test.mjs` and bumped `GB_VERSION` / `sw.js` cache to `v243`.
+
 ## [v242] - 2026-12-25
 ### `CHAOS` Strange Attractor Modulator (`MOD → +`) & Native `T:` Glyphs on Tape Machine
 - **`CHAOS` Strange Attractor Modulator (`XMODS.chaos`, `MOD → +`):** Added a per-track strange-attractor modulator providing 3 coupled bipolar Mod Matrix columns (`CX`, `CY`, `CZ` in `MOD → ROUTING`) driven by a 4th-order Runge-Kutta (`chaosStep`) engine with 4 selectable models (**`LORENZ`**, **`ROSSLER`**, **`THOMAS`**, **`PENDULUM`**), divergence protection, live 3-trace oscilloscope + 2D phase portrait (`#chphase`), **`⚡ NUDGE`** state perturbation, **`REMOVE`**, and 5 native `T:` telemetry knobs (`Rate`, `Chaos`, `Smooth`, `Spread`, `Bias`).
