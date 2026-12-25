@@ -10,22 +10,30 @@ Read `docs/ARCHITECTURE.md` alongside this skill before editing `index.html`, `s
 ## Core Rules
 
 1. **Zero-build HTML/CSS/JS stack**:
-   - The app runs directly from static files (`index.html`, `gb-wasm.js`, `sw.js`, `manifest.webmanifest`, `banks/`, `menu-lab.html`) served via GitHub Pages (`.nojekyll` enabled).
+   - The app runs directly from static files (`index.html`, `styles.css`, `gb-wasm.js`, `gb-bank.js`, `sw.js`, `manifest.webmanifest`, `banks/`, `menu-lab.html`) served via GitHub Pages (`.nojekyll` enabled).
    - Do not introduce bundlers, transpilers, or runtime npm dependencies.
+   - Any new local `<script src="...">` or `<link rel="stylesheet" href="...">` referenced by `index.html` **must** also be added to `FILES` in `sw.js` (enforced by `scripts/check.mjs`).
 2. **Zero-dependency Node 22 ESM tooling & tests**:
    - All scripts (`scripts/*.mjs`) and tests (`tests/**/*.test.mjs`) must use standard Node 22 ESM and built-in Node modules only (`node:test`, `node:assert/strict`, `node:fs`, `node:path`, `node:vm`, etc.) with zero third-party packages.
+   - Keep `tests/reliability.test.mjs` (shared `AudioContext`, Storage Manager, WAV export, `PF_PACK`/migrations, Undo/Redo, WSOLA), `tests/perform_punch.test.mjs`, and `tests/wavetable.test.mjs` passing, and add tests for any new persistence, storage, or DSP changes.
 3. **Never weaken existing tests**:
    - Do not delete, skip, loosen assertions, or narrow coverage on existing tests to make a change pass. If intended behavior changes, update tests explicitly with clear justification.
-4. **Preserve backwards compatibility**:
+4. **Shared `AudioContext` invariant**:
+   - Never call `new AudioContext()` / `new webkitAudioContext()` directly or reference `GB.ctx`. Always obtain the shared context via `gbAudioCtx()` (48 kHz, `latencyHint: 'interactive'`, synced to `GB.ac` and recreated if closed) to prevent Safari active-context exhaustion and sample-rate mismatches.
+5. **Preserve backwards compatibility & storage invariants**:
    - Keep `localStorage` keys and schemas backwards-compatible:
-     - `gb-presets` (user-saved presets)
-     - `gb-pre-favs` (favorited preset IDs)
-     - `PF_PACK` / project storage (song state, clips, automation, kits, presets/favs backup)
+     - `gb-auto` (autosave working copy; quota failures set `window.GB_AUTO_FULL = true` and surface in `SET // STORAGE`)
+     - `gb-theme` (UI skin, layout, haptics, experiments)
+     - `gb-presets` (user-saved presets), `gb-pre-favs` (favorited preset IDs), `gb-pre-aud` (preset preview toggle)
+     - `gb-wt-favs` (favorited wavetables), `gb-midi` (MIDI mappings), `gb-late` (diagnostics)
+     - `PF_PACK` / project JSON (song state, clips, automation, kits, presets/favs backup; strip `_`-prefixed ephemeral keys and `pfSlot` temporary FX on save)
+   - Keep the 4 IndexedDB databases (`gb-projects`, `gb-reels` [captures + `::drums`/`::bass`/`::vocals`/`::other` stems], `gb-kits`, `gb-breaks`) backwards-compatible.
+   - If you add any new field on a track or clip that references a `gb-reels` ID, update `stCollectUsedReels()` in `STORAGE_MGR` so `SET // STORAGE` pruning never deletes in-use audio.
    - Keep Service Worker (`sw.js`) offline behavior intact: network-first navigation for `index.html`, cache-first precaching for static assets and `banks/`, and clean cache rollover when `CACHE` is bumped.
-5. **Protect `gb-wasm.js`**:
+6. **Protect `gb-wasm.js`**:
    - **Never view, grep, or print `gb-wasm.js` in full** (~1.57 MB single-line base64 WASM blob).
    - Keep `gb-wasm.js` externalized via `<script src="gb-wasm.js"></script>` in `index.html`; never inline large base64 blobs back into `index.html`.
-6. **Keep `main` green**:
+7. **Keep `main` green**:
    - `node scripts/check.mjs` must pass locally and in CI (`.github/workflows/check.yml`) on every PR and push to `main`.
 
 ## Three-Agent TDD Workflow

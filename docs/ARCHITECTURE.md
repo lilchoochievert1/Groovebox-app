@@ -5,44 +5,47 @@
 
 ## Runtime Overview
 
-1. **`index.html`** — Single-page app containing CSS, markup, state management, canvas displays, sequencers, preset browser, and AudioWorklet host logic.
-2. **`gb-wasm.js`** — Loaded synchronously via `<script src="gb-wasm.js"></script>` right before the DSP bootstrap `<script>`. Defines `GB_WASM`, decoded by `gbWasmBytes()` in `index.html` and instantiated inside an `AudioWorklet` (with `ScriptProcessor` fallback in `gbFallback()`).
-3. **`sw.js`** — Offline-first service worker. Uses network-first for navigation (`index.html`) so updates appear on first visit, and cache-first for precached assets (`gb-wasm.js`, icons, and `banks/`).
+1. **`index.html`** — Single-page app containing markup, state management, canvas displays, sequencers, preset browser, Storage Manager (`SET // STORAGE`), and AudioWorklet host logic. All audio features share a single `AudioContext` via `gbAudioCtx()` (`GB.ac`).
+2. **`styles.css`** — Externalized hardware-bezel stylesheet (dark/amber/paper/steel themes, `.gdraw-grid`, sheets, presets, knobs, Look Lab).
+3. **`gb-wasm.js`** — Loaded synchronously via `<script src="gb-wasm.js"></script>` right before the DSP bootstrap `<script>`. Defines `GB_WASM`, decoded by `gbWasmBytes()` in `index.html` and instantiated inside an `AudioWorklet` (with `ScriptProcessor` fallback in `gbFallback()`).
+4. **`gb-bank.js`** — Loaded synchronously via `<script src="gb-bank.js"></script>`. Defines `GB_BANK` (bundled sample & break bank metadata and attribution credits).
+5. **`sw.js`** — Offline-first service worker. Uses network-first for navigation (`index.html`) so updates appear on first visit, and cache-first for precached assets (`styles.css`, `gb-wasm.js`, `gb-bank.js`, icons, and `banks/`).
 
 ## `index.html` Section Map
 
-Approximate line anchors (post-`GB_WASM` extraction):
+Approximate line anchors (post-`styles.css` & `gb-bank.js` extraction):
 
 | Section | ~Line | Description |
 | --- | --- | --- |
-| `<style>` | 10 | Base layout, dark hardware theme, `.gdraw-grid`, sheets, presets, knobs |
-| Look Lab CSS | 951 | Extended labels, cut corners, recessed screens, corner brackets |
-| Data & State | 1523 | Engines, tracks, default state, scales, curated presets (`PRE_CURATED`) |
-| Helpers | 1764 | Math, formatting, DOM utilities |
-| Glyphs | 1980 | 36×36 vector parameter glyphs and tile icons (`engTileIcon`, `fxTileIcon`) |
-| Params / Mod / Auto | 2134 | Parameter getters/setters, modulation routing, automation |
-| Knobs & Sliders | 2328 | Canvas knobs, vertical sliders, waveform/filter displays |
-| Perform Page | 2762 | Perform XY pads, scene triggers, bus macros |
-| Chrome & Device Pages | 2895 | Header, transport, track rail, engine source/FX/mod pages |
-| Session & Bottom Tools | 3425 | Clip grid, mixer, PLAY / SEQ / AUTO dock, Chord mode |
-| Sheets | 4005 | Engine selector, Source/Mode + Presets sheet, FX, Send To, Kits |
-| Actions & Pointer | 4451 | Event handlers, preset save/load/rename/tags, drag interactions |
-| Boot | 5241 | `applyTheme()`, `renderAll()`, `requestAnimationFrame(frame)` |
-| WASM / AudioWorklet | 5507 | `<script src="gb-wasm.js"></script>`, `GB_VERSION`, Plaits + drums DSP bridge, `WT_EXTRA` AudioWorklet |
-| Undo / Projects / Presets | 6200 | Undo/redo stack, `PF_PACK` project save/load, preset persistence |
-| Samples, Radio, Stems & Sections | 7700 | `GB_BANK`, Sampler, Looper, Mangle, Live Radio Sampler, STFT Stem Splitter, Auto-BPM Bar-Locked Sections & Send to Scene |
-| Breaks & Gen FX Sequencer | 13400 | Drum break slicing, Breakbeat Generator (`GEN`), 4-bar overlapping FX sequencer, manual `CLASSIC CHOP` |
-| MIDI & Generative Seq | 9700 | Web MIDI mapping, Marbles, Cartesian, GEN // VOICE |
-| Perform Macros & Menus | 10900 | Scenes/crossfader, `clipRecall`, 4 bus pads, GROOVE drum gen, in-app menus |
-| Clock & Source Layout | 13900 | Sequencer tick timer, play/stop, source page layout |
+| Data & State | 25 | Engines, tracks, default state, scales, curated presets (`PRE_CURATED`) |
+| Helpers & Shared Audio | 270 | Math, formatting, DOM utilities, `gbAudioCtx()` shared AudioContext |
+| Glyphs | 495 | 36×36 vector parameter glyphs and tile icons (`engTileIcon`, `fxTileIcon`) |
+| Params / Mod / Auto | 650 | Parameter getters/setters, modulation routing, automation |
+| Knobs & Sliders | 845 | Canvas knobs, vertical sliders, waveform/filter displays |
+| Perform Page | 1275 | Perform XY pads, KO-II Punch-In FX layouts (`2×6`, `4 XY`, `1×8`, `12P`), scenes |
+| Chrome & Device Pages | 1410 | Header, transport, track rail, engine source/FX/mod pages |
+| Session & Bottom Tools | 1940 | Clip grid, mixer, PLAY (`HEX`/keys/pads) / SEQ / AUTO dock, Chord mode |
+| Sheets | 2520 | Engine selector, Source/Mode + Presets sheet, FX, Settings (`STORAGE`, etc.) |
+| Actions & Pointer | 2970 | Event handlers, preset save/load/rename/tags, drag interactions |
+| WASM / AudioWorklet | 3950 | `<script src="gb-wasm.js"></script>`, `GB_VERSION`, Plaits + drums DSP, `GBPFX`, `WT_EXTRA` |
+| Undo / Projects / Presets | 5030 | `projectShape`/`projectLoad`/`pjSafeLoad`, Undo/Redo (`HIST`), preset persistence |
+| Samples, Radio, Stems & Storage | 6635 | `<script src="gb-bank.js"></script>`, `STORAGE_MGR`, Radio Sampler, STFT Stems, WSOLA Warp |
+| MIDI & Generative Seq | 8360 | Web MIDI mapping, Marbles, Cartesian, GEN // VOICE |
+| Perform Macros & Menus | 9560 | Scenes/crossfader, `clipRecall`, 4 bus pads, GROOVE drum gen, in-app menus |
+| Breaks & Gen FX Sequencer | 12100 | Drum break slicing, Breakbeat Generator (`GEN`), 4-bar overlapping FX sequencer |
 
-## Persistence (`localStorage` Keys)
+## Persistence (`localStorage` & IndexedDB)
 
-- `gb-presets` — User-saved presets (array of preset objects with `id`, `name`, `eng`, `tag`, `data`, etc.)
-- `gb-pre-favs` — Array of favorited preset IDs (factory & user)
-- `gb-pre-aud` — Non-destructive preset preview toggle state
-- `gb-wt-favs` — Favorited wavetable indices (backed up in `PF_PACK`)
-- `PF_PACK` / project storage — Full song state, clips (including per-clip `lpBars`), automation, kits, plus `gb-presets` & favs backup
+- **IndexedDB databases:**
+  - `gb-projects` (`p`) — Saved projects, metadata, and version snapshots (`PF_PACK` JSON).
+  - `gb-reels` (`reels`) — User captures (`rad-*`, `m-*`, `f-*`), cached STFT stems (`*::drums`, `*::bass`, `*::vocals`, `*::other`), and radio banks. Managed & safely pruned via `SET // STORAGE` (`stCollectUsedReels`).
+  - `gb-kits` (`meta`, `pcm`) — Imported custom drum kits.
+  - `gb-breaks` (`meta`, `aud`) — Imported custom breakbeat packs.
+- **`localStorage` keys:**
+  - `gb-auto` — Autosave working copy (sets `window.GB_AUTO_FULL = true` on quota error).
+  - `gb-theme` — Theme, layout, haptics, and experiments preferences.
+  - `gb-presets`, `gb-pre-favs`, `gb-pre-aud` — User presets, favorites, and auto-audition toggle.
+  - `gb-wt-favs`, `gb-midi`, `gb-late` — Wavetable favorites, MIDI map, and diagnostics.
 
 ## Release Checklist
 

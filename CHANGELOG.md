@@ -2,6 +2,15 @@
 
 All notable changes to **Groovebox** are documented here.
 
+## [v236] - 2026-12-24
+### Storage Manager, Shared `AudioContext`, Zero-Build Modularization & Reliability Suite
+- **Settings Storage & Captures Manager (`SET // STORAGE`, `STORAGE_MGR`):** Added a hardware-native storage panel in `SETTINGS` with browser quota telemetry (`navigator.storage.estimate()`), per-store breakdown (`gb-projects`, `gb-reels` captures & cached stems, `gb-kits`, `gb-breaks`, `localStorage`), capture audition (`▶`/`■`), 16-bit PCM mono/stereo WAV export (`stEncodeWav`), 2-tap delete, and safe **`PRUNE UNUSED STEMS`** / **`PRUNE ORPHANS`** that scan the live session, all saved projects, and version snapshots (`stCollectUsedReels`) so in-use audio is never removed.
+- **Autosave Quota Visibility (`GB_AUTO_FULL`):** `writeAuto()` now tracks `localStorage` quota failures via `window.GB_AUTO_FULL` and surfaces a clear warning in `SET // STORAGE` instead of failing silently.
+- **Unified Shared `AudioContext` (`gbAudioCtx()`):** Consolidated all 5 `AudioContext` creation sites (`toneBlip`, `gbUnlock`, `smpAudStart`, `lpCatch`, `voiceStart`) onto a single 48 kHz shared context synced to `GB.ac`, fixing the `GB.ctx` typo that previously spawned duplicate contexts during loop audition and `CATCH`.
+- **Zero-Build Modularization (`styles.css`, `gb-bank.js`) & Precache Guard:** Extracted the 1,616-line stylesheet into `styles.css` (189 KB) and `GB_BANK` catalog into `gb-bank.js` (13 KB), added both to `sw.js` `FILES`, and upgraded `scripts/check.mjs` to automatically enforce existence, JS syntax, and `sw.js` precache coverage for every local asset referenced by `index.html`.
+- **Reliability Test Suite (`tests/reliability.test.mjs`) & Persistent Git Skills:** Added 6 zero-dependency Node 22 tests covering shared `AudioContext`, storage orphan/stem classification, WAV export, `PF_PACK` persistence & legacy migrations, Undo/Redo, WSOLA time-stretch, and extracted assets; documented all persistent engineering/storage/audio invariants in `.claude/skills/develop-groovebox/SKILL.md` and refreshed `docs/ARCHITECTURE.md` and `README.md`.
+- Bumped `GB_VERSION` to `"v236"` and `sw.js` cache key to `'gb-v236'`.
+
 ## [v235] - 2026-12-24
 ### Upgraded Beat Repeat, KO-II AudioWorklet Punch-In DSP & Bus-Specific Latches
 - **Upgraded Beat Repeat & KO-II Master AudioWorklet Stage (`gbPfxMk`, `GBPFX`):** Fixed the silent-buffer stutter bug by running a continuously-hot 3-second stereo ring buffer inside `GBProc` (and `gbFallback`), powering click-free tempo-synced **`STUT 1/4`**, **`STUT 1/8`**, **`STUT 1/16`**, pitched metallic **`RING REP`**, pitch-climbing **`RISER REP`**, KO-II **`TAPE STOP`** vinyl brake, live slip **`REVERSE`**, and 1/16th **`CHOP GATE`** with zero bus FX slots consumed and full Bounce WAV capture.

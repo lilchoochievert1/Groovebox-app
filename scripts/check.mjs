@@ -224,7 +224,32 @@ runCheck('sw.js FILES existence and banks/ precache coverage', () => {
     throw new Error(`banks/ files missing from sw.js FILES: ${uncachedBanks.join(', ')}`);
   }
 
-  return `${files.length} precached entries, ${bankFiles.length}/${bankFiles.length} banks/ covered`;
+  // Ensure every local <script src="..."> and <link rel="stylesheet" href="..."> in index.html is precached and valid
+  const localAssets = [];
+  const srcRe = /<script\b[^>]*\bsrc\s*=\s*["']([^"']+)["'][^>]*>/gi;
+  let m;
+  while ((m = srcRe.exec(indexHtml)) !== null) {
+    const u = m[1];
+    if (!/^https?:|^data:|^\/\//i.test(u)) localAssets.push({ type: 'js', path: u.replace(/^\.\//, '') });
+  }
+  const cssRe = /<link\b[^>]*\brel\s*=\s*["']stylesheet["'][^>]*\bhref\s*=\s*["']([^"']+)["'][^>]*>/gi;
+  while ((m = cssRe.exec(indexHtml)) !== null) {
+    const u = m[1];
+    if (!/^https?:|^data:|^\/\//i.test(u)) localAssets.push({ type: 'css', path: u.replace(/^\.\//, '') });
+  }
+  for (const asset of localAssets) {
+    if (!fs.existsSync(path.join(ROOT, asset.path))) {
+      throw new Error(`index.html references missing local asset: ${asset.path}`);
+    }
+    if (!normalizedSet.has(asset.path)) {
+      throw new Error(`local asset referenced by index.html is missing from sw.js FILES: ${asset.path}`);
+    }
+    if (asset.type === 'js' && asset.path !== 'gb-wasm.js') {
+      nodeSyntaxCheck(asset.path);
+    }
+  }
+
+  return `${files.length} precached entries, ${bankFiles.length}/${bankFiles.length} banks/ + ${localAssets.length} local assets covered`;
 });
 
 // 6. manifest.webmanifest JSON and icon existence

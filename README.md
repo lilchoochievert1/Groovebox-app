@@ -16,13 +16,15 @@ Then open `http://localhost:8000/` in a modern browser. It is also deployed dire
 
 | Path | Purpose |
 | --- | --- |
-| `index.html` | Main application (CSS, DOM, UI renderer, state, sequencers, presets, AudioWorklet glue) |
+| `index.html` | Main application (markup, UI renderer, state, sequencers, presets, Storage Manager, AudioWorklet glue) |
+| `styles.css` | Externalized Groovebox hardware-bezel stylesheet |
 | `gb-wasm.js` | Base64-encoded WebAssembly DSP engine (`const GB_WASM = ...`, ~1.57 MB). **Do not open or print in full** — kept separate so `index.html` stays fast and safe to edit. |
-| `sw.js` | Offline PWA service worker precaching `index.html`, `gb-wasm.js`, icons, and audio/break banks |
+| `gb-bank.js` | Bundled sample & break bank catalog and attribution credits (`GB_BANK`) |
+| `sw.js` | Offline PWA service worker precaching `index.html`, `styles.css`, `gb-wasm.js`, `gb-bank.js`, icons, and audio/break banks |
 | `manifest.webmanifest` | PWA manifest |
 | `banks/` | Bundled sample banks (`banks/audio/`, `banks/breaks/`) |
-| `scripts/check.mjs` | Release verification script (syntax, version sync, precache coverage, unit tests) |
-| `tests/` | Zero-dependency Node 22 unit tests (`tests/wavetable.test.mjs`) |
+| `scripts/check.mjs` | Release verification script (syntax, version sync, local asset & precache coverage, unit tests) |
+| `tests/` | Zero-dependency Node 22 unit tests (`reliability.test.mjs`, `perform_punch.test.mjs`, `wavetable.test.mjs`) |
 | `menu-lab.html` | Standalone UI/menu experimentation sandbox |
 | `KANBAN.md` | Current release board (Done / Up Next) |
 | `CHANGELOG.md` | Version-by-version release notes |
@@ -31,6 +33,6 @@ Then open `http://localhost:8000/` in a modern browser. It is also deployed dire
 ## Documentation & Workflow
 
 - Check [`KANBAN.md`](KANBAN.md) for current priorities and what shipped recently.
-- Check [`CHANGELOG.md`](CHANGELOG.md) for version history (`v210`–`v229+`).
+- Check [`CHANGELOG.md`](CHANGELOG.md) for version history (`v210`–`v236+`).
 - Check [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) before editing `index.html` to jump straight to the right section without scanning the whole file.
 - Run `node scripts/check.mjs` before committing or pushing.
