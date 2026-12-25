@@ -8,6 +8,10 @@ All notable changes to **Groovebox** are documented here.
 - **Tactile `#000` LCD Dual-Bar Grid:** Tap or drag across the 8-step Loop 1 & Loop 2 bars with live dual playheads (`genPaint`), independent `− / +` lengths, `RAND 1` / `RAND 2` / `DICE`, and 3 native `T:` telemetry knobs (`Prob` `T:paJit`, `Gate` `T:drumDecay`, `Vel` `T:velSens`).
 - Added `docs/MINI_PLANS.md` feature log, updated `.claude/skills/develop-groovebox/SKILL.md` to the Hybrid Feature Workflow, added `tests/awake_gen.test.mjs`, and bumped `GB_VERSION` / `sw.js` cache to `v244`.
 
+#### [v244.3] - 2026-12-25 (`HEX` Zero-Clipping Bounds & Parity Centering)
+- **No Cut-Off `HEX` Pads:** Updated `hexLayout()` to filter using full hex vertex extents (`rx`/`ry` + `4 px` margin), align even/odd row and column parity so even counts fit cleanly, and center the surviving honeycomb inside the canvas so no pads are sliced off screen edges on mobile or desktop.
+- Added cross-viewport zero-clipping bounds tests in `tests/hex_layout.test.mjs` and bumped `GB_VERSION` / `sw.js` cache to `v244.3`.
+
 #### [v244.2] - 2026-12-25 (`HEX` Playability, Wicki-Hayden & Menu Icon)
 - **Larger `HEX` Pads & Dynamic Labels:** Increased `hexLayout()` radius (`26–46 px`, `w / 10.2`, `h / 6.4`), scaled note label typography with radius (`10–14 px`), and added shear-compensated axial bounds so wide viewports never clip corners or crowd redundant columns.
 - **`HARM | WICKI` Layout Toggle:** Added a persisted `HARM | WICKI` (`S.theme.hlay`) switch to the `HEX` play header so players can switch between the flat-top **Harmonic Table** (`+7` up, `+4` up-right, `-3` down-right) and pointy-top **Wicki-Hayden** (`+2` right with zero horizontal repetition, `+7` up-right, `+5` up-left, `+12` two rows up).

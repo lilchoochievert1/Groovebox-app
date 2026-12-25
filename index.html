@@ -4169,7 +4169,7 @@ requestAnimationFrame(frame);
 </script>
 <script src="gb-wasm.js"></script>
 <script>
-const GB_VERSION = "v244.2";
+const GB_VERSION = "v244.3";
 /* ============================ real sound: Plaits + drum kit compiled to WebAssembly ============================
    The same C++ as the Android app's engine (Mutable Instruments Plaits, MIT) runs here in an AudioWorklet.
    Keys, the sequencer, and every knob on the screen drive it. The old oscillator blip stays as a fallback. */
@@ -12113,9 +12113,13 @@ const HEX = { touches: new Map(), counts: new Map(), flashes: [] };
 function hexLayout(w, h) {
   const sc = SCALES[S.scale] || SCALES.Minor, allPlay = S.theme.glay === 'chrom' || sc.length >= 12;
   const wicki = S.theme.hlay === 'wicki';
-  const R = Math.max(26, Math.min(46, Math.min(w / 10.2, h / 6.4)));
-  const s3 = Math.sqrt(3), cx = w * 0.5, cy = h * 0.52;
+  const pad = 4, R = Math.max(24, Math.min(44, Math.min((w - pad * 2) / 11.2, (h - pad * 2) / 6.6)));
+  const s3 = Math.sqrt(3);
   const dx = wicki ? R * s3 : R * 1.5, dy = wicki ? R * 1.5 : R * s3;
+  const rx = wicki ? R * s3 * 0.5 : R, ry = wicki ? R : R * s3 * 0.5;
+  const nCols = Math.max(1, Math.floor((w - pad * 2 - rx * 2) / dx) + 1);
+  const nRows = Math.max(1, Math.floor((h - pad * 2 - ry * 2) / dy) + 1);
+  const cx = w * 0.5 + (nCols % 2 === 0 ? dx * 0.5 : 0), cy = h * 0.5 + (nRows % 2 === 0 ? dy * 0.5 : 0);
   const rBase = Math.ceil(h / (2 * dy)) + 1, qBase = Math.ceil(w / (2 * dx)) + 1;
   const qMax = wicki ? qBase + Math.ceil(rBase * 0.5) + 1 : qBase;
   const rMax = wicki ? rBase : rBase + Math.ceil(qBase * 0.5) + 1;
@@ -12124,13 +12128,19 @@ function hexLayout(w, h) {
     for (let r = -rMax; r <= rMax; r++) {
       const x = wicki ? cx + (q + r * 0.5) * dx : cx + q * dx;
       const y = wicki ? cy + r * dy : cy + (r + q * 0.5) * dy;
-      if (x < -R * 0.55 || x > w + R * 0.55 || y < -R * 0.55 || y > h + R * 0.55) continue;
+      if (x - rx < pad || x + rx > w - pad || y - ry < pad || y + ry > h - pad) continue;
       const midi = 12 * (S.octave + 1) + S.root + (wicki ? q * 2 - r * 5 : -r * 7 - q * 3);
       if (midi < 24 || midi > 108) continue;
       const rel = ((midi - S.root) % 12 + 12) % 12;
       const inScale = sc.includes(rel);
       hexes.push({ q, r, x, y, R, midi, inScale, isRoot: rel === 0, playable: allPlay || inScale, key: q + ',' + r });
     }
+  }
+  if (hexes.length) {
+    let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+    for (const hx of hexes) { if (hx.x < x0) x0 = hx.x; if (hx.x > x1) x1 = hx.x; if (hx.y < y0) y0 = hx.y; if (hx.y > y1) y1 = hx.y; }
+    const ox = w * 0.5 - (x0 + x1) * 0.5, oy = h * 0.5 - (y0 + y1) * 0.5;
+    for (const hx of hexes) { hx.x += ox; hx.y += oy; }
   }
   return { R, pointy: wicki, hexes };
 }

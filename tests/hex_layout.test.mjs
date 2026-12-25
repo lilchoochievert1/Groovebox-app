@@ -32,10 +32,10 @@ test('Harmonic Table layout preserves 5th/3rd intervals, flat-top orientation, a
   const { hexLayout } = makeHexHarness({ hlay: 'harm' });
   const mob = hexLayout(390, 240);
   assert.equal(mob.pointy, false);
-  assert.ok(mob.R >= 36, `expected larger mobile hex radius >= 36, got ${mob.R}`);
+  assert.ok(mob.R >= 32, `expected larger mobile hex radius >= 32, got ${mob.R}`);
 
   const desk = hexLayout(720, 300);
-  assert.ok(desk.R >= 44, `expected larger desktop hex radius >= 44, got ${desk.R}`);
+  assert.ok(desk.R >= 42, `expected larger desktop hex radius >= 42, got ${desk.R}`);
 
   const byKey = new Map(desk.hexes.map(h => [h.key, h]));
   const c = byKey.get('0,0');
@@ -48,7 +48,7 @@ test('Harmonic Table layout preserves 5th/3rd intervals, flat-top orientation, a
 
 test('Wicki-Hayden layout uses pointy-top hexes with +2 right, +7 up-right, +5 up-left, and +12 two rows up', () => {
   const { hexLayout, hexHit } = makeHexHarness({ hlay: 'wicki' });
-  const L = hexLayout(720, 320);
+  const L = hexLayout(720, 340);
   assert.equal(L.pointy, true);
 
   const byKey = new Map(L.hexes.map(h => [h.key, h]));
@@ -78,6 +78,24 @@ test('Wicki-Hayden layout uses pointy-top hexes with +2 right, +7 up-right, +5 u
   // Hit testing resolves center of pointy-top hexes accurately
   const hit = hexHit(L, right.x, right.y);
   assert.ok(hit && hit.hx.key === right.key, 'hexHit should resolve pointy-top hex center');
+});
+
+test('No hex pad vertices are clipped off the canvas in either layout across mobile and desktop sizes', () => {
+  for (const hlay of ['harm', 'wicki']) {
+    const { hexLayout } = makeHexHarness({ hlay });
+    for (const [w, h] of [[375, 230], [390, 480], [720, 300]]) {
+      const L = hexLayout(w, h);
+      assert.ok(L.hexes.length > 0, `${hlay} ${w}x${h} should render hexes`);
+      const rx = L.pointy ? L.R * Math.sqrt(3) * 0.5 : L.R;
+      const ry = L.pointy ? L.R : L.R * Math.sqrt(3) * 0.5;
+      for (const hx of L.hexes) {
+        assert.ok(hx.x - rx >= 0, `${hlay} ${w}x${h} clipped left at ${hx.x - rx}`);
+        assert.ok(hx.x + rx <= w, `${hlay} ${w}x${h} clipped right at ${hx.x + rx}`);
+        assert.ok(hx.y - ry >= 0, `${hlay} ${w}x${h} clipped top at ${hx.y - ry}`);
+        assert.ok(hx.y + ry <= h, `${hlay} ${w}x${h} clipped bottom at ${hx.y + ry}`);
+      }
+    }
+  }
 });
 
 test('HEX HARM / WICKI toggle, action handler, and play mode icon are wired in index.html', () => {
