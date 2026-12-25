@@ -1543,6 +1543,12 @@ body.sq-slate .row.sh .cell.b4:not(.on):not(.tail) { background-image: none !imp
 .row .cell.tail { background: color-mix(in srgb, var(--c, var(--ink)) 38%, #141413) !important; background-image: none !important; border-top: 1.5px solid var(--c, var(--ink)); border-bottom: 1.5px solid var(--c, var(--ink)); border-left: 0; border-right: 0; margin-left: -1px; z-index: 1; }
 .row .cell.tail.tend { border-right: 1.5px solid var(--c, var(--ink)); }
 .dgrid .dc.on { background: var(--c, var(--ink)) !important; background-image: none !important; border: 1.5px solid color-mix(in srgb, #fff 50%, var(--c, var(--ink))); }
+/* Restored scanning SEQ playhead (v252.1) + locked knob bar highlight */
+.row .cell.ph, .dgrid .dc.ph, .lens .lc.ph { box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--ink) 92%, #fff) !important; z-index: 3; }
+.row .cell.ph:not(.on):not(.tail), .dgrid .dc.ph:not(.on) { background-color: color-mix(in srgb, var(--ink) 18%, #181816) !important; }
+.row .cell.on.ph, .dgrid .dc.on.ph { filter: brightness(1.22); }
+.knob.lk .kbar u { background: var(--mag) !important; }
+.knob.lk .kv b { color: var(--mag); }
 /* Folder tabs (v203.1): Default OPEN (seamless slanted outline flush with page border) + SOLID (OG) & CHAMFER options in SET > LOOK */
 body.ft-open .pt.on { color: var(--ink) !important; }
 body.ft-open .pt.on::before { background: var(--ink) !important; bottom: -1px !important; }

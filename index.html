@@ -1068,12 +1068,15 @@ function plockSet(held, t, key, v) {
   const m = plockMap(held, true);
   if (!m) return;
   m[key] = v;
+  held.used = true;
+  if (typeof held.onUsed === 'function') held.onUsed();
   if (t && Array.isArray(t.lanes) && !t.lanes.includes(key)) t.lanes.push(key);
 }
 function plockClearParam(held, key) {
   const m = key ? plockMap(held, false) : null;
   if (!m || !(key in m)) return;
   delete m[key];
+  held.used = true;
   if (held.clip && held.clip.hk && held.k && Object.keys(m).length === 0) {
     delete held.clip.hk[held.k];
   }
@@ -1082,6 +1085,24 @@ function plockClearAll(held) {
   if (!held) return;
   if (held.n) { if (held.n.k) Object.keys(held.n.k).forEach(k => delete held.n.k[k]); else held.n.k = {}; return; }
   if (held.clip && held.clip.hk && held.k) delete held.clip.hk[held.k];
+}
+function plockLaneEntries(clip, name) {
+  const out = [];
+  if (!clip || !name) return out;
+  if (clip.notes) {
+    clip.notes.forEach(n => { if (n.k && name in n.k) out.push({ s: n.s, v: n.k[name] }); });
+  }
+  if (clip.hk) {
+    Object.keys(clip.hk).forEach(k => {
+      const m = clip.hk[k];
+      if (!m || !(name in m)) return;
+      const parts = k.split(':');
+      const pad = +parts[0], s = +parts[1];
+      if (clip.hits && clip.hits[pad] && !clip.hits[pad][s]) return;
+      out.push({ s, v: m[name], pad });
+    });
+  }
+  return out;
 }
 function plockHeaderText(held, t) {
   if (!held) return '';
@@ -1105,6 +1126,7 @@ function kset(r, v) {
     const t = tr();
     [[r.key, v]].concat(r.also ? [[r.also[0], r.also[1](v)]] : []).forEach(([k, x]) => plockSet(S.held, t, k, x));
     if (typeof renderHeader === 'function') renderHeader();
+    if (typeof refreshSeq === 'function') refreshSeq();
   } else {
     r.set(v);
     if (r.also) paramList(tr()).find(q => q.k === r.also[0]).set(r.also[1](v));
@@ -1146,7 +1168,10 @@ function drawKnob(el) {
     for (let i = 0; i <= n; i++) { const f = i / n, ang = a0 + f * sweep, lit = r.bipolar ? (v >= .5 ? f >= .5 - .001 && f <= v + .001 : f <= .5 + .001 && f >= v - .001) : f <= v + .001; g.globalAlpha = lit ? 1 : .2; g.beginPath(); g.arc(s / 2 + R * Math.cos(ang), s / 2 + R * Math.sin(ang), i === n / 2 && r.bipolar ? rd * 1.5 : rd, 0, 6.2832); g.fill(); }
     g.globalAlpha = 1;
   }
-  if (isMapped(r.key) || kLock(r)) { g.fillStyle = INK; g.fillRect(sw - 7, 1, 6, 6); }  // a mapped, automated or locked parameter gets a corner mark
+  const lbNow = typeof gbLocked !== 'undefined' && !S.held ? gbLocked.get(t0) : null;
+  const liveLk = !!(lbNow && r.key && (r.key in lbNow || (isDrum(t0) && ('@pad:' + S.pad + ':' + r.key) in lbNow)));
+  const isLk = !!(kLock(r) || liveLk);
+  if (isLk || isMapped(r.key)) { g.fillStyle = isLk ? SK.mag : INK; g.fillRect(sw - 7, 1, 6, 6); }  // magenta corner mark for P-lock; ink for MIDI/mod map
 }
 setInterval(() => { if (document.hidden || S.playing) return; const t = tr(); if (!t.slots || !t.slots.length) return; document.querySelectorAll('#page .knob').forEach(el => { if (kreg[el.dataset.id] && kreg[el.dataset.id].key && t.slots.some(sl => sl.dst === kreg[el.dataset.id].key)) knobTick(el); }); }, 100);
 let kfr = 0; function kRefreshSoon() { if (kfr) return; kfr = setTimeout(() => { kfr = 0; document.querySelectorAll('.knob').forEach(el => { if (kreg[el.dataset.id]) refreshKnob(el, false); }); }, 30); }
@@ -1156,7 +1181,9 @@ function refreshKnob(el, dragging) {
   drawKnob(el);
   const v = clamp01(kget(r)), b = el.querySelector('.kv b');
   if (b) { const [num, unit] = splitVal(r.fmt(v)); b.textContent = num; el.querySelector('.kv i').textContent = unit; { const u = el.querySelector('.kbar u'); u.style.cssText = kbarCss(r, v); } }
-  el.classList.toggle('lk', !!kLock(r));
+  const t0 = tr(), lbNow = typeof gbLocked !== 'undefined' && !S.held ? gbLocked.get(t0) : null;
+  const liveLk = !!(lbNow && r.key && (r.key in lbNow || (isDrum(t0) && ('@pad:' + S.pad + ':' + r.key) in lbNow)));
+  el.classList.toggle('lk', !!(kLock(r) || liveLk));
   const tg = el.querySelector('.ktag'); if (tg && !tg.hidden) tg.textContent = r.fmt(v);   // the floating number follows the drag
 }
 function knobDown(e, el) {
@@ -1473,8 +1500,8 @@ function drawLane(c) {
   if (arr) {
     const N = arr.length, bw = w / N, gap = bw > 5 ? 2 : bw > 3 ? 1 : 0; g.fillStyle = SK.ink;
     for (let i = 0; i < N; i++) { const v = arr[i], x0 = Math.round(i * bw), x1 = Math.round((i + 1) * bw), bx = x0 + (gap ? 1 : 0), bwid = Math.max(1, x1 - x0 - gap); if (v == null) { g.globalAlpha = .35; g.fillRect(bx, h - 2, bwid, 1); g.globalAlpha = 1; continue; } const hh = Math.max(2, Math.round(v * (h - 4))); g.fillRect(bx, h - hh - 1, bwid, hh); }
-  } else if (!clip || !clip.notes.some(n => n.k && name in n.k)) { g.fillStyle = SK.ink3; g.font = cvFont(9); g.textAlign = 'left'; g.fillText('EMPTY. DRAW ACROSS THE STEPS, OR REC AND TURN A KNOB', 5, h / 2 + 3); }
-  if (clip) { const L = clipLen(clip), total = bars * 16; g.fillStyle = SK.mag; clip.notes.forEach(n => { if (!n.k || !(name in n.k)) return; for (let s0 = n.s; s0 < total / laneRate(clip, name); s0 += L) { const x = (Math.floor(s0 * laneRate(clip, name)) + .5) / total * w, y = h - 3 - n.k[name] * (h - 6); g.fillRect(Math.round(x - 3), Math.round(y - 3), 7, 7); } }); }
+  } else if (!clip || !plockLaneEntries(clip, name).length) { g.fillStyle = SK.ink3; g.font = cvFont(9); g.textAlign = 'left'; g.fillText('EMPTY. DRAW ACROSS THE STEPS, OR REC AND TURN A KNOB', 5, h / 2 + 3); }
+  if (clip) { const L = clipLen(clip), total = bars * 16; g.fillStyle = SK.mag; plockLaneEntries(clip, name).forEach(lk => { for (let s0 = lk.s; s0 < total / laneRate(clip, name); s0 += L) { const x = (Math.floor(s0 * laneRate(clip, name)) + .5) / total * w, y = h - 3 - lk.v * (h - 6); g.fillRect(Math.round(x - 3), Math.round(y - 3), 7, 7); } }); }
   if (S.playing) { const len = arr ? arr.length : 16 * bars, i = laneIdx(t, len, laneRate(clip, name)), bw = w / len; g.strokeStyle = SK.ink; g.lineWidth = 1; g.strokeRect(Math.round(i * bw) + .5, .5, Math.max(2, Math.round((i + 1) * bw) - Math.round(i * bw) - 1), h - 1); }
 }
 // LANES: the values as a held line (a step keeps its value to the next), gaps where a step sets nothing; locks as small squares; the
@@ -1492,8 +1519,9 @@ function drawLaneLine(c, s) {
     g.globalAlpha = 1;
   }
   const has = arr && arr.some(v => v != null);
-  if (open && !has && !(clip && clip.notes.some(n => n.k && name in n.k))) { g.fillStyle = SK.ink3; g.font = cvFont(9); g.textAlign = 'left'; g.fillText('DRAW HERE, OR STAMP A SHAPE BELOW', 5, h / 2 + 3); }
-  if (clip) { const L = clipLen(clip), total = laneBars(clip, name) * 16; g.fillStyle = SK.mag; clip.notes.forEach(n => { if (!n.k || !(name in n.k)) return; for (let s0 = n.s; s0 < total / rate; s0 += L) { const x = (Math.floor(s0 * rate) + .5) / total * w; g.fillRect(Math.round(x - 2.5), Math.round(y(n.k[name]) - 2.5), 5, 5); } }); }
+  const lkList = clip ? plockLaneEntries(clip, name) : [];
+  if (open && !has && !lkList.length) { g.fillStyle = SK.ink3; g.font = cvFont(9); g.textAlign = 'left'; g.fillText('DRAW HERE, OR STAMP A SHAPE BELOW', 5, h / 2 + 3); }
+  if (clip && lkList.length) { const L = clipLen(clip), total = laneBars(clip, name) * 16; g.fillStyle = SK.mag; lkList.forEach(lk => { for (let s0 = lk.s; s0 < total / rate; s0 += L) { const x = (Math.floor(s0 * rate) + .5) / total * w; g.fillRect(Math.round(x - 2.5), Math.round(y(lk.v) - 2.5), 5, 5); } }); }
   if (S.playing) { const len = arr ? arr.length : 16 * laneBars(clip, name), i = laneIdx(t, len, rate), x = (i + .5) * w / len; g.fillStyle = SK.mag; g.globalAlpha = .8; g.fillRect(Math.round(x), 0, 1, h); g.globalAlpha = 1; }
 }
 const NH = 24;
@@ -2619,7 +2647,7 @@ function lanesHtml(t) {
     h += `<div class="tlrow lnrow lnown ${on ? 'open' : ''}"><button class="tll tltick ${on ? 'on' : ''}" data-act="lane-open:${id}" aria-label="${on ? 'Close' : 'Open'} ${label.toLowerCase()}"><b>${label}</b><small>${sub}</small></button><span class="tla">${art}</span></div>`;
   });
   t.lanes.forEach(n => {
-    const arr = clip && clip.auto && clip.auto[n] && laneArr(clip, n, false), LB = laneSpan(clip, n), set = arr ? arr.filter(v => v != null).length : 0, locks = clip ? clip.notes.filter(q => q.k && n in q.k).length : 0, on = n === sel;
+    const arr = clip && clip.auto && clip.auto[n] && laneArr(clip, n, false), LB = laneSpan(clip, n), set = arr ? arr.filter(v => v != null).length : 0, locks = clip ? plockLaneEntries(clip, n).length : 0, on = n === sel;
     const off = laneOff(clip, n), sub = (!set && !locks ? 'EMPTY' : LB !== CB ? spanLabel(LB) : set ? `${set} STEP${set > 1 ? 'S' : ''}` : `${locks} LOCK${locks > 1 ? 'S' : ''}`) + (off ? `, ${off > 0 ? '+' : ''}${Math.round(off * 100)}` : '');   // a lane longer or shorter than the clip says how long
     h += `<div class="tlrow lnrow ${on ? 'open' : ''}"><button class="tll tltick ${on ? 'on' : ''}" data-act="lane-open:${n}" data-lanehold="${n}" aria-label="${on ? 'Close' : 'Open'} the ${labelOf(n)} lane; hold for change, clear, remove"><b>${labelOf(n).toUpperCase()}</b><small>${sub}</small></button><span class="tla"><canvas class="lanecv lanel" data-lane="${n}" data-nb="${NB}" style="width:100%"></canvas></span></div>`;
     if (S.laneMenu === n) {
@@ -4028,16 +4056,27 @@ document.addEventListener('pointerdown', e => {
   const up = ev => { if (ev.pointerId !== id) return; removeEventListener('pointermove', mv); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); if (moved) { renderDock(); if (typeof histPush === 'function') histPush(); } };
   addEventListener('pointermove', mv); addEventListener('pointerup', up); addEventListener('pointercancel', up);
 }, true);
-function holdLock(note, getMoved) {  // hold a step for a moment: turn a knob in the device page to lock a value to it
+function holdLock(note, getMoved, onUsed) {  // hold a step for a moment: turn a knob in the device page to lock a value to it
   if (!note) return 0;
-  return setTimeout(() => { if (!getMoved()) { S.held = { n: note }; refreshSeq(); renderHeader(); drawAllKnobs(); } }, 260);
+  return setTimeout(() => { if (!getMoved()) { S.held = { n: note, used: false, onUsed }; refreshSeq(); renderHeader(); drawAllKnobs(); } }, 240);
 }
-function holdDrumLock(clip, pad, s, getMoved) {  // hold a drum hit: turn any knob to parameter-lock it
+function holdDrumLock(clip, pad, s, getMoved, onUsed) {  // hold a drum hit: turn any knob to parameter-lock it
   if (!clip) return 0;
   const k = pad + ':' + s;
-  return setTimeout(() => { if (!getMoved() && clip.hits[pad] && clip.hits[pad][s]) { S.held = { clip, pad, s, k }; refreshSeq(); renderHeader(); drawAllKnobs(); } }, 260);
+  return setTimeout(() => { if (!getMoved() && clip.hits[pad] && clip.hits[pad][s]) { S.held = { clip, pad, s, k, used: false, onUsed }; refreshSeq(); renderHeader(); drawAllKnobs(); } }, 240);
 }
-function releaseHold() { if (S.held) { S.held = null; renderHeader(); drawAllKnobs(); } }
+function releaseHold() {
+  if (!S.held) return;
+  const wasUsed = !!S.held.used;
+  S.held = null;
+  renderHeader();
+  drawAllKnobs();
+  refreshSeq();
+  if (wasUsed) {
+    if (typeof histPush === 'function') histPush();
+    if (S.panes.auto || S.seqLanes) renderDock();
+  }
+}
 /* QUANTISE: snap every note and drum hit in the clip to a coarser grid (q steps) */
 function quantiseClip(clip, q) {
   delete clip.hm; clip.notes.forEach(n => { delete n.mt; });   // snapping to the grid takes the micro timing out too
@@ -4091,14 +4130,16 @@ function rollDown(e, cell) {
     const up = ev => { if (ev.pointerId !== id) return; removeEventListener('pointermove', mv); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); if (ed === 'prob' && !pMoved) setProb(p0 + 1); if (typeof gbChip === 'function') gbChip(''); if (typeof histPush === 'function') histPush(); };
     addEventListener('pointermove', mv); addEventListener('pointerup', up); addEventListener('pointercancel', up); return;
   }
-  const timer = holdLock(note, () => moved);
+  const stg = stepStages();
+  const timer = holdLock(note, () => moved, () => stg.stop());
   rollHeld = { id, p, note, used: () => { moved = true; clearTimeout(timer); } };
   const x0 = e.clientX, y0 = e.clientY, v0 = note.v !== undefined ? note.v : .8, mt0 = note.mt || 0, cw = cell.getBoundingClientRect().width; let mode = '';   // NOTE mode: drag right = ALWAYS note length (zero conflict!)
-  const stg = stepStages();
   const move = ev => {
     if (ev.pointerId !== id) return;
+    if (S.held && S.held.used) return;
     const dx = ev.clientX - x0, dy = ev.clientY - y0;
-    if (!mode) { if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return; const g = stg.get(); stg.stop(); mode = g === 2 ? 'move' : Math.abs(dx) >= Math.abs(dy) ? 'len' : 'vel'; moved = true; clearTimeout(timer); }
+    const thr = S.held ? 14 : 6;
+    if (!mode) { if (Math.abs(dx) < thr && Math.abs(dy) < thr) return; if (S.held) releaseHold(); const g = stg.get(); stg.stop(); mode = g === 2 ? 'move' : Math.abs(dx) >= Math.abs(dy) ? 'len' : 'vel'; moved = true; clearTimeout(timer); }
     if (mode === 'mt') { const v = mtStep(mt0, dx, cw); if (v !== (note.mt || 0)) { if (v) note.mt = v; else delete note.mt; if (typeof gbChip === 'function') gbChip(mtLabel(v)); paintRoll(); } return; }
     if (mode === 'move') {   // after a long hold: the note follows the finger, sideways in time and up or down in pitch
       const el = document.elementFromPoint(ev.clientX, ev.clientY);
@@ -4177,11 +4218,13 @@ function dgridDown(e, cell) {  // drum matrix: NOTE mode toggles/paints; VEL/RTC
   const x0 = e.clientX, y0 = e.clientY, cw = cell.getBoundingClientRect().width; let mode = '', at = [r0, s0];
   const key = () => at[0] + ':' + at[1], v0 = clip.hv && clip.hv[r0 + ':' + s0] !== undefined ? clip.hv[r0 + ':' + s0] : .85, mt0 = clip.hm ? clip.hm[r0 + ':' + s0] || 0 : 0;
   const stg = stepStages();
-  const lockTimer = holdDrumLock(clip, r0, s0, () => !!mode);
+  const lockTimer = holdDrumLock(clip, r0, s0, () => !!mode, () => stg.stop());
   const move = ev => {
     if (ev.pointerId !== id) return;
+    if (S.held && S.held.used) return;
     const dx = ev.clientX - x0, dy = ev.clientY - y0;
-    if (!mode) { if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return; clearTimeout(lockTimer); releaseHold(); const g = stg.get(); stg.stop(); mode = g === 2 ? 'move' : g === 1 ? (Math.abs(dx) >= Math.abs(dy) ? 'mt' : 'vel') : 'paint'; if (mode === 'paint' && wasOn) apply(cell); }
+    const thr = S.held ? 14 : 6;
+    if (!mode) { if (Math.abs(dx) < thr && Math.abs(dy) < thr) return; clearTimeout(lockTimer); if (S.held) releaseHold(); const g = stg.get(); stg.stop(); mode = g === 2 ? 'move' : g === 1 ? (Math.abs(dx) >= Math.abs(dy) ? 'mt' : 'vel') : 'paint'; if (mode === 'paint' && wasOn) apply(cell); }
     if (mode === 'paint') { apply(document.elementFromPoint(ev.clientX, ev.clientY)); return; }
     if (mode === 'vel') { const v = Math.max(.05, Math.min(1, v0 - dy / 110)); (clip.hv || (clip.hv = {}))[key()] = Math.round(v * 100) / 100; if (typeof gbChip === 'function') gbChip('VELOCITY ' + Math.round(v * 100) + '%'); paintDgrid(); return; }
     if (mode === 'mt') { const v = mtStep(mt0, dx, cw), k = key(); if (v) (clip.hm || (clip.hm = {}))[k] = v; else if (clip.hm) delete clip.hm[k]; if (typeof gbChip === 'function') gbChip(mtLabel(v)); paintDgrid(); return; }
@@ -4275,7 +4318,7 @@ requestAnimationFrame(frame);
 </script>
 <script src="gb-wasm.js"></script>
 <script>
-const GB_VERSION = "v252";
+const GB_VERSION = "v252.1";
 /* ============================ real sound: Plaits + drum kit compiled to WebAssembly ============================
    The same C++ as the Android app's engine (Mutable Instruments Plaits, MIT) runs here in an AudioWorklet.
    Keys, the sequencer, and every knob on the screen drive it. The old oscillator blip stays as a fallback. */
@@ -5155,13 +5198,16 @@ function gbRestoreLocks(t) {
   const pl = paramList(t);
   Object.keys(lb).forEach(k => {
     if (k.startsWith('@pad:')) {
-      const vk = t.engine + ':' + k.slice(5);
+      const rest = k.slice(5), ci = rest.indexOf(':');
+      const vk = 'drums#' + rest.slice(0, ci) + ':' + rest.slice(ci + 1);
       if (lb[k] === undefined) delete t.vals[vk]; else t.vals[vk] = lb[k];
     } else {
       const p = pl.find(x => x.k === k); if (p) p.set(lb[k]);
     }
   });
   gbLocked.delete(t);
+  if (typeof gbSync === 'function') gbSync();
+  if (t === tr() && typeof kRefreshSoon === 'function') kRefreshSoon();
 }
 /* v201: Trig Conditions (1:2, 2:2, 1:4, 2:4, 3:4, 4:4) + probability */
 function gbCondOk(cond, cycle) {
@@ -5188,11 +5234,13 @@ function gbFire(t, clip, st, cycle) {
         const p = pl.find(x => x.k === lk);
         if (p) { if (!(lk in base)) base[lk] = p.get(); p.set(hk[lk]); }
         else if (t.vals) {
-          const pk = '@pad:' + pad + ':' + lk, vk = t.engine + ':' + pad + ':' + lk;
+          const pk = '@pad:' + pad + ':' + lk, vk = 'drums#' + pad + ':' + lk;
           if (!(pk in base)) base[pk] = t.vals[vk];
           t.vals[vk] = hk[lk];
         }
       });
+      if (typeof gbSync === 'function') gbSync();
+      if (t === tr() && typeof kRefreshSoon === 'function') kRefreshSoon();
     }
     const rt = Math.max(1, Math.min(4, (clip.hr && clip.hr[k]) || 1));
     const baseMt = (clip.hm ? clip.hm[k] || 0 : 0) + (gm ? gm.mt : 0);
@@ -5209,6 +5257,8 @@ function gbFire(t, clip, st, cycle) {
     if (n.k && Object.keys(n.k).length) {
       const pl = paramList(t), base = gbLocked.get(t) || (gbLocked.set(t, {}), gbLocked.get(t));
       Object.keys(n.k).forEach(k => { const p = pl.find(x => x.k === k); if (p) { if (!(k in base)) base[k] = p.get(); p.set(n.k[k]); } });
+      if (typeof gbSync === 'function') gbSync();
+      if (t === tr() && typeof kRefreshSoon === 'function') kRefreshSoon();
     }
     const oc = n.o !== undefined ? n.o : (clip.oct && clip.oct[st] != null ? clip.oct[st] : 0), ov = oc && Math.random() < Math.abs(oc) ? (oc > 0 ? 12 : -12) : 0;   // octave: up or down, by chance
     const rt = Math.max(1, Math.min(4, n.rt || 1));

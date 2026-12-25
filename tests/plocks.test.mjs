@@ -161,9 +161,71 @@ test('dupPattern deep-clones drum clip.hk, and drum grid CSS + hold-and-twist wi
   clip.hk['0:18'].Cutoff = 0.2;
   assert.equal(clip.hk['0:2'].Cutoff, 0.77, 'Copied drum P-lock object must be cloned, not aliased');
 
-  // Verify drum grid holdLock wiring, .lk/.held CSS, and double-tap lock clear
+  // Verify drum grid holdLock wiring, .lk/.held CSS, double-tap lock clear, and restored playhead CSS
   assert.ok(indexHtml.includes('holdDrumLock('), 'dgridDown must wire holdDrumLock for hold-and-twist on drums');
   assert.ok(indexHtml.includes('plockClearParam('), 'Double-tapping a locked knob while holding must clear that lock');
+  assert.ok(indexHtml.includes('if (S.held && S.held.used) return;'), 'Twisting a knob while holding must lock out move/vel/mt jitter');
   assert.ok(stylesCss.includes('.dc.lk::after'), 'styles.css must style locked drum cells (.dc.lk::after)');
   assert.ok(stylesCss.includes('.dc.held'), 'styles.css must style held drum cells (.dc.held)');
+  assert.ok(stylesCss.includes('.row .cell.ph, .dgrid .dc.ph'), 'styles.css must restore scanning SEQ playhead CSS after theme overrides');
+});
+
+test('v252.1: per-pad drum locks use drums#pad:param keys, trigger immediate gbSync + kRefreshSoon, and appear in plockLaneEntries', () => {
+  const plockCtx = loadPlockHelpers();
+  const drumClip = {
+    len: 16,
+    notes: [],
+    hits: Array.from({ length: 8 }, () => Array(16).fill(false)),
+    hk: { '2:4': { Decay: 0.12, Cutoff: 0.88 } },
+  };
+  drumClip.hits[2][4] = true;
+  drumClip.hits[2][5] = true;
+
+  const entries = plockCtx.plockLaneEntries(drumClip, 'Cutoff');
+  assert.equal(entries.length, 1);
+  assert.equal(entries[0].s, 4);
+  assert.equal(entries[0].v, 0.88);
+  assert.equal(entries[0].pad, 2);
+
+  // Verify gbFire writes drums#2:Decay, calls gbSync before gbPad, and refreshes visible knobs
+  const sIdx = indexHtml.indexOf('const gbLocked = new Map();');
+  const eIdx = indexHtml.indexOf('/* the sequence is read on the quarter-step clock', sIdx);
+  const snippet = indexHtml.slice(sIdx, eIdx);
+
+  const events = [];
+  const params = { Cutoff: 0.4 };
+  const track = { engine: 'drums', vals: { 'drums#2:Decay': 0.6 }, lanes: ['Cutoff', 'Decay'] };
+  const ctx = {
+    Map, Math, Object,
+    S: { follow: false, panes: { seq: false } },
+    GB: { mt: 0, bo: null },
+    clipLen: (c) => c.len || 16,
+    cval: () => 0.6,
+    isDrum: () => true,
+    isBrk: () => false,
+    tr: () => track,
+    paramList: () => [{ k: 'Cutoff', get: () => params.Cutoff, set: (v) => { params.Cutoff = v; } }],
+    gbSync: () => events.push({ ev: 'sync', decay: track.vals['drums#2:Decay'], cutoff: params.Cutoff }),
+    kRefreshSoon: () => events.push({ ev: 'refresh' }),
+    gbPad: (_t, pad) => events.push({ ev: 'pad', pad, decay: track.vals['drums#2:Decay'], cutoff: params.Cutoff }),
+    gbNote: () => {},
+    gbSteps: () => 0.125,
+    trkDiv: () => 1,
+  };
+  vm.runInNewContext(snippet, ctx, { filename: 'gbfire-plock-v2521.js' });
+
+  ctx.gbFire(track, drumClip, 4, 0);
+  const syncIdx = events.findIndex((e) => e.ev === 'sync');
+  const padIdx = events.findIndex((e) => e.ev === 'pad');
+  assert.ok(syncIdx >= 0 && padIdx > syncIdx, 'gbSync must run immediately BEFORE gbPad fires');
+  assert.equal(events[padIdx].decay, 0.12, 'Per-pad drum lock must apply to drums#pad:param');
+  assert.equal(events[padIdx].cutoff, 0.88, 'Track-level lock must apply before gbPad');
+  assert.ok(events.some((e) => e.ev === 'refresh'), 'kRefreshSoon must run on active track so knobs move visibly');
+
+  // Next step restores base drums#2:Decay and Cutoff
+  events.length = 0;
+  ctx.gbFire(track, drumClip, 5, 0);
+  const pad2 = events.find((e) => e.ev === 'pad');
+  assert.equal(pad2.decay, 0.6, 'Base drums#2:Decay must be restored on the next step');
+  assert.equal(pad2.cutoff, 0.4, 'Base Cutoff must be restored on the next step');
 });

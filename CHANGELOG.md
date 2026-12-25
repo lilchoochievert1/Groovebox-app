@@ -2,6 +2,13 @@
 
 All notable changes to **Groovebox** are documented here.
 
+## [v252.1] - 2026-12-25
+### P-Lock Live Feedback, Hold-vs-Move Fix, Drum Lanes & Restored SEQ Playhead
+- **Immediate Audio & Visual P-Lock Playback:** Fixed drum per-pad lock keys to `drums#<pad>:<param>` (matching `vkey`), called `gbSync()` immediately before locked `gbPad`/`gbNote` triggers so the AudioWorklet receives locked values on time, and triggered `kRefreshSoon()` + magenta `.lk` knob bar/corner highlight so you visibly see knobs jump to locked values and snap back while playing.
+- **Clean Hold-to-Lock vs. Hold-to-Move Separation:** Twisting any knob while holding a step now sets `S.held.used = true`, cancels `stepStages()` immediately, and locks out thumb-jitter `move`/`vel`/`mt` hijacking (with a 14 px drag deadzone while holding before a knob is touched, plus automatic `histPush()` and `LANES` refresh on release).
+- **Drum P-Locks in `LANES` (`plockLaneEntries`):** Wired `clip.hk` locks into `lanesHtml`, `drawLane`, and `drawLaneLine` so drum parameter locks show their `N LOCKS` count and magenta lock squares on the lane timeline.
+- **Restored Scanning SEQ Playhead:** Added high-specificity `.row .cell.ph`, `.dgrid .dc.ph`, and `.lens .lc.ph` rules after the theme `box-shadow: none` overrides in `styles.css` so the playhead scans crisply across Roll, Drum Grid, and Lens with `FOLLOW`.
+
 ## [v252] - 2026-12-25
 ### Elektron-Style Hold-and-Twist P-Locks (Drums + Melodic, Zero Extra SEQ Buttons)
 - **Drum Track Parameter Locks (`clip.hk` + `holdDrumLock`):** Hold any drum step in `#dgrid` or `#dpad` (~260 ms) and twist any knob (`SRC`/`FILT`/`AMP`/`FX`) to parameter-lock that hit — zero extra buttons added to the SEQ grid. `gbFire` and `gbRestoreLocks` now apply and restore both track/FX parameters and per-pad drum parameters (`Tune`, `Decay`, `Tone`, `Snap`).
