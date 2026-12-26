@@ -660,15 +660,15 @@ function smpPageSrc(t) {
   const catching = typeof LP_CATCH !== 'undefined' && LP_CATCH && LP_CATCH.ti === tracks.indexOf(t);
   const tools = mode === 'looper'
     ? (catching
-      ? `<div class="smptools">${modeBtn}<button class="btn sm on" style="flex:1;background:var(--rec,#e05252) !important;border-color:var(--rec,#e05252) !important;color:#fff !important" data-act="smplpcatch">${LP_CATCH.inFrac === null ? '● TAP IN (BEAT 1)' : '■ TAP OUT (NEXT 1)'}</button><button class="btn sm" data-act="smplpcatchx" aria-label="Cancel catch">✕</button></div>`
-      : `<div class="smptools">${modeBtn}<button class="btn sm ${pop === 'bars' ? 'on' : ''}" data-act="smppop:bars" aria-label="Loop bar length and half/double">${barLbl} \u25BE</button><button class="btn sm" data-act="smpautosync" aria-label="Auto-detect BPM and Beat 1 downbeat">AUTO</button><button class="btn sm" data-act="smplpcatch" aria-label="Play raw sample and tap IN and OUT on beat 1">CATCH</button><button class="btn sm ${pop === 'scene' ? 'on' : ''}" data-act="smppop:scene" aria-label="Send locked section to a scene">→ S \u25BE</button><button class="btn sm ${lpStr ? 'on' : ''}" style="margin-left:auto" data-act="smplpstr:${lpStr ? 0 : 1}">${lpStr ? 'WARP' : 'TAPE'}</button></div>`)
+      ? `<div class="smptools">${modeBtn}<button class="btn sm on" style="flex:1;background:var(--rec,#e05252) !important;border-color:var(--rec,#e05252) !important;color:#fff !important" data-act="smplpcatch">${LP_CATCH.inFrac === null ? '● TAP IN (BEAT 1)' : '■ TAP OUT (NEXT 1)'}</button><button class="btn sm" data-act="smplpcatchx" aria-label="Cancel tap in/out">✕</button></div>`
+      : `<div class="smptools">${modeBtn}<button class="btn sm ${pop === 'bars' ? 'on' : ''}" data-act="smppop:bars" aria-label="Loop bar length, half/double, and auto sync">${barLbl} \u25BE</button><button class="btn sm" data-act="smplpcatch" aria-label="Play raw sample and tap IN and OUT on beat 1">TAP IN/OUT</button><button class="btn sm ${pop === 'scene' ? 'on' : ''}" style="margin-left:auto" data-act="smppop:scene" aria-label="Slide locked window or send to a scene">→ S \u25BE</button></div>`)
     : mode === 'slices'
     ? `<div class="smptools">${modeBtn}<button class="btn sm ${pop === 'chop' ? 'on' : ''}" data-act="smppop:chop" aria-label="Auto chop slices">AUTO \u25BE</button><button class="btn sm smpmark ${SMP_MARK_ON ? 'on' : ''}" data-act="smpmark" aria-label="Tap to drop a slice marker while playing">MARK</button><button class="btn sm smpbadge ${o.sliceScope === 'all' ? 'on' : ''}" style="margin-left:auto" data-act="smpscope:${o.sliceScope === 'all' ? 'slice' : 'all'}" aria-label="Toggle single slice or all slices">${o.sliceScope === 'all' ? 'ALL' : 'S' + ((o.curSlice || 0) + 1)}</button></div>`
     : mode === 'oneshot'
     ? `<div class="smptools">${modeBtn}<button class="btn sm ${val(t, 'Loop') > .5 ? 'on' : ''}" data-act="smploop_tog">LOOP</button><button class="btn sm ${o.rev ? 'on' : ''}" data-act="smprev:${o.rev ? 0 : 1}">REV</button><button class="btn sm ${o.choke ? 'on' : ''}" style="margin-left:auto" data-act="smpchoke:${o.choke ? 0 : 1}">CHOKE</button></div>`
     : `<div class="smptools">${modeBtn}<button class="btn sm ${sl ? 'on' : ''}" data-act="smpkeys:${sl ? 'pitch' : 'slices'}">${sl ? 'PADS' : 'KEYS'}</button><button class="btn sm" data-act="mgseed" aria-label="Seed 8 texture pads from this reel">SEED</button><button class="btn sm ${o.padLock ? 'on' : ''}" data-act="mgpadlock" aria-label="Perform Lock: tweak live without overwriting saved pads">LOCK</button><button class="btn sm ${!o.drift ? 'on' : ''}" style="margin-left:auto" data-act="mgdrift:${o.drift ? 0 : 1}">${o.drift ? 'DRIFT' : 'SYNC'}</button></div>`;
   return `<div class="smpx"><div class="rowline smpbar"><button class="engbtn" data-act="sheet:engine" aria-label="Change engine"><b>${E.label}</b></button><button class="btn sm grow smpname" data-act="sheet:sample" aria-label="Open the sample">${smpEsc((o.name || 'NO SAMPLE').toUpperCase())}${o.secs ? ' ' + o.secs + 'S' : ''} \u25BE</button></div>
-    <div class="smpbox"><canvas class="scope smpbig" id="scope" aria-label="Waveform. Drag to ${mg ? 'scrub live' : (sl ? 'move a slice marker or tap to hear' : 'move the nearest end point')}, pinch to zoom."></canvas></div><canvas class="smpov" id="smpov" aria-label="The whole sample. Drag to move the part shown above."></canvas>${tools}</div>`
+    <div class="smpbox"><canvas class="scope smpbig" id="scope" aria-label="Waveform. Drag to ${mg ? 'scrub live' : (sl ? 'move a slice marker or tap to hear' : 'move Start, End, or slide the loop')}, pinch to zoom."></canvas></div><canvas class="smpov" id="smpov" aria-label="The whole sample. Drag to move the part shown above."></canvas>${tools}</div>`
     + knobRow(t, srcKnobs(t).slice(0, srcCount(t) || srcKnobs(t).length), 44);
 }
 function smpDropSheet(sd) {
@@ -681,12 +681,12 @@ function smpDropSheet(sd) {
     ].map(([k, l, s]) => `<button class="btn sm ${mode === k ? 'on' : ''}" data-act="smpswap:${k}"><span>${l}</span><small>${s}</small></button>`).join('')}</div>`;
   }
   if (sd.pop === 'bars') {
-    return `<div class="gdraw-grid" style="margin-bottom:6px"><button class="btn sm" style="grid-column:1/-1" data-act="smplpauto"><span>AUTO DETECT</span><small>MATCH BPM</small></button><button class="btn sm" data-act="smplpmul:0.5"><span>÷2 HALF</span><small>DOUBLE TIME</small></button><button class="btn sm" data-act="smplpmul:2"><span>×2 DOUBLE</span><small>HALF TIME</small></button></div><div class="lbl">BARS</div><div class="gdraw-grid">${[0.5, 1, 2, 4, 8, 16].map(b => `<button class="btn sm ${Math.abs(lpBars - b) < .01 ? 'on' : ''}" data-act="smplpbars:${b}"><span>${b < 1 ? '1/2' : b} BAR${b > 1 ? 'S' : ''}</span>${Math.abs(lpBars - b) < .01 ? '<small>NOW</small>' : ''}</button>`).join('')}</div>`;
+    return `<div class="gdraw-grid" style="margin-bottom:6px"><button class="btn sm" data-act="smpautosync"><span>AUTO SYNC</span><small>FIND BEAT 1</small></button><button class="btn sm" data-act="smplpauto"><span>FIT BARS</span><small>MATCH SPAN</small></button><button class="btn sm" data-act="smplpmul:0.5"><span>÷2 HALF</span><small>DOUBLE TIME</small></button><button class="btn sm" data-act="smplpmul:2"><span>×2 DOUBLE</span><small>HALF TIME</small></button></div><div class="lbl">BARS</div><div class="gdraw-grid">${[0.5, 1, 2, 4, 8, 16].map(b => `<button class="btn sm ${Math.abs(lpBars - b) < .01 ? 'on' : ''}" data-act="smplpbars:${b}"><span>${b < 1 ? '1/2' : b} BAR${b > 1 ? 'S' : ''}</span>${Math.abs(lpBars - b) < .01 ? '<small>NOW</small>' : ''}</button>`).join('')}</div>`;
   }
   if (sd.pop === 'scene') {
     const r = REELS.get(o.id), clipBpm = r ? Math.round(smpClipBpm(o, r)) : Math.round(S.bpm || 120);
     return `<div class="lbl" style="margin-top:0">SLIDE LOCKED ${lpBars < 1 ? '1/2' : lpBars}B WINDOW (${clipBpm} BPM)</div>`
-      + `<div class="gdraw-grid" style="margin-bottom:8px"><button class="btn sm" data-act="smpsecnudge:-4"><span>◀ BAR</span><small>PREV BAR</small></button><button class="btn sm" data-act="smpsecnudge:4"><span>BAR ▶</span><small>NEXT BAR</small></button></div>`
+      + `<div class="gdraw-grid" style="margin-bottom:8px"><button class="btn sm" data-act="smpsecnudge:-1"><span>◀ BEAT</span><small>-1 BEAT</small></button><button class="btn sm" data-act="smpsecnudge:1"><span>BEAT ▶</span><small>+1 BEAT</small></button><button class="btn sm" data-act="smpsecnudge:-4"><span>◀ BAR</span><small>PREV BAR</small></button><button class="btn sm" data-act="smpsecnudge:4"><span>BAR ▶</span><small>NEXT BAR</small></button></div>`
       + `<div class="lbl">SEND SECTION TO SCENE</div>`
       + `<div class="gdraw-grid">${[0, 1, 2, 3, 4, 5].map(s => {
         const cl = t.clips[s], hasSec = !!(cl && cl.snap && cl.snap['v|looper:Start'] !== undefined);
@@ -747,12 +747,21 @@ addEventListener('pointerdown', e => {
             if (d < bestD) { bestD = d; hitW = k; }
           }
         }
+        const handleTol = Math.min(Math.max(tol * 1.6, (sb - sa) * 0.16), (sb - sa) * 0.35);
         if (hitW > 0) { G.mode = 'warp'; G.warpIdx = hitW; }
+        else if (f > sa + handleTol && f < sb - handleTol) { G.mode = 'slide'; G.anchorA = sa; G.anchorB = sb; G.anchorX = x; }
         else { G.mode = Math.abs(f - sb) < Math.abs(f - sa) ? 'end' : 'start'; G.anchorV = G.mode === 'end' ? sb : sa; G.anchorX = x; }
       }
       if (G.mode === 'warp' && G.warpIdx > 0 && G.warpIdx < warps.length - 1) {
         const k = G.warpIdx;
         warps[k] = Math.max(warps[k - 1] + 0.004, Math.min(warps[k + 1] - 0.004, f));
+      } else if (G.mode === 'slide') {
+        const fine = 1 / (1 + Math.max(0, Math.abs(G.curY - e.clientY) - 18) / 16);
+        const span = Math.max(0.005, G.anchorB - G.anchorA);
+        const df = ((x - G.anchorX) / Math.max(1, rect().width)) * (vw.b - vw.a) * fine;
+        const na = Math.max(0, Math.min(1 - span, G.anchorA + df));
+        t.vals['looper:Start'] = na;
+        t.vals['looper:End'] = Math.min(1, na + span);
       } else if (G.mode === 'end' || G.mode === 'start') {
         const fine = 1 / (1 + Math.max(0, Math.abs(G.curY - e.clientY) - 18) / 16);
         const nf = clamp01(G.anchorV + ((x - G.anchorX) / Math.max(1, rect().width)) * (vw.b - vw.a) * fine);
@@ -761,7 +770,12 @@ addEventListener('pointerdown', e => {
           t.vals['looper:End'] = ne;
           const durSecs = (ne - sa) * (r.data.length / SMP_RATE);
           if (durSecs > 0.25) { o.clipBpm = Math.max(50, Math.min(220, ((o.lpBars || 4) * 4 * 60) / durSecs)); o.clipBpmId = o.id; }
-        } else setVal(t, 'Start', Math.min(nf, sb - .005));
+        } else {
+          const ns = Math.min(nf, sb - .005);
+          t.vals['looper:Start'] = ns;
+          const durSecs = (sb - ns) * (r.data.length / SMP_RATE);
+          if (durSecs > 0.25) { o.clipBpm = Math.max(50, Math.min(220, ((o.lpBars || 4) * 4 * 60) / durSecs)); o.clipBpmId = o.id; }
+        }
       }
     } else if (!sliceMode) {
       const sa = val(t, 'Start'), sb = val(t, 'End');
@@ -789,7 +803,7 @@ addEventListener('pointerdown', e => {
       clearTimeout(G.hold); removeEventListener('pointermove', mv); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); SMP_GEST = null;
       if (G.scrubNote && GB.ready) { const ti = tracks.indexOf(t); if (ti >= 0) gbSend({ k: 'off', t: ti, n: 60 }); }
       if (G.mode === 'mark') { G.lastAud = 0; audSlice(G.markIdx + 1); }
-      else if (t.engine === 'looper' && (G.mode === 'warp' || G.mode === 'start' || G.mode === 'end') && typeof smpBakeWarpSoon === 'function') {
+      else if (t.engine === 'looper' && (G.mode === 'warp' || G.mode === 'start' || G.mode === 'end' || G.mode === 'slide') && typeof smpBakeWarpSoon === 'function') {
         smpBakeWarpSoon(t, 20);
       }
       else if (sliceMode && !G.moved) {
@@ -1074,11 +1088,22 @@ async function radSkipStart(st) {
     while (!sk.aborted && RAD_LIVE.skip === sk) {
       const { done, value } = await reader.read();
       if (done) break;
-      if (value && value.length) radSkipPush(sk, value);
+      if (value && value.length) {
+        radSkipPush(sk, value);
+        if (sk.rec && !sk.rec.stopping && !sk.rec.aborted) {
+          sk.rec.chunks.push(value);
+          sk.rec.bytes += value.length;
+          if (sk.rec.bytes >= RAD_MAX_BYTES) radRecFinish();
+        }
+      }
     }
     try { reader.cancel(); } catch (e) {}
   } catch (e) {
     if (RAD_LIVE.skip === sk && !sk.aborted) { sk.aborted = true; RAD_LIVE.skip = null; }
+  }
+  if (sk.rec && !sk.rec.aborted && RAD_LIVE.rec === sk.rec) {
+    const r = sk.rec; sk.rec = null;
+    radRecDecode(r);
   }
 }
 
@@ -1103,10 +1128,10 @@ async function radSkipGrab() {
     REELS.set(id, { name, data, side, peaks: null });
     smpIdbPut(id, { name, data, side });
     radStop();
-    bwUi('sample').tab = 'edit';
-    smpLoad(S.track, id, name);
-    SMP_MSG = `SKIP-BACK GRABBED ${(data.length / SMP_RATE).toFixed(1)}S — SET START/END TO LOOP`;
-    if (S.sheet && S.sheet.kind === 'sample') renderSheet();
+    if (S.sheet && S.sheet.kind === 'sample') S.sheet = null;
+    await smpLoad(S.track, id, name);
+    SMP_MSG = `SKIP-BACK GRABBED ${(data.length / SMP_RATE).toFixed(1)}S — DRAG START/END TO LOOP`;
+    renderPage(''); renderSheet();
   } catch (e) {
     RAD_LIVE.err = 'COULD NOT DECODE SKIP-BACK BUFFER — TRY ANOTHER STATION';
     if (S.sheet && S.sheet.kind === 'sample') renderSheet();
@@ -1115,6 +1140,7 @@ async function radSkipGrab() {
 
 function radStop(keepCur) {
   if (RAD_LIVE.tm) { clearInterval(RAD_LIVE.tm); RAD_LIVE.tm = null; }
+  if (RAD_LIVE.skip && RAD_LIVE.skip.rec) RAD_LIVE.skip.rec = null;
   radSkipStop();
   if (RAD_LIVE.rec) { const r = RAD_LIVE.rec; RAD_LIVE.rec = null; r.aborted = true; try { r.ctrl.abort(); } catch (e) {} }
   if (RAD_LIVE.audio) { try { RAD_LIVE.audio.pause(); RAD_LIVE.audio.src = ''; RAD_LIVE.audio.load(); } catch (e) {} RAD_LIVE.audio = null; }
@@ -1174,12 +1200,14 @@ async function radRecToggle() {
   const st = RAD_LIVE.cur || RAD_LIVE.list[0] || RAD_CURATED[0];
   if (!st) return;
   if (!RAD_LIVE.audio) radPlay(st);
-  // Keep up to 4 seconds of rolling Skip-Back audio as pre-roll so starting slightly late never loses Beat 1
-  const pre = RAD_LIVE.skip && RAD_LIVE.skip.st && RAD_LIVE.skip.st.url === st.url ? radSkipTail(RAD_LIVE.skip, 4) : { chunks: [], bytes: 0, secs: 0 };
-  radSkipStop();
+  // Single-stream capture: if Skip-Back is already streaming this station, keep reading from the SAME connection
+  // (no second HTTP fetch = zero Icecast burst-buffer splice seam at the 4s pre-roll boundary)
+  const sk = RAD_LIVE.skip && !RAD_LIVE.skip.aborted && RAD_LIVE.skip.st && RAD_LIVE.skip.st.url === st.url ? RAD_LIVE.skip : null;
+  const pre = sk ? radSkipTail(sk, 4) : { chunks: [], bytes: 0, secs: 0 };
+  if (!sk) radSkipStop();
   RAD_LIVE.err = '';
   const ctrl = new AbortController();
-  const r = { ctrl, chunks: pre.chunks.slice(), bytes: pre.bytes, preSecs: pre.secs, t0: performance.now(), ti: S.track, st, stopping: false, aborted: false };
+  const r = { ctrl, chunks: pre.chunks.slice(), bytes: pre.bytes, preSecs: pre.secs, t0: performance.now(), ti: S.track, st, stopping: false, aborted: false, fromSkip: !!sk };
   RAD_LIVE.rec = r;
   RAD_LIVE.state = 'rec';
   if (RAD_LIVE.tm) clearInterval(RAD_LIVE.tm);
@@ -1191,6 +1219,7 @@ async function radRecToggle() {
     if (secs >= RAD_MAX_SECS && !r.stopping) radRecFinish();
   }, 100);
   renderSheet();
+  if (sk) { sk.rec = r; return; }
   try {
     const res = await fetch(st.url, { mode: 'cors', signal: ctrl.signal });
     if (!res.ok || !res.body) throw new Error('HTTP ' + res.status);
@@ -1223,6 +1252,11 @@ function radRecFinish() {
   if (!r || r.stopping) return;
   r.stopping = true;
   if (RAD_LIVE.tm) { clearInterval(RAD_LIVE.tm); RAD_LIVE.tm = null; }
+  if (r.fromSkip) {
+    if (RAD_LIVE.skip && RAD_LIVE.skip.rec === r) RAD_LIVE.skip.rec = null;
+    if (!r.aborted) radRecDecode(r);
+    return;
+  }
   try { r.ctrl.abort(); } catch (e) {}
 }
 
@@ -1255,7 +1289,7 @@ async function radRecDecode(r) {
     REELS.set(id, { name, data, side, peaks: null });
     smpIdbPut(id, { name, data, side });
     radStop();
-    bwUi('sample').tab = 'edit';
+    if (S.sheet && S.sheet.kind === 'sample') S.sheet = null;
     await smpLoad(r.ti, id, name);
     if (r.preSecs > 0.3 && S.theme.lpauto === 'raw') {
       const trk = tracks[r.ti], totalSecs = data.length / SMP_RATE;
@@ -1263,9 +1297,9 @@ async function radRecDecode(r) {
         trk.vals['looper:Start'] = Math.max(0, Math.min(0.8, r.preSecs / totalSecs));
         SMP_MSG = `RECORDED WITH ${r.preSecs.toFixed(1)}S PRE-ROLL — PULL START LEFT IF NEEDED`;
         if (typeof gbSyncLoopers === 'function') gbSyncLoopers();
-        renderPage(''); if (S.sheet && S.sheet.kind === 'sample') renderSheet();
       }
     }
+    renderPage(''); renderSheet();
   } catch (e) {
     RAD_LIVE.state = RAD_LIVE.audio ? 'live' : 'idle';
     RAD_LIVE.err = 'COULD NOT DECODE STREAM — TRY ANOTHER STATION';
@@ -1984,8 +2018,8 @@ function smpAutoSync(t, o, r) {
   t.vals['looper:Nudge'] = 0.5;
   if (t.engine === 'sampler') { t.vals['sampler:Start'] = sa; t.vals['sampler:End'] = sb; }
   o.warps = null; o.warpId = null;
-  if (t.engine === 'looper') { smpAutoWarps(t, o, r); smpBakeWarp(t); }
-  SMP_MSG = 'AUTO SYNC: ' + Math.round(bpm) + ' BPM · ' + (bars < 1 ? '1/2' : bars) + 'B WSOLA LOCKED';
+  if (t.engine === 'looper') { smpEnsureWarps(t, o); smpBakeWarp(t); }
+  SMP_MSG = 'AUTO SYNC: ' + Math.round(bpm) + ' BPM · ' + (bars < 1 ? '1/2' : bars) + 'B LOCKED';
   if (typeof gbSyncLoopers === 'function') gbSyncLoopers();
   if (typeof gbSync === 'function') gbSync();
   if (typeof renderPage === 'function') renderPage('');
@@ -2006,8 +2040,8 @@ function smpWarpBars(o) { return Math.max(1, Math.min(16, Math.round(o.lpBars ||
 
 function smpEnsureWarps(t, o) {
   const B = smpWarpBars(o), sa = clamp01(val(t, 'Start')), sb = Math.max(sa + 0.005, clamp01(val(t, 'End')));
-  if (o.warps && o.warps.length === B + 1 && o.warpId === o.id) {
-    // Keep endpoints synced if Start/End moved uniformly
+  if (o.showPins && o.warps && o.warps.length === B + 1 && o.warpId === o.id) {
+    // Keep endpoints synced if Start/End moved uniformly (only preserve interior pins when Pins are explicitly ON)
     const prevA = o.warps[0], prevB = o.warps[B];
     if (Math.abs(prevA - sa) > 1e-5 || Math.abs(prevB - sb) > 1e-5) {
       const prevSpan = Math.max(1e-5, prevB - prevA), newSpan = sb - sa;
@@ -2510,9 +2544,9 @@ function lpCatchTap() {
     renderPage('');
     return;
   }
-  // 2) Tap IN on beat 1
+  // 2) Tap IN on beat 1 (compensate ~32ms human tap latency before micro-snap)
   if (LP_CATCH.inFrac === null) {
-    const curSec = LP_CATCH.startSec + (LP_CATCH.ctx.currentTime - LP_CATCH.t0);
+    const curSec = Math.max(0, LP_CATCH.startSec + (LP_CATCH.ctx.currentTime - LP_CATCH.t0) - 0.032);
     const snapped = smpMicroSnap(r.data, curSec * SMP_RATE, 0.075);
     LP_CATCH.inFrac = snapped / n;
     t.vals['looper:Start'] = LP_CATCH.inFrac;
@@ -2520,7 +2554,7 @@ function lpCatchTap() {
     return;
   }
   // 3) Tap OUT on next beat 1 -> lock exact span, derive bars + BPM, resume drums if playing
-  const curSec = LP_CATCH.startSec + (LP_CATCH.ctx.currentTime - LP_CATCH.t0);
+  const curSec = Math.max(0, LP_CATCH.startSec + (LP_CATCH.ctx.currentTime - LP_CATCH.t0) - 0.032);
   const outSnap = smpMicroSnap(r.data, curSec * SMP_RATE, 0.075);
   const inSec = LP_CATCH.inFrac * totalSecs;
   const outSec = Math.max(inSec + 0.4, outSnap / SMP_RATE);
@@ -2542,7 +2576,7 @@ function lpCatchTap() {
   t.vals['looper:Length'] = lpBarsToNorm(bestBars);
   t.vals['looper:Nudge'] = 0.5;
   o.warps = null; o.warpId = null;
-  smpAutoWarps(t, o, r);
+  smpEnsureWarps(t, o);
   smpBakeWarp(t);
   if (typeof gbSyncLoopers === 'function') gbSyncLoopers();
   if (typeof gbSync === 'function') gbSync();
@@ -2691,10 +2725,12 @@ function sampleSheetHtml() {
           ]),
   ].join('');
   const audOn = typeof SMP_AUD !== 'undefined' && !!SMP_AUD;
-  const audBar = `<div class="bwact" style="margin:4px 0 6px"><button class="btn sm ${audOn ? 'on' : ''}" data-act="smpaud">${audOn ? '■ STOP AUDITION' : '▶ AUDITION LOOP'}</button><button class="btn sm" data-act="smpautosync">AUTO SYNC BEATS</button></div>`;
+  const audBar = t.engine === 'looper'
+    ? `<div class="bwact" style="margin:4px 0 6px"><button class="btn sm ${audOn ? 'on' : ''}" style="flex:1" data-act="smpaud">${audOn ? '■ STOP AUDITION' : '▶ AUDITION RAW LOOP'}</button></div>`
+    : `<div class="bwact" style="margin:4px 0 6px"><button class="btn sm ${audOn ? 'on' : ''}" data-act="smpaud">${audOn ? '■ STOP AUDITION' : '▶ AUDITION LOOP'}</button><button class="btn sm" data-act="smpautosync">AUTO SYNC BEATS</button></div>`;
   const preBtn = `<button class="opt" style="margin-top:8px" data-act="smpbwtab:presets"><b>PRESETS ›</b><span>Load or save processing &amp; FX patches for this engine</span></button>`;
   const cr = meta && meta.credit ? `<div class="hint" style="margin-top:8px">${smpEsc(meta.credit.title)}. ${smpEsc(meta.credit.author)}. ${smpEsc(meta.credit.licence)}.</div>` : '';
-  return bwTabs('sample', ui) + `<canvas id="smpwave" class="smpwave" aria-label="Waveform. Tap to add or remove a slice marker."></canvas>${audBar}<div class="bwset">${rows}</div>${preBtn}${msg}${cr}`;
+  return bwTabs('sample', ui) + `<canvas id="smpwave" class="smpwave" aria-label="Waveform${t.engine === 'sampler' ? '. Tap to add or remove a slice marker.' : ''}"></canvas>${audBar}<div class="bwset">${rows}</div>${preBtn}${msg}${cr}`;
 }
 function smpDrawSheet() { const c = document.getElementById('smpwave'); if (c) smpDraw(c, tr(), true); }
 function smpAct(act, x, y) {
@@ -2704,7 +2740,7 @@ function smpAct(act, x, y) {
   switch (act) {
     case 'smpstem': smpUseStem(x); return;
     case 'smpaud': smpAudToggle(); return;
-    case 'smpautosync': { const r = REELS.get(o.id); if (r) smpAutoSync(t, o, r); return; }
+    case 'smpautosync': { if (S.sheet && S.sheet.kind === 'smpdrop') S.sheet = null; const r = REELS.get(o.id); if (r) smpAutoSync(t, o, r); renderSheet(); return; }
     case 'smplppins': o.showPins = x === '1'; renderPage(''); renderSheet(); return;
     case 'smplpcatch': lpCatchTap(); return;
     case 'smplpcatchx': lpCatchStop(); return;
@@ -2862,9 +2898,9 @@ function smpAct(act, x, y) {
     case 'smplock': o.lock = x === '1'; renderSheet(); return;
   }
 }
-addEventListener('pointerdown', e => {   // tap the waveform: add a marker, or remove the one under the finger
+addEventListener('pointerdown', e => {   // tap the waveform: add a marker, or remove the one under the finger (Sampler only)
   const c = e.target.closest && e.target.closest('#smpwave'); if (!c) return;
-  const t = tr(), o = smpOf(t), r = REELS.get(o.id); if (!r) return; e.preventDefault();
+  const t = tr(), o = smpOf(t), r = REELS.get(o.id); if (!r || t.engine !== 'sampler') return; e.preventDefault();
   const vw = smpView(o), b = c.getBoundingClientRect(), f = (vw.a + (e.clientX - b.left) / b.width * (vw.b - vw.a)) * r.data.length, tol = 10 / b.width * (vw.b - vw.a) * r.data.length;
   smpToggleMark(o, f, tol); renderPage(''); smpDrawSheet();
 }, true);
@@ -2872,13 +2908,19 @@ addEventListener('pointerdown', e => {   // tap the waveform: add a marker, or r
 /* ---- sound engine hookup ---- */
 function gbSyncLoopers() {
   if (typeof GB === 'undefined' || !GB.ready || typeof tracks === 'undefined') return;
+  let curSteps = S.bar * 16 + Math.max(0, S.step);
+  if (S.playing && GB.at === undefined && typeof gbNextT === 'number' && gbNextT > 0 && typeof gbClockNow === 'function') {
+    const sub = 60 / Math.max(40, S.bpm || 120) / 16;
+    const aheadSteps = Math.max(0, (gbNextT - sub - gbClockNow()) / (sub * 4));
+    curSteps = Math.max(0, curSteps + (S.sub || 0) / 4 - aheadSteps);
+  }
   tracks.forEach((t, i) => {
     const o = t.smp;
     if (t.engine === 'looper' || (t.engine === 'sampler' && o && o.keys === 'loop')) {
       const on = !!(S.playing && t.play >= 0 && !t.mix.mute);
       const clip = t.play >= 0 ? t.clips[t.play] : null;
       const bars = Math.max(.25, (clip && clip.lpBars) || (o && o.lpBars) || 4);
-      const elapsedSteps = Math.max(0, (S.bar * 16 + Math.max(0, S.step)) - (t.start || 0));
+      const elapsedSteps = Math.max(0, curSteps - (t.start || 0));
       const phase01 = on ? (((elapsedSteps / 16) % bars) / bars) : 0;
       gbSend({ k: 'lph', t: i, p: phase01, on: on ? 1 : 0 });
     } else if (GB.eng[i] === 11) {

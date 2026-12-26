@@ -2,6 +2,13 @@
 
 All notable changes to **Groovebox** are documented here.
 
+## [v253] - 2026-12-25
+### Tight Looper Sync, Single-Stream Radio REC & Streamlined Radio → Loop Workflow
+- **Sample-Accurate Looper Clock (`lph`):** Added `'lph'` to the timestamped `GB.at` queue in `gbSend` (without swing/micro-timing) and `GBProc.msg` so bar-boundary looper syncs land on the exact audio sample instead of firing ~100–140 ms early, and compensated scheduler lookahead in `gbSyncLoopers()` for mid-bar edits and async warp finishes.
+- **Linear Stretch by Default (No Hidden Auto-Warps):** Replaced automatic `smpAutoWarps` in `smpAutoSync` and `lpCatchTap` with clean linear `smpEnsureWarps` (preserving interior warp pins only when `Pins: ON` is explicitly enabled) and added 32 ms human tap latency compensation to `TAP IN/OUT`.
+- **Single-Stream Radio `● REC` & Direct `SRC` Landing:** Kept `● REC` reading from the active Skip-Back stream (`sk.rec`) when already tuned to that station (eliminating the 4s HTTP splice seam), and closed the Sample sheet on `⏪ GRAB` / `● REC` decode so you land directly on the main `SRC` Looper waveform with transport controls ready.
+- **Independent `Start`/`End` + Middle-Drag Window Slide & Lean UI:** Decoupled Looper waveform `Start` and `End` drags, added middle-region drag to slide the locked loop window, trimmed the `SRC` Looper toolbar to 4 buttons (`LOOP ▾`, `4B ▾`, `TAP IN/OUT`, `→ S ▾` with `◀ BEAT` / `BEAT ▶`), removed duplicate `AUTO SYNC BEATS` from Looper `EDIT`, and prevented `#smpwave` taps from dropping unused slice markers in Looper mode. Added `tests/looper_sync_v253.test.mjs` and bumped `GB_VERSION` / `sw.js` cache to `v253`.
+
 ## [v252.2] - 2026-12-25
 ### Floating `.ktag.lk` Lock Readout Over Knobs
 - Moved held-step P-Lock value readouts out of the header title bar and directly onto each locked knob's floating `.ktag.lk` tag (styled in magenta), matching the normal knob-twist readout. Holding a step immediately pops up locked values over their knobs and hides them cleanly on release.
