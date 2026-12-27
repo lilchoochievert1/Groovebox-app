@@ -5,12 +5,17 @@ description: Development rules, three-agent TDD workflow, verification commands,
 
 # Developing Groovebox
 
-Read `docs/ARCHITECTURE.md` alongside this skill before editing `index.html`, `sw.js`, `menu-lab.html`, or any tooling.
+Read `docs/ARCHITECTURE.md`, `docs/DECISIONS.md`, and `docs/ROADMAP.md` alongside this skill before editing `index.html`, `gb-*.js`, `styles.css`, `sw.js`, or any tooling.
+
+## Two-Repo Split (Public Web App vs. Private C++ Engine)
+
+- **`Groovebox-app` (this public repo):** Primary active web app (`v253+`). Keep 100% MIT/permissive — never commit GPL engines (`InfeKt`, `Drum Synth`, MI C++ `Grids`), ROMs/private sample packs, or the owner's personal email.
+- **`groovebox` (private repo):** C++ WASM source (`web-build/src/*` → builds `gbweb.wasm` exported to `gb-wasm.js`), personal GPL build, private design labs, and `web-build/tools/sync_roadmap.py` (regenerates `docs/ROADMAP.md` & `kanban.html` from `docs/roadmap.json`).
 
 ## Core Rules
 
 1. **Zero-build HTML/CSS/JS stack**:
-   - The app runs directly from static files (`index.html`, `styles.css`, `gb-wasm.js`, `gb-bank.js`, `sw.js`, `manifest.webmanifest`, `banks/`, `menu-lab.html`) served via GitHub Pages (`.nojekyll` enabled).
+   - The app runs directly from static files (`index.html`, `styles.css`, `gb-sampling.js`, `gb-gen-perf.js`, `gb-breaks-ui.js`, `gb-dsp-worker.js`, `gb-wasm.js`, `gb-bank.js`, `sw.js`, `manifest.webmanifest`, `banks/`, `kanban.html`, `menu-lab.html`) served via GitHub Pages (`.nojekyll` enabled).
    - Do not introduce bundlers, transpilers, or runtime npm dependencies.
    - Any new local `<script src="...">` or `<link rel="stylesheet" href="...">` referenced by `index.html` **must** also be added to `FILES` in `sw.js` (enforced by `scripts/check.mjs`).
 2. **Zero-dependency Node 22 ESM tooling & tests**:
@@ -88,6 +93,6 @@ Before cutting a release and pushing to `main`:
    - Use nested point versions (`v243.1`, `v243.2`, …) for small bug fixes, polish, or follow-up tweaks to the current version.
 2. Bump `CACHE` in `sw.js` to match (`const CACHE = 'gb-v243.1'`).
 3. Ensure any new static assets or `banks/` files are included in `FILES` in `sw.js` (and icons in `manifest.webmanifest` exist).
-4. Update `KANBAN.md` and `CHANGELOG.md` (nest `vX.Y` notes under the parent feature or as compact sub-entries).
+4. Update `KANBAN.md`, `CHANGELOG.md` (nest `vX.Y` notes under the parent feature), `docs/DECISIONS.md` (whenever a product/design call is made or reversed), and `docs/roadmap.json` (sync `docs/ROADMAP.md` & `kanban.html` when updating roadmap).
 5. Run `node scripts/check.mjs` and confirm all checks pass.
 6. Commit and push to `main`, then verify the GitHub Actions `check.yml` workflow is green and the GitHub Pages deployment serves the new version cleanly.
