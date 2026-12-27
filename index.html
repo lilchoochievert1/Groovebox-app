@@ -354,7 +354,7 @@ function wtMigrate(t, ti, proj) {
   const dual = t.engine === 'dualwt', from = t.engine, raw = (S.theme || {}).wtm === 'raw', vals = t.vals = t.vals || {}, sel = t.sel = t.sel || {};
   const name = n => (!dual && n === 'Position') ? 'Pos A' : n, drop = n => dual && n === 'Table B';
   const tA = dual ? (sel['dualwt:Table A'] || 0) : (sel['wavetable:Table'] || 0) + 8;
-  const tB = dual ? Math.round(clamp01(vals['dualwt:Table B'] ?? 2 / 39) * (WT_ALL.length - 1)) : tA;
+  const tB = dual ? Math.round(clamp01(vals['dualwt:Table B'] ?? 2 / 39) * 39) : tA;   // the old knob ran over the 40 tables there were then
   const old = {}; Object.keys(vals).forEach(k => { if (k.startsWith(from + ':')) { old[k.slice(from.length + 1)] = vals[k]; delete vals[k]; } });
   const base = WT_OLD[dual ? 'dual' : 'single'];
   Object.keys(base).forEach(n => { const o = Object.keys(old).find(k => name(k) === n); let v = o !== undefined ? old[o] : base[n]; if (raw && n in WT_ENVN) v = WT_ENVN[n]; vals['wavetable:' + n] = v; });
@@ -4318,7 +4318,7 @@ requestAnimationFrame(frame);
 </script>
 <script src="gb-wasm.js"></script>
 <script>
-const GB_VERSION = "v253.1";
+const GB_VERSION = "v253.2";
 /* ============================ real sound: Plaits + drum kit compiled to WebAssembly ============================
    The same C++ as the Android app's engine (Mutable Instruments Plaits, MIT) runs here in an AudioWorklet.
    Keys, the sequencer, and every knob on the screen drive it. The old oscillator blip stays as a fallback. */
