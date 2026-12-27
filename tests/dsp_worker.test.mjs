@@ -19,14 +19,18 @@ function loadWorkerSandbox() {
   const code = fs.readFileSync(workerPath, 'utf8');
   const messages = [];
   const selfObj = {
-    importScripts: () => {},
     postMessage(msg, transfer) {
       messages.push({ msg, transfer: transfer || [] });
     },
     onmessage: null,
   };
-  const ctx = {
+  const ctx = vm.createContext({
     self: selfObj,
+    importScripts(...files) {
+      for (const f of files) {
+        vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), ctx, { filename: f });
+      }
+    },
     Float32Array,
     Int32Array,
     Uint32Array,
@@ -36,34 +40,18 @@ function loadWorkerSandbox() {
     String,
     Error,
     Number,
-  };
-  vm.runInNewContext(code, ctx, { filename: 'gb-dsp-worker.js' });
+    Map,
+  });
+  selfObj.importScripts = ctx.importScripts;
+  vm.runInContext(code, ctx, { filename: 'gb-dsp-worker.js' });
   assert.equal(typeof selfObj.onmessage, 'function', 'gb-dsp-worker.js must attach self.onmessage');
   return { selfObj, messages };
 }
 
 function loadSyncDspFromIndex() {
-  const fftStart = indexHtml.indexOf('function smpFftInit(');
-  const stemsEnd = indexHtml.indexOf('/* SMP_STEMS_V2_END */');
-  const levelStart = indexHtml.indexOf('function smpLevel(');
-  const levelEnd = indexHtml.indexOf('const SMP_FAIL =', levelStart);
-  const wsolaStart = indexHtml.indexOf('let _wsolaWin = null;');
-  const cxEnd = indexHtml.indexOf('/* COMPLEX_STRETCH_END */');
-
-  assert.ok(fftStart > 0 && stemsEnd > fftStart, 'Could not locate FFT + Stem Splitter v2 block in index.html');
-  assert.ok(levelStart > 0 && levelEnd > levelStart, 'Could not locate smpLevel in index.html');
-  assert.ok(wsolaStart > 0 && cxEnd > wsolaStart, 'Could not locate WSOLA + Complex Stretch block in index.html');
-
-  const snippet = [
-    'const SMP_RATE = 48000;',
-    'let _smpFftTbl = null;',
-    indexHtml.slice(levelStart, levelEnd),
-    indexHtml.slice(fftStart, stemsEnd),
-    indexHtml.slice(wsolaStart, cxEnd),
-  ].join('\n');
-
-  const ctx = { Float32Array, Int32Array, Uint32Array, Math };
-  vm.runInNewContext(snippet, ctx, { filename: 'index-sync-dsp.js' });
+  const coreCode = fs.readFileSync(path.join(ROOT, 'gb-dsp-core.js'), 'utf8');
+  const ctx = { Float32Array, Int32Array, Uint32Array, Math, SMP_RATE: 48000 };
+  vm.runInNewContext(coreCode, ctx, { filename: 'gb-dsp-core.js' });
   return ctx;
 }
 

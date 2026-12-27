@@ -40,7 +40,6 @@ test('PLOCK_V2 helpers support melodic & drum holds, lazy hk creation, single/fu
 
   assert.equal(ctx.plockMap(drumHeld, false), null, 'Read without locks should not allocate clip.hk');
   assert.equal(ctx.plockHas(drumHeld, 'Cutoff'), false);
-  assert.match(ctx.plockHeaderText(drumHeld, drumTrack), /HOLD.*TURN A KNOB/i);
 
   ctx.plockSet(drumHeld, drumTrack, 'Cutoff', 0.82);
   ctx.plockSet(drumHeld, drumTrack, 'Hat decay', 0.25);
@@ -48,11 +47,7 @@ test('PLOCK_V2 helpers support melodic & drum holds, lazy hk creation, single/fu
   assert.equal(drumClip.hk['2:4']['Hat decay'], 0.25);
   assert.ok(drumTrack.lanes.includes('Cutoff'), 'Setting a drum lock registers param in t.lanes');
   assert.equal(ctx.plockGet(drumHeld, 'Cutoff'), 0.82);
-
-  const hdr = ctx.plockHeaderText(drumHeld, drumTrack);
-  assert.match(hdr, /CH/, 'Drum lock header should show pad short name');
-  assert.match(hdr, /S5/, 'Drum lock header should show 1-indexed step number');
-  assert.match(hdr, /CUTOFF\s+82%/i, 'Drum lock header should show locked param and %');
+  assert.equal(ctx.plockHas(drumHeld, 'Cutoff'), true);
 
   // Clear one param
   ctx.plockClearParam(drumHeld, 'Cutoff');
@@ -69,9 +64,13 @@ test('PLOCK_V2 helpers support melodic & drum holds, lazy hk creation, single/fu
   const melHeld = { n: note };
   ctx.plockSet(melHeld, melTrack, 'Cutoff', 0.35);
   assert.equal(note.k.Cutoff, 0.35);
-  assert.match(ctx.plockHeaderText(melHeld, melTrack), /S3.*CUTOFF\s+35%/i);
+  assert.equal(ctx.plockGet(melHeld, 'Cutoff'), 0.35);
   ctx.plockClearAll(melHeld);
   assert.deepEqual(note.k, {});
+
+  // v253.1: sample-accurate P-Lock parameter timestamping in gbSend & GB_WORKLET
+  assert.match(indexHtml, /m\.k === 'p' \|\| m\.k === 'f' \|\| m\.k === 'fx'/, 'gbSend timestamps P-Lock parameter messages on GB.at');
+  assert.match(indexHtml, /d\.k === 'p' \|\| d\.k === 'f' \|\| d\.k === 'fx'/, 'GB_WORKLET queues timestamped P-Lock parameter messages');
 });
 
 test('gbFire applies drum clip.hk parameter locks on locked steps and restores base values on the next step', () => {

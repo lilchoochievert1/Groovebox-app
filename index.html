@@ -1104,20 +1104,6 @@ function plockLaneEntries(clip, name) {
   }
   return out;
 }
-function plockHeaderText(held, t) {
-  if (!held) return '';
-  const m = plockMap(held, false);
-  const ks = m ? Object.keys(m) : [];
-  const stepNum = (held.n ? held.n.s : held.s) + 1;
-  const tag = held.clip && held.pad !== undefined && typeof padSh === 'function' ? padSh(t, held.pad) + ' ' : '';
-  if (!ks.length) return `HOLD ${tag}S${stepNum}: TURN A KNOB`;
-  const parts = ks.slice(0, 3).map(k => {
-    const lbl = (typeof labelOf === 'function' ? labelOf(k) : k).toUpperCase();
-    return `${lbl} ${Math.round(m[k] * 100)}%`;
-  });
-  if (ks.length > 3) parts.push(`+${ks.length - 3}`);
-  return `LOCK ${tag}S${stepNum} · ${parts.join(' · ')}`;
-}
 /* PLOCK_V2_END */
 const kLock = r => S.held && r.key && plockHas(S.held, r.key);
 const kget = r => kLock(r) ? plockGet(S.held, r.key) : r.get();
@@ -4332,7 +4318,7 @@ requestAnimationFrame(frame);
 </script>
 <script src="gb-wasm.js"></script>
 <script>
-const GB_VERSION = "v253";
+const GB_VERSION = "v253.1";
 /* ============================ real sound: Plaits + drum kit compiled to WebAssembly ============================
    The same C++ as the Android app's engine (Mutable Instruments Plaits, MIT) runs here in an AudioWorklet.
    Keys, the sequencer, and every knob on the screen drive it. The old oscillator blip stays as a fallback. */
@@ -4876,7 +4862,7 @@ const GB_WORKLET = [
 "    if (!this.ok) return;",
 "    if (d.k === 'bnc') { if (d.on) { this.bnc = true; this.bL = []; this.bR = []; } else if (this.bnc) { this.bnc = false; const n = this.bL.length * 128, L = new Float32Array(n), R = new Float32Array(n); for (let i = 0; i < this.bL.length; i++) { L.set(this.bL[i], i * 128); R.set(this.bR[i], i * 128); } this.bL = []; this.bR = []; this.port.postMessage({ bnc: true, L: L, R: R, sr: sampleRate }, [L.buffer, R.buffer]); } return; }",
 "    if (d.k === 'flush') { const f0 = Math.round((d.from || 0) * sampleRate); this.q = this.q.filter(e => e.d.k === 'off' || e.f < f0 || (d.t !== undefined && e.d.t !== d.t)); return; }",   // stop: drop the hits already sent ahead (note-offs stay)
-"    if (d.at !== undefined && (d.k === 'note' || d.k === 'pad' || d.k === 'off' || d.k === 'dspad' || d.k === 'kphit' || d.k === 'lph')) { const f = Math.round(d.at * sampleRate); let i = this.q.length; while (i > 0 && this.q[i - 1].f > f) i--; this.q.splice(i, 0, { f: f, d: d }); return; }",
+"    if (d.at !== undefined && (d.k === 'note' || d.k === 'pad' || d.k === 'off' || d.k === 'dspad' || d.k === 'kphit' || d.k === 'lph' || d.k === 'p' || d.k === 'f' || d.k === 'fx' || d.k === 'dp' || d.k === 'smp' || d.k === 'lp' || d.k === 'dsk')) { const f = Math.round(d.at * sampleRate); let i = this.q.length; while (i > 0 && this.q[i - 1].f > f) i--; this.q.splice(i, 0, { f: f, d: d }); return; }",
 "    this.apply(d);",
 "  }",
 "  apply(d) { gbHandle(this.x, this, d); }",   // the same handler the main-thread fallback uses
@@ -5062,7 +5048,7 @@ addEventListener('DOMContentLoaded', () => gbChip('TAP ANYWHERE FOR SOUND'));
 document.addEventListener('visibilitychange', () => { if (!document.hidden && GB.ac && GB.ac.state !== 'running') GB.ac.resume(); });
 
 const GB_LASTN = {};   // the last note sent to each track, for the spectrum's harmonic lines
-let gbSend = m => { if (typeof capHear === 'function') capHear(m); if (m && m.k === 'note') GB_LASTN[m.t] = m.n; if (!GB.ready) { envNote(m); return; } if (GB.at !== undefined && m.k === 'lph') { m.at = GB.at; } else if (GB.at !== undefined && (m.k === 'note' || m.k === 'pad' || m.k === 'off' || m.k === 'dspad' || m.k === 'kphit')) { m.at = GB.at; if (S.step & 1) { const pd = m.k === 'pad' || m.k === 'kphit' ? m.p : m.k === 'dspad' ? m.pad : -1, g = Math.max(0, (S.swing || 50) - 50) / 50 * (pd >= 0 ? gbPadSwing(m.t, pd) : 1) + (pd >= 0 ? gbPadOwnSwing(m.t, pd) : 0); if (g > 0) m.at += Math.min(.5, g) * (15 / S.bpm); } if (GB.mt) { const tt = tracks[m.t]; m.at += Math.max(-.08, GB.mt * (15 / S.bpm) / (tt ? trkDiv(tt) : 1)); } } envNote(m); GB.node.port.postMessage(m); };   // dspad: a Drum Synth hit (p is its voice, pad the pad)   // GB.at: the audio-clock time a sequencer step is due
+let gbSend = m => { if (typeof capHear === 'function') capHear(m); if (m && m.k === 'note') GB_LASTN[m.t] = m.n; if (!GB.ready) { envNote(m); return; } if (GB.at !== undefined && (m.k === 'lph' || m.k === 'p' || m.k === 'f' || m.k === 'fx' || m.k === 'dp' || m.k === 'smp' || m.k === 'lp' || m.k === 'dsk')) { m.at = GB.at; } else if (GB.at !== undefined && (m.k === 'note' || m.k === 'pad' || m.k === 'off' || m.k === 'dspad' || m.k === 'kphit')) { m.at = GB.at; if (S.step & 1) { const pd = m.k === 'pad' || m.k === 'kphit' ? m.p : m.k === 'dspad' ? m.pad : -1, g = Math.max(0, (S.swing || 50) - 50) / 50 * (pd >= 0 ? gbPadSwing(m.t, pd) : 1) + (pd >= 0 ? gbPadOwnSwing(m.t, pd) : 0); if (g > 0) m.at += Math.min(.5, g) * (15 / S.bpm); } if (GB.mt) { const tt = tracks[m.t]; m.at += Math.max(-.08, GB.mt * (15 / S.bpm) / (tt ? trkDiv(tt) : 1)); } } envNote(m); GB.node.port.postMessage(m); };   // dspad: a Drum Synth hit (p is its voice, pad the pad)   // GB.at: the audio-clock time a sequencer step is due
 const gbSteps = () => 60 / S.bpm / 4;   // seconds per 16th
 
 // GB.bo: a CHOP block's operations (v171), sent with its note
@@ -7136,6 +7122,7 @@ const pjCurName = () => (PJ.cur ? PJ.cur.name : '');
 
 </script>
 <script src="gb-bank.js"></script>
+<script src="gb-dsp-core.js"></script>
 <script src="gb-sampling.js"></script>
 <script src="gb-gen-perf.js"></script>
 <script src="gb-breaks-ui.js"></script>

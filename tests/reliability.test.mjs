@@ -240,14 +240,10 @@ test('Project save/load, pjSafeLoad, legacy migration, and undo/redo preserve so
 });
 
 test('smpWsolaRender produces finite, non-silent stereo audio at target stretched and compressed durations', () => {
-  const start = indexHtml.indexOf('let _wsolaWin = null;');
-  const end = indexHtml.indexOf('let _warpTimer = 0;', start);
-  assert.ok(start > 0 && end > start, 'Could not locate WSOLA block in index.html');
-  const block = indexHtml.slice(start, end);
-
+  const coreCode = fs.readFileSync(path.join(ROOT, 'gb-dsp-core.js'), 'utf8');
   const SMP_RATE = 48000;
-  const ctx = { SMP_RATE };
-  vm.runInNewContext(`${block}; this.out = { smpWsolaRender };`, ctx);
+  const ctx = { Float32Array, Int32Array, Uint32Array, Math, SMP_RATE };
+  vm.runInNewContext(`${coreCode}; this.out = { smpWsolaRender };`, ctx);
   const { smpWsolaRender } = ctx.out;
 
   // 1-second stereo Mid/Side 220 Hz + 330 Hz test tone

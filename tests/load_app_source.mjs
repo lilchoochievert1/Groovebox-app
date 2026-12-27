@@ -8,6 +8,7 @@ export const ROOT = path.resolve(__dirname, '..');
 
 const APP_MODULES = [
   'index.html',
+  'gb-dsp-core.js',
   'gb-sampling.js',
   'gb-gen-perf.js',
   'gb-breaks-ui.js',

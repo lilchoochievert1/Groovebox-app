@@ -7,11 +7,11 @@ const appSource = loadAppSource();
 
 test('v253 sample-accurate lph scheduling is wired in both gbSend and AudioWorklet GBProc.msg', () => {
   assert.ok(
-    appSource.includes("if (d.at !== undefined && (d.k === 'note' || d.k === 'pad' || d.k === 'off' || d.k === 'dspad' || d.k === 'kphit' || d.k === 'lph'))"),
+    /if \(d\.at !== undefined && \([^)]*d\.k === 'lph'/.test(appSource),
     'GBProc.msg queues timestamped lph messages sample-accurately'
   );
   assert.ok(
-    appSource.includes("if (GB.at !== undefined && m.k === 'lph') { m.at = GB.at; }"),
+    /if \(GB\.at !== undefined && \(?m\.k === 'lph'/.test(appSource),
     'gbSend stamps lph with GB.at without applying swing or micro-timing'
   );
 });
@@ -42,7 +42,7 @@ test('v253 gbSyncLoopers compensates lookahead when called mid-bar (GB.at undefi
 
 test('v253 smpEnsureWarps stays strictly linear when Pins are OFF and preserves interior pins only when Pins are ON', () => {
   const start = appSource.indexOf('function smpWarpBars(');
-  const end = appSource.indexOf('function smpAutoWarps(');
+  const end = appSource.indexOf('async function smpBakeWarp(', start);
   assert.ok(start > 0 && end > start, 'Found smpEnsureWarps source');
   const fnSrc = appSource.slice(start, end);
 

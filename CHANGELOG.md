@@ -2,6 +2,13 @@
 
 All notable changes to **Groovebox** are documented here.
 
+## [v253.1] - 2026-12-26
+### Hostile-Review Hardening & Cleanup Pass
+- **Sample-Accurate P-Lock Parameter Timing:** Timestamped parameter messages (`p`, `f`, `fx`, `dp`, `smp`, `lp`, `dsk`) on `GB.at` in `gbSend` and queued them in `GB_WORKLET` alongside `note`/`pad`/`lph` so step P-Locks fire on the exact audio sample instead of ~120 ms early.
+- **Deduplicated Offline DSP (`gb-dsp-core.js`):** Extracted all 11 shared offline DSP functions (Stem Splitter v2, `BEATS` WSOLA, `COMPLEX` Phase Vocoder) into a single `gb-dsp-core.js` loaded by both `index.html` and `gb-dsp-worker.js` (`importScripts`), trimming ~505 duplicate lines from `gb-sampling.js` and ~520 lines from `gb-dsp-worker.js`. Added `gb-dsp-core.js` to `sw.js` `FILES` (`gb-v253.1`).
+- **Full Module Syntax Checking (`scripts/check.mjs`):** Updated `check.mjs` to run `node --check` on every root `gb-*.js` module (not just `gb-wasm.js`).
+- **Dead Code & UI Polish:** Removed dead `plockHeaderText()`, dead `smpAutoWarps()`, and stale `menu-lab.html`; surfaced Radio Skip-Back grab status via `gbChip(SMP_MSG)` after closing the Sample sheet.
+
 ## [v253] - 2026-12-25
 ### Tight Looper Sync, Single-Stream Radio REC & Streamlined Radio → Loop Workflow
 - **Sample-Accurate Looper Clock (`lph`):** Added `'lph'` to the timestamped `GB.at` queue in `gbSend` (without swing/micro-timing) and `GBProc.msg` so bar-boundary looper syncs land on the exact audio sample instead of firing ~100–140 ms early, and compensated scheduler lookahead in `gbSyncLoopers()` for mid-bar edits and async warp finishes.

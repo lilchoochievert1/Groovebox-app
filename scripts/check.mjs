@@ -117,15 +117,16 @@ function nodeSyntaxCheck(relPath) {
 
 // 1. Inline <script> syntax in index.html and menu-lab.html
 runCheck('Inline <script> syntax: index.html', () => checkInlineScripts('index.html'));
-runCheck('Inline <script> syntax: menu-lab.html', () => checkInlineScripts('menu-lab.html'));
 
 // 2. Syntax of sw.js, gb-wasm.js, and scripts/*.mjs
 runCheck('JS syntax: sw.js', () => {
   nodeSyntaxCheck('sw.js');
 });
 
-runCheck('JS syntax: gb-wasm.js', () => {
-  nodeSyntaxCheck('gb-wasm.js');
+runCheck('JS syntax: root gb-*.js modules', () => {
+  const mods = fs.readdirSync(ROOT).filter((f) => /^gb-.*\.js$/.test(f)).sort();
+  if (mods.length === 0) throw new Error('no gb-*.js modules found');
+  for (const m of mods) nodeSyntaxCheck(m);
 });
 
 runCheck('JS syntax: scripts/*.mjs', () => {

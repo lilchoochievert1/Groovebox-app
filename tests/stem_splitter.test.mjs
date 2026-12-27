@@ -21,7 +21,7 @@ function extractSlice(source, startMarker, endMarker) {
 
 function loadStemSplitter() {
   // Pull smpFftInit + smpFft + SMP_STEMS_V2 block together
-  const fftStart = indexHtml.indexOf('let SMP_STEM_BUSY = false, _smpFftTbl = null;');
+  const fftStart = indexHtml.indexOf('/* SMP_STEMS_V2_START */');
   const v2End = indexHtml.indexOf('/* SMP_STEMS_V2_END */');
   assert.notEqual(fftStart, -1, 'Could not locate smpFftInit block');
   assert.notEqual(v2End, -1, 'Could not locate SMP_STEMS_V2_END');
