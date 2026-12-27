@@ -66,6 +66,11 @@
 - **FM & Metallic Percussion Expansion** — Monomachine / Sophie-inspired metallic FM drum presets, per-voice FM/ring-mod tone shaping & resonant ring delay
 - **Practice Mode (Piano & Rhythm Drills)** — Optional scrolling chord / note / rhythm trainer using Groovebox's built-in keys, pads, and synth engines
 - **Audio-to-Highway Drum / Groove Hero** — Drop any MP3/WAV or Radio clip → split `DRUMS` stem into 4 frequency bands (Kick / Snare / Hat / Perc) → auto-chart a playable 4-lane Guitar Hero highway with timing feedback and optional `CAPTURE TO SEQ` to steal grooves into a Groovebox drum pattern
-- Sync with local `roadmap.md` once pushed/shared
+- **Synced from local `docs/roadmap.json` (2026-12-26 — see `docs/ROADMAP.md`, `docs/DECISIONS.md`, and interactive `kanban.html`):**
+  - **Mixer `SENDS` toggle on strip** (`NOW` — one toggle instead of swiping)
+  - **First-60s Magic** (starter grooves & templates on load)
+  - **Scenes: names, per-scene tempo, follow actions & curves**
+  - **Wub: tune Hollow/Neuro by ear + C++ FILT env/keytrack**
+  - **Slides & strumming on keys/grid**, **Swing where you play**, **COMP knob on mixer strip**, **CloudSeed reverb & Airwindows FX**, **Project Library folders & daily checkpoints**, **Sound-on-sound overdub**, **CHOP STRETCH/CLOUD/TUNNEL/JUMP**, **GEN // VOICE v2**, and **Ableton Move native port**
 - Standalone `.gbpresets` preset pack export/import
 - Further modularization of `index.html` (CSS / presets / banks) if needed
