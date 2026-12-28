@@ -1789,7 +1789,7 @@ html body #tmenu .btn { letter-spacing: -.06em !important; flex: 0 0 43px !impor
 html body #tmenu .btn { flex: 0 0 39px !important; width: 39px !important; letter-spacing: -.08em !important; }
 /* ---- words stay inside their buttons (found by sweeping every page and menu at 412px) ---- */
 /* grid tiles: a long name takes a second line */
-.gdraw-grid .btn { padding-left: 5px !important; padding-right: 4px !important; letter-spacing: 0 !important; }
+.gdraw-grid .btn { padding-left: 11px !important; padding-right: 6px !important; letter-spacing: 0 !important; }
 .gdraw-grid .btn .gt-lbl { min-width: 0; max-width: 100%; } .gdraw-grid .btn .gt-lbl b { white-space: normal; min-width: 0; letter-spacing: 0; text-align: left; line-height: 1.2; }
 /* mod matrix: a wider name column that wraps */
 .mmx { grid-template-columns: 68px repeat(var(--n, 5), minmax(46px, 1fr)); }
@@ -1798,28 +1798,26 @@ body.look2 .mml, .mml { white-space: normal; overflow-wrap: anywhere; line-heigh
 body.look2 .mmh select.msel, .mmh select.msel { width: 100%; padding: 0 12px 0 3px !important; letter-spacing: -.04em !important; }
 .modtabs .btn, .btn[data-act^="gx_add"] { padding-left: 2px !important; padding-right: 2px !important; letter-spacing: -.05em !important; }
 /* narrow fixed buttons */
-.btn[data-act^="srcpick"], .btn[data-act^="bg"], .btn[data-act^="ab:"] { padding-left: 1px !important; padding-right: 1px !important; letter-spacing: -.06em !important; }
+.btn[data-act="srcpick"], .btn[data-act^="bg"], .btn[data-act^="ab:"] { padding-left: 1px !important; padding-right: 1px !important; letter-spacing: -.06em !important; }
 .th[data-act^="track-open"] { padding-left: 0 !important; padding-right: 0 !important; letter-spacing: -.09em !important; }
 .mcpad, .btn[data-act^="busview"] { white-space: normal !important; padding-left: 2px !important; padding-right: 2px !important; letter-spacing: -.04em !important; line-height: 1.2; }
 .dgrid .dl { padding-left: 0 !important; padding-right: 0 !important; letter-spacing: -.08em !important; }
 .page.page.src .srcname .rowline select.presetsel { flex: 1 1 74px !important; max-width: 100% !important; }
-.bg-bcell b, .bg-bcell span { font-family: var(--vt) !important; font-size: 12px !important; letter-spacing: 0 !important; }
 .btn[data-bg^="style:"], .btn[data-bg^="chunk:"] { padding-left: 0 !important; padding-right: 0 !important; letter-spacing: -.09em !important; }
 body.look2 .sess .th small { font-size: 9px; letter-spacing: -.1em; }
 .mcpad b { white-space: normal; letter-spacing: -.04em; line-height: 1.2; text-align: left; } .mcpad { gap: 2px; padding-left: 3px; padding-right: 3px; }
-.page .rowline > .btn[data-act="kits"], .page .rowline > .btn[data-act^="srcpick"] { flex: 0 0 auto !important; min-width: 42px; }
+.page .rowline > .btn[data-act="kits"], .page .rowline > .btn[data-act="srcpick"] { flex: 0 0 auto !important; min-width: 42px; }
 .klbl, .knob label { letter-spacing: -.04em; }
-html body.look2 .bg-bcell b, html body.look2 .bg-bcell span { font-family: "VT323", monospace !important; font-size: 13px !important; letter-spacing: 0 !important; }
 html body .btn[data-bg^="style:"] { font-size: 9px !important; letter-spacing: -.1em !important; }
 html body .knob .kl, html body .kl { letter-spacing: -.06em !important; }
 html body select[data-xy] { padding-left: 3px !important; padding-right: 13px !important; letter-spacing: -.07em !important; }
-html body.look2 .sess .th small { font-family: "VT323", monospace !important; font-size: 13px !important; letter-spacing: 0 !important; }
 html body .pfh.mch > .mcpad b { font-size: 10px !important; letter-spacing: -.09em !important; }
-/* the capture hint: the narrow pixel face takes it far bigger than the wide one in the same button */
-html body .tport .btn.rec:not(.ur .btn) { gap: 0 !important; }
-html body .tport .btn.rec:not(.ur .btn) svg { width: 9px; height: 9px; }
-html body .tport .btn.rec small { font: 14px/10px "VT323", monospace !important; letter-spacing: .02em !important; color: var(--ink); }
-html body .tport .btn.rec.capok small { color: var(--mint, var(--ink)); }
+html body.look2 .bg-bcell b, html body.look2 .bg-bcell span { font-size: 9px !important; letter-spacing: -.1em !important; }
+html body.look2 .sess .th small { font-size: 8px !important; letter-spacing: -.08em !important; }
+.btn[data-act^="pmode"] { padding-left: 8px !important; padding-right: 2px !important; letter-spacing: -.07em !important; }
+/* four sequencer names never fit one row of a phone: two and two */
+.chips:has(> [data-act^="gx_add"]) { flex-wrap: wrap; } .chips > .btn[data-act^="gx_add"] { flex: 1 1 40% !important; }
+html body #sheet .gdraw-grid .btn.long { font-size: 9px !important; letter-spacing: -.07em !important; }
 </style>
 
 <div id="app">
@@ -2057,7 +2055,7 @@ const DRV_TYPES = ['SOFT', 'WARM', 'TUBE', 'MOJO', 'DYNO', 'FOLD'];   // Drive's
 const FXFMT = { 'reverb.Type': v => RV_TYPES[Math.round(v * 3)], 'reverb.Pre': v => Math.round(v * v * 250) + ' MS', 'reverb.Width': v => v < .03 ? 'MONO' : Math.round(Math.min(1, v * 1.25) * 100) + '%', 'reverb.Lo cut': v => v <= .02 ? 'OFF' : fxHz(20 * Math.pow(50, v)), 'reverb.Size': v => (.3 + .67 * v).toFixed(2) + ' DECAY', 'delay.Sync': v => v >= .5 ? 'TEMPO' : 'FREE', 'delay.Width': v => v < .05 ? 'MONO' : v > .95 ? 'PING-PONG' : v <= .5 ? 'STEREO ' + Math.round(v * 200) : 'PONG ' + Math.round((v - .5) * 200), 'eq.Low': fxDb, 'eq.Mid': fxDb, 'eq.High': fxDb, 'eq.Mid Hz': v => fxHz(200 * Math.pow(40, v)), 'eq.Low cut': v => v <= .02 ? 'OFF' : fxHz(20 * Math.pow(50, v)), 'dj.Sweep': v => (Math.abs(v - .5) < .02 ? '0 OFF' : Math.round((v - .5) * 200) + (v < .5 ? ' LP' : ' HP')), 'duck.Source': v => { const j = Math.round(v * 7), k = tracks[j]; return (j + 1) + ' ' + (k ? k.name : '--'); }, 'duck.Pad': v => PADS[Math.round(v * 7)], 'duck.Release': v => Math.round((.04 + v * v * 1.2) * 1000) + ' MS', 'duck.Sens': v => Math.round(v * 100) + '%', 'duck.Listen': v => DUCK_LISTEN[Math.round(v * 3)], 'duck.Band': v => DUCK_BAND[Math.round(v * 3)],
   'comp.Amount': v => Math.round(v * 100) + '%', 'comp.Speed': v => { const m = .25 * Math.pow(16, v); return m < .97 ? 'FAST ' + (1 / m).toFixed(1) + 'X' : m > 1.03 ? 'SLOW ' + m.toFixed(1) + 'X' : 'NORMAL'; }, 'comp.Mix': v => Math.round(v * 100) + '%', 'comp.Out': fxDb };   // how some effect knobs read out
 const FMODES = ['LP', 'HP', 'BP', 'BS', 'LDR LP', 'LDR LP12', 'LDR HP', 'LDR BP'];
-const FMODE_NAMES = ['LOW PASS', 'HIGH PASS', 'BAND PASS', 'BAND STOP', 'LADDER LOW PASS 24', 'LADDER LOW PASS 12', 'LADDER HIGH PASS 24', 'LADDER BAND PASS'];
+const FMODE_NAMES = ['LOW PASS', 'HIGH PASS', 'BAND PASS', 'BAND STOP', 'LADDER LP 24', 'LADDER LP 12', 'LADDER HP 24', 'LADDER BP'];
 const SHAPES = ['SIN', 'TRI', 'SAW', 'SQR', 'S&H'];
 const SRCS = { L1: 'LFO1', L2: 'LFO2', L3: 'LFO3', E3: 'ENV3', E4: 'ENV4', EX: 'EXPR', C1: 'CX', C2: 'CY', C3: 'CZ', T1: 'SWL1', T2: 'SWL2', T3: 'SWL3', T4: 'SWL4', M1: 'X1', M2: 'X2', M3: 'X3', M4: 'Y' };   // Tides 2's four outputs; Marbles' X1-X3 and Y
 const PAGES = ['SRC', 'FILT', 'AMP', 'MOD', 'FX', 'GEN'];
@@ -4873,7 +4871,7 @@ function engineListSheet(sd) {
     const col = engPreview(k);
     const on = sd.kind === 'engine' && curEng === k;
     const sure = sd.sure === k;
-    const right = sure ? 'SURE?' : (TAGS[k] || '');
+    const right = sure ? 'SURE?' : '';
     const st = `--gc:${col};border-left:3px solid ${col} !important${sure ? ';border-color:' + col + ' !important' : ''}`;
     return `<button class="btn sm ${on ? 'on' : ''}" style="${st}" data-act="pick:${sd.kind}:${k}"><span class="gt-lbl">${engTileIcon(k)}<b>${E.label.toUpperCase()}</b></span>${right ? `<small>${right}</small>` : ''}</button>`;
   };
@@ -4887,7 +4885,7 @@ function engineListSheet(sd) {
 function pmodesSheet() {
   const t = tr(), ico = n => typeof gmTileIcon === 'function' ? gmTileIcon('MACRO', n) : '';
   const body = [['green', 'GREEN · PITCHED VOICES', 8], ['orange', 'ORANGE · VARIANTS', 0], ['red', 'RED · NOISE & PERC', 16]].map(([g, l, o]) =>
-    `<div class="lbl" style="color:${PGC[g]}">${l}</div><div class="gdraw-grid">${PLAITS.slice(o, o + 8).map((n, i) => `<button class="btn sm ${t.model === o + i ? 'on' : ''}" style="--gc:${PGC[g]};border-left:3px solid ${PGC[g]} !important" data-act="pmode:${o + i}"><span class="gt-lbl">${ico(n)}<b>${n.toUpperCase()}</b></span>${t.model === o + i ? '<small>NOW</small>' : ''}</button>`).join('')}</div>`
+    `<div class="lbl" style="color:${PGC[g]}">${l}</div><div class="gdraw-grid">${PLAITS.slice(o, o + 8).map((n, i) => `<button class="btn sm ${n.length > 14 ? 'long ' : ''}${t.model === o + i ? 'on' : ''}" style="--gc:${PGC[g]};border-left:3px solid ${PGC[g]} !important" data-act="pmode:${o + i}"><span class="gt-lbl">${ico(n)}<b>${n.toUpperCase()}</b></span></button>`).join('')}</div>`
   ).join('');
   return typeof srcTabWrap === 'function' ? srcTabWrap('MODES', body) : body;
 }
@@ -4895,7 +4893,7 @@ function keySheet(sd) {
   const roots = NOTE.map((n, i) => `<button class="btn sm ${BLACK.includes(i) ? 'blk' : ''} ${S.root === i ? 'on' : ''}" data-act="root:${i}">${n}</button>`).join('');
   const scales = Object.keys(SCALES).map(n => {
     const on = S.scale === n, cnt = SCALES[n].length;
-    return `<button class="btn sm ${on ? 'on' : ''}" data-act="scale:${n}"><span class="gt-lbl"><b>${n.toUpperCase()}</b></span><small>${cnt + 'N'}</small></button>`;
+    return `<button class="btn sm ${on ? 'on' : ''}" data-act="scale:${n}"><span class="gt-lbl"><b>${n.toUpperCase()}</b></span></button>`;
   }).join('');
   return `<div class="set-foot" style="margin:0 0 10px"><span>ACTIVE KEY</span><b>${NOTE[S.root]} ${S.scale.toUpperCase()}</b></div><div class="lbl" style="margin-top:0">ROOT NOTE</div><div class="key-roots">${roots}</div><div class="lbl">SCALE</div><div class="gdraw-grid">${scales}</div>`;
 }
@@ -4919,7 +4917,7 @@ function settingsSheet() {   // the SETTINGS list, or one section of it
   const T = S.theme, opt = (act, label, on) => `<button class="btn sm ${on ? 'on' : ''}" data-act="${act}">${label}</button>`, sec = S.setSec || '';
   const kv = (label, btns) => `<div class="kv-row"><label>${label}</label><div class="kv-tog">${btns}</div></div>`;
   const seg = (label, btns, cls) => `<div class="kv-row stack"><label>${label}</label><div class="seg-rail ${cls || ''}">${btns}</div></div>`;
-  const SECS = [["look","LOOK","STYLE, SCREEN, COLOURS, CATS", (T.gfin || 'scanline').toUpperCase()],["layout","LAYOUT","TOOLS, SOURCE PAGE, TRACK RAIL", T.stack === 'paired' ? 'PAIRED' : 'FREE'],["haptics","HAPTICS","STRENGTH AND TICK", (T.hap || 'strong').toUpperCase()],["nav","NAVIGATION","SWITCHING TRACKS, UNDO, HOLD TO DRAG",""],["perf","PERFORMANCE","SCENES, KNOBS, XY, TONNETZ",""],["seq","SEQUENCER","RECORD SNAP", T.rsnap === '2' ? '1/8' : T.rsnap === '4' ? '1/4' : '1/16'],["midi","MIDI CONTROLLER","MAP KNOBS, PADS AND BUTTONS",""],["audio","AUDIO","OUTPUT, CPU", T.lim === 'off' ? 'CLIP' : 'LIMIT'],["storage","STORAGE","CAPTURES, STEMS, QUOTA & CLEANUP", typeof stBadgeText === 'function' ? stBadgeText() : ''],["experiments","EXPERIMENTS","BREAKS ENGINE & BETA WORKFLOWS", T.brkui === 'chop' ? 'CHOP' : 'GEN'],["about","ABOUT","CREDITS AND LICENCES",""],["diag","DIAGNOSTICS","UNDO LOG, PAGE STALLS",""]];
+  const SECS = [["look","LOOK","STYLE, SCREEN, COLOURS, CATS", (T.gfin || 'scanline').toUpperCase()],["layout","LAYOUT","TOOLS, SOURCE PAGE, TRACK RAIL", T.stack === 'paired' ? 'PAIRED' : 'FREE'],["haptics","HAPTICS","STRENGTH AND TICK", (T.hap || 'strong').toUpperCase()],["nav","NAVIGATION","TRACKS, UNDO, DRAG",""],["perf","PERFORMANCE","SCENES, KNOBS, XY, TONNETZ",""],["seq","SEQUENCER","RECORD SNAP", T.rsnap === '2' ? '1/8' : T.rsnap === '4' ? '1/4' : '1/16'],["midi","MIDI CONTROLLER","MAP KNOBS, PADS AND BUTTONS",""],["audio","AUDIO","OUTPUT, CPU", T.lim === 'off' ? 'CLIP' : 'LIMIT'],["storage","STORAGE","CAPTURES, STEMS, QUOTA & CLEANUP", typeof stBadgeText === 'function' ? stBadgeText() : ''],["experiments","EXPERIMENTS","BREAKS ENGINE & BETA WORKFLOWS", T.brkui === 'chop' ? 'CHOP' : 'GEN'],["about","ABOUT","CREDITS AND LICENCES",""],["diag","DIAGNOSTICS","UNDO LOG, PAGE STALLS",""]];
   const steps = (id, opts, cur) => `<div class="gstep" data-gs="${id}"><div class="gsc" style="--n:${opts.length}">${opts.map((o, q) => `<b class="${q === cur ? 'on' : ''}" data-q="${q}">${o}</b>`).join('')}</div></div>`;   // a row you tap or slide across
   const BODY = {
     experiments: `<div class="lbl" style="margin-top:0">BREAKS ENGINE WORKFLOW</div><div class="kv-b">
@@ -5011,7 +5009,7 @@ ${kv('Tonnetz strum', opt('ab:strum:off', 'HIDE', T.strum === 'off') + opt('ab:s
     const curPj = typeof pjCurName === 'function' && pjCurName() ? pjCurName().replace(/[<&]/g, '').toUpperCase() : '';
     const pjMeta = `${tracks.length} TRK · ${S.bpm} BPM · ${NOTE[S.root]} ${S.scale.toUpperCase().slice(0, 3)}`;
     h = `<div class="bwact"><button class="btn sm" data-act="undo">↶ UNDO</button><button class="btn sm" data-act="redo">↷ REDO</button></div>
-      <button class="opt ec" style="--c:var(--ink);margin-top:0;margin-bottom:8px" data-act="sheet:proj"><div class="opt-top">${setTileIcon('proj')}<b>PROJECTS</b>${curPj ? `<span class="opt-pill">${curPj}</span>` : ''}</div><span>${pjMeta} · SONGS, VERSIONS, FILES</span></button>
+      <button class="opt ec" style="--c:var(--ink);margin-top:0;margin-bottom:8px" data-act="sheet:proj"><div class="opt-top">${setTileIcon('proj')}<b>PROJECTS</b>${curPj ? `<span class="opt-pill">${curPj}</span>` : ''}</div><span>${pjMeta}</span></button>
       <div class="lbl" style="margin-top:4px">SYSTEM &amp; PREFERENCES</div>
       ${SECS.map(([k, l, d, val]) => `<button class="opt" data-act="setsec:${k}"><div class="opt-top">${setTileIcon(k)}<b>${l}</b>${val ? `<span class="opt-pill">${val}</span>` : ''}</div><span>${d}</span></button>`).join('')}
       <div class="set-foot" id="gbver"><span>GROOVEBOX</span><b>${typeof GB_VERSION !== 'undefined' ? GB_VERSION.toUpperCase() : 'DEV'}</b></div>`;
@@ -10147,7 +10145,7 @@ function smpDropSheet(sd) {
     ].map(([k, l, s]) => `<button class="btn sm ${mode === k ? 'on' : ''}" data-act="smpswap:${k}"><span>${l}</span><small>${s}</small></button>`).join('')}</div>`;
   }
   if (sd.pop === 'bars') {
-    return `<div class="gdraw-grid" style="margin-bottom:6px"><button class="btn sm" data-act="smpautosync"><span>AUTO SYNC</span><small>FIND BEAT 1</small></button><button class="btn sm" data-act="smplpauto"><span>FIT BARS</span><small>MATCH SPAN</small></button><button class="btn sm" data-act="smplpmul:0.5"><span>÷2 HALF</span><small>DOUBLE TIME</small></button><button class="btn sm" data-act="smplpmul:2"><span>×2 DOUBLE</span><small>HALF TIME</small></button></div><div class="lbl">BARS</div><div class="gdraw-grid">${[0.5, 1, 2, 4, 8, 16].map(b => `<button class="btn sm ${Math.abs(lpBars - b) < .01 ? 'on' : ''}" data-act="smplpbars:${b}"><span>${b < 1 ? '1/2' : b} BAR${b > 1 ? 'S' : ''}</span>${Math.abs(lpBars - b) < .01 ? '<small>NOW</small>' : ''}</button>`).join('')}</div>`;
+    return `<div class="gdraw-grid" style="margin-bottom:6px"><button class="btn sm" data-act="smpautosync"><span>AUTO SYNC</span><small>FIND BEAT 1</small></button><button class="btn sm" data-act="smplpauto"><span>FIT BARS</span><small>MATCH SPAN</small></button><button class="btn sm" data-act="smplpmul:0.5"><span>÷2 HALF</span><small>DOUBLE TIME</small></button><button class="btn sm" data-act="smplpmul:2"><span>×2 DOUBLE</span><small>HALF TIME</small></button></div><div class="lbl">BARS</div><div class="gdraw-grid">${[0.5, 1, 2, 4, 8, 16].map(b => `<button class="btn sm ${Math.abs(lpBars - b) < .01 ? 'on' : ''}" data-act="smplpbars:${b}"><span>${b < 1 ? '1/2' : b} BAR${b > 1 ? 'S' : ''}</span></button>`).join('')}</div>`;
   }
   if (sd.pop === 'scene') {
     const r = REELS.get(o.id), clipBpm = r ? Math.round(smpClipBpm(o, r)) : Math.round(S.bpm || 120);
@@ -14109,7 +14107,7 @@ function pfPunchSheetHtml(sd) {
   return tgtBlock +
     cats.map(cat => {
       const items = fxList.filter(f => f.cat === cat);
-      return `<div class="lbl">${catNames[cat]}</div><div class="gdraw-grid">${items.map(f => `<button class="btn sm ${slot.fx === f.id ? 'on' : ''}" style="--gc:${f.col};border-left:3px solid ${f.col} !important" data-act="pf_pset:${idx}:${f.id}"><span class="gt-lbl"><b>${f.lbl}</b></span>${slot.fx === f.id ? '<small>NOW</small>' : ''}</button>`).join('')}</div>`;
+      return `<div class="lbl">${catNames[cat]}</div><div class="gdraw-grid">${items.map(f => `<button class="btn sm ${slot.fx === f.id ? 'on' : ''}" style="--gc:${f.col};border-left:3px solid ${f.col} !important" data-act="pf_pset:${idx}:${f.id}"><span class="gt-lbl"><b>${f.lbl}</b></span></button>`).join('')}</div>`;
     }).join('') +
     `<button class="mcreset" data-act="pf_prst">RESET ALL PUNCH PADS TO KO-II DEFAULTS</button>`;
 }
