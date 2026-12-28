@@ -9,7 +9,7 @@ const midiSave = () => { try { localStorage.setItem(MIDI_KEY, JSON.stringify({ m
 
 const MIDI_BTN = [   // buttons you can map: id, label
   ['play', 'PLAY'], ['stop', 'STOP'], ['rec', 'REC'], ['capture', 'CAPTURE'], ['undo', 'UNDO'], ['redo', 'REDO'],
-  ['trk-', 'PREV TRACK'], ['trk+', 'NEXT TRACK'], ['page-', 'PREV PAGE'], ['page+', 'NEXT PAGE'], ['view', 'SESSION / TRACK'], ['perf', 'PERFORM'],
+  ['trk-', 'PREV TRACK'], ['trk+', 'NEXT TRACK'], ['page-', 'PREV PAGE'], ['page+', 'NEXT PAGE'], ['view', 'MIX / TRK'], ['perf', 'PERFORM'],
   ['bank1', 'BANK 1'], ['bank2', 'BANK 2'], ['bank3', 'BANK 3'], ['bank4', 'BANK 4'], ['bank+', 'NEXT BANK'],
   ['scene1', 'SCENE 1'], ['scene2', 'SCENE 2'], ['scene3', 'SCENE 3'], ['scene4', 'SCENE 4'], ['scene5', 'SCENE 5'], ['scene6', 'SCENE 6'],
 ];
@@ -1875,7 +1875,7 @@ function mcKeyLabel(k) {
   const nm = kind === 'v' ? labelOf(name.split(':').pop()) : kind === 'f' ? { cut: 'CUTOFF', res: 'RESO', env: 'FILTER ENV', gain: 'FILTER GAIN', drive: 'FILTER DRIVE' }[name] || name
     : kind === 'a' ? 'AMP ' + name.toUpperCase() : kind === 'e' ? 'FILT ENV ' + name.toUpperCase() : kind === 'm' ? name.toUpperCase()
     : kind[0] === 'x' ? (() => { const e = t.chain.find(q => 'x' + q.id === kind); return e ? `${FXTYPES[e.type].label} ${name}` : name; })() : name;
-  return `T${n + 1} ${String(nm).toUpperCase()}`;
+  return `T${trkNum(n)} ${String(nm).toUpperCase()}`;
 }
 const mcPct = (k, v) => /\|md\|$/.test(k) ? Math.round(v * 200) + '%' : Math.round(v * 100);
 
@@ -1900,12 +1900,12 @@ function mcTargetHtml(ax, x, q) {   // the parameter big, where it lives small; 
 }
 function mcPickList(all, bus) {   // by default: the macros of the tracks on this pad's bus. ALL: every track's level, pan, sound, filter and effects, every bus
   if (!all) return tracks.map((t, i) => [t, i]).filter(([t]) => (t.mix.out || 0) === bus + 1)
-    .map(([t, i]) => [`T${i + 1} ${t.name}`, paramList(t).filter(p => !/^BUS /.test(p.k)).slice(0, 8).map(p => [`p:t${i}:${p.k}`, labelOf(p.k).toUpperCase()])]);
+    .map(([t, i]) => [`T${trkNum(i)} ${t.name}`, paramList(t).filter(p => !/^BUS /.test(p.k)).slice(0, 8).map(p => [`p:t${i}:${p.k}`, labelOf(p.k).toUpperCase()])]);
   const groups = [], fxItems = (chain, pre) => (chain || []).flatMap(e => FXTYPES[e.type].p.filter(([pn]) => pn !== 'In filt').map(([pn]) => [`${pre}|x${e.id}|${pn}`, `${FXTYPES[e.type].label} ${pn}`.toUpperCase()]));
   tracks.forEach((t, i) => {
     const own = paramList(t).filter(p => !/^BUS /.test(p.k)).map(p => [`p:t${i}:${p.k}`, labelOf(p.k).toUpperCase()]);
     const flt = own.some(([, l]) => l === 'CUTOFF') ? [] : [[`t${i}|f|cut`, 'CUTOFF'], [`t${i}|f|res`, 'RESO']];
-    groups.push([`T${i + 1} ${t.name}`, [[`p:t${i}#vol`, 'VOLUME'], [`p:t${i}#pan`, 'PAN'], ...flt, ...own, ...fxItems(t.chain, `t${i}`)]]);
+    groups.push([`T${trkNum(i)} ${t.name}`, [[`p:t${i}#vol`, 'VOLUME'], [`p:t${i}#pan`, 'PAN'], ...flt, ...own, ...fxItems(t.chain, `t${i}`)]]);
   });
   S.buses.forEach((b, i) => groups.push([`BUS ${b.name} ${BUS_ROLE[i]}`, [[`b${i}|vol|`, 'VOLUME'], ...fxItems(b.chain, `b${i}`)]]));
   return groups;
@@ -3171,14 +3171,11 @@ function catLoop() {
 setTimeout(catLoop, 1500);
 
 /* SET > CATS */
-function catsSetHtml(opt) {
-  const T = S.theme, o = (k, v, l, def) => opt(`cats:${k}:${v}`, l, (T[k] || def) === v);
-  return `<div class="lbl">Header buddy</div><div class="chips">${o('catHead', 'off', 'OFF', 'off')}${o('catHead', 'on', 'ON', 'off')}</div>
-<div class="lbl">Rain screen</div><div class="chips">${o('catRain', 'off', 'OFF', 'off')}${o('catRain', '30', '30 S', 'off')}${o('catRain', '60', '1 MIN', 'off')}${o('catRain', '120', '2 MIN', 'off')}</div>
-<div class="lbl">One cat per bus</div><div class="chips">${o('catBus', 'off', 'OFF', 'off')}${o('catBus', 'on', 'ON', 'off')}</div>
-<div class="lbl">Peeks</div><div class="chips">${o('catPeek', 'off', 'OFF', 'off')}${o('catPeek', 'on', 'ON', 'off')}</div>
-<div class="lbl">Cats drawn in</div><div class="chips">${o('catStyle', 'color', 'COLOUR', 'color')}${o('catStyle', 'ink', 'SCREEN INK', 'color')}</div>
-<div class="rowline" style="margin-top:8px"><button class="btn sm grow" data-act="cats:try:rain">SHOW THE RAIN SCREEN NOW</button></div>`;
+function catsSetHtml(opt, pick, seg) {   // SET > LOOK > CATS
+  const T = S.theme, o = (k, v, l) => opt(`cats:${k}:${v}`, l, (T[k] || 'off') === v);
+  return `<div class="kv-b">${seg('Rain screen', o('catRain', 'off', 'OFF') + o('catRain', '30', '30 S') + o('catRain', '60', '1 MIN') + o('catRain', '120', '2 MIN'))}
+${pick('Peeks', o('catPeek', 'off', 'OFF') + o('catPeek', 'on', 'ON'))}
+</div><div class="rowline" style="margin-top:8px"><button class="btn sm grow" data-act="cats:try:rain">SHOW THE RAIN SCREEN NOW</button></div>`;
 }
 function catsAct(k, v) {
   if (k === 'try') { CAT_RAIN.last = performance.now(); setTimeout(catRainOn, 350); return; }   // after the finger lifts, or the same tap would wake it

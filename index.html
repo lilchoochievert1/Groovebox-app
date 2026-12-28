@@ -441,7 +441,7 @@ function applyThemeNow() {
   r.setProperty('--ink', th.ink); r.setProperty('--ink2', mixHex(th.ink, .66)); r.setProperty('--ink3', mixHex(th.ink, .36));
   r.setProperty('--line', mixHex(th.ink, .2)); r.setProperty('--ledoff', mixHex(th.ink, .11));
   const hexOk = c => typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c), tcol = S.view === 'bus' && BUS_COL[S.fxBus] ? BUS_COL[S.fxBus] : S.view === 'perf' ? PERF_COL : typeof tracks !== 'undefined' && tracks[S.track] && hexOk(tracks[S.track].color) ? tracks[S.track].color : (SKINS[th.skin] || SKINS.green);
-  const glob = S.view === 'sess' || (S.sheet && (S.sheet.kind === 'settings' || S.sheet.kind === 'proj' || S.sheet.kind === 'hlab' || S.sheet.kind === 'haplab'));   // pages that are not about one track keep the screen colour
+  const glob = S.view === 'sess' || (S.sheet && (S.sheet.kind === 'hlab' || S.sheet.kind === 'haplab'));   // pages that are not about one track keep the screen colour
   th.ink = th.tc === 'all' && !glob ? tcol : (SKINS[th.skin] || SKINS.green);
   r.setProperty('--sk', SKINS[th.skin] || SKINS.green); r.setProperty('--sk2', mixHex(SKINS[th.skin] || SKINS.green, .66)); r.setProperty('--sk3', mixHex(SKINS[th.skin] || SKINS.green, .36)); r.setProperty('--skl', mixHex(SKINS[th.skin] || SKINS.green, .2));
   r.setProperty('--tc', tcol); r.setProperty('--tc2', mixHex(tcol, .66)); r.setProperty('--tc3', mixHex(tcol, .36)); r.setProperty('--tcl', mixHex(tcol, .2)); r.setProperty('--ink', th.ink); r.setProperty('--ink2', mixHex(th.ink, .66)); r.setProperty('--ink3', mixHex(th.ink, .36)); r.setProperty('--line', mixHex(th.ink, .2)); r.setProperty('--ledoff', mixHex(th.ink, .11));
@@ -1595,7 +1595,7 @@ function perfOptions() {   // every parameter a pad can point at, grouped for th
   const groups = [];
   tracks.forEach((t, i) => {
     const mix = [[`t${i}#vol`, 'VOLUME'], [`t${i}#pan`, 'PAN']], own = paramList(t).filter(p => !/^BUS /.test(p.k)).map(p => [`t${i}:${p.k}`, labelOf(p.k)]);
-    groups.push([`T${i + 1} ${t.name}`, mix.concat(own)]);
+    groups.push([`T${trkNum(i)} ${t.name}`, mix.concat(own)]);
   });
   const bus = []; S.buses.forEach((b, i) => bus.push([`b${i}#vol`, `BUS ${b.name} VOLUME`]));
   if (tracks[0]) paramList(tracks[0]).filter(p => /^BUS /.test(p.k)).forEach(p => bus.push([`b:${p.k}`, labelOf(p.k)]));
@@ -1606,9 +1606,9 @@ function perfTarget(id) {   // an id from the pickers -> { get, set, def, label 
   if (!id || id === '-') return null;
   if (typeof mcTarget === 'function' && /^ax:\d\.[xyz]$/.test(id)) return mcTarget(id);   // a pad's own macro (macro.js)
   let m;
-  if ((m = /^t(\d+)#(vol|pan)$/.exec(id))) { const t = tracks[+m[1]]; if (!t) return null; return { label: `T${+m[1] + 1} ${m[2].toUpperCase()}`, get: () => t.mix[m[2]], set: v => { t.mix[m[2]] = v; }, def: m[2] === 'pan' ? .5 : .8 }; }
+  if ((m = /^t(\d+)#(vol|pan)$/.exec(id))) { const t = tracks[+m[1]]; if (!t) return null; return { label: `T${trkNum(+m[1])} ${m[2].toUpperCase()}`, get: () => t.mix[m[2]], set: v => { t.mix[m[2]] = v; }, def: m[2] === 'pan' ? .5 : .8 }; }
   if ((m = /^b(\d+)#vol$/.exec(id))) { const b = S.buses[+m[1]]; return b ? { label: `BUS ${b.name}`, get: () => b.vol, set: v => { b.vol = v; }, def: 1 } : null; }
-  if ((m = /^t(\d+):(.+)$/.exec(id))) { const t = tracks[+m[1]], p = t && paramList(t).find(q => q.k === m[2]); return p ? { label: `T${+m[1] + 1} ${labelOf(p.k)}`, get: () => p.get(), set: v => p.set(v), def: p.def ?? .5 } : null; }
+  if ((m = /^t(\d+):(.+)$/.exec(id))) { const t = tracks[+m[1]], p = t && paramList(t).find(q => q.k === m[2]); return p ? { label: `T${trkNum(+m[1])} ${labelOf(p.k)}`, get: () => p.get(), set: v => p.set(v), def: p.def ?? .5 } : null; }
   if ((m = /^b:(.+)$/.exec(id))) { const p = tracks[0] && paramList(tracks[0]).find(q => q.k === m[1]); return p ? { label: labelOf(p.k), get: () => p.get(), set: v => p.set(v), def: p.def ?? .5 } : null; }
   return null;
 }
@@ -1741,7 +1741,7 @@ function renderHeader() {
 function drawHeader() {
   const ae = document.activeElement; if (ae && ae.classList && ae.classList.contains('bpmin')) return;   // don't pull the field out from under a finger
   const t = tr(), sess = S.view === 'sess' || S.view === 'perf' || S.view === 'bus';
-  const title = S.view === 'bus' ? (S.fxBus === 4 ? `<span style="color:${MST_COL}">MASTER</span>` : `<span style="color:${BUS_COL[Math.max(0, S.fxBus)]}">BUS ${(S.buses[Math.max(0, S.fxBus)] || {}).name || ''}</span>`) : S.view === 'perf' ? `<span style="color:${PERF_COL}">PERFORM</span>` : sess ? 'SESSION' : `<span style="color:${t.color}"><b style="color:inherit">${S.track + 1}</b> <span data-short="${ENGINES[t.engine].tag}">${ENGINES[t.engine].label.toUpperCase()}</span></span>`;   // a track: its number and engine, as on the session page; session and perform: one tap between them
+  const title = S.view === 'bus' ? (S.fxBus === 4 ? `<span style="color:${MST_COL}">MASTER</span>` : `<span style="color:${BUS_COL[Math.max(0, S.fxBus)]}">BUS ${(S.buses[Math.max(0, S.fxBus)] || {}).name || ''}</span>`) : S.view === 'perf' ? `<span style="color:${PERF_COL}">PERFORM</span>` : sess ? 'SESSION' : `<span style="color:${t.color}"><b style="color:inherit">${trkNum(S.track)}</b> <span data-short="${ENGINES[t.engine].tag}">${ENGINES[t.engine].label.toUpperCase()}</span></span>`;   // a track: its number and engine, as on the session page; session and perform: one tap between them
   const meters = S.theme.cpush !== 'set';
   $('#hdr').innerHTML = `<div class="hg ${meters ? '' : 'nom'}"><div class="t1">${title}</div>${meters ? `<span class="cpu" id="cpu" title="CPU: sound engine load">${cpuText()}</span>` : ''}<div class="hrow2"><span class="bpm"><button data-act="bpm:-1" aria-label="Slower">&lt;</button><span class="lcd"><i>888</i><input class="bpmin" inputmode="numeric" pattern="[0-9]*" value="${S.bpm}" aria-label="Tempo, tap to type"></span><button data-act="bpm:1" aria-label="Faster">&gt;</button></span>${meters ? `<span class="mm" id="mm" title="Master level"><i></i><i></i><b></b></span>` : ''}</div></div>`;
   hdrFit();
@@ -2290,7 +2290,7 @@ function pageFx(t0) {
       const cur = Math.min(tracks.length - 1, Math.round((e.v.Source ?? 0) * 7));
       const padKey = duckPadKeyed(e), kOpts = padKey ? PADS.map(p => p.toUpperCase()) : DUCK_LISTEN;
       const kCur = padKey ? Math.round((e.v.Pad ?? 0) * 7) : Math.round((e.v.Listen ?? 1 / 3) * 3);
-      return `<select class="vsel rvsel" data-ducksrc="${e.id}" aria-label="Duck source">${tracks.map((tr0, k) => `<option value="${k}" ${k === cur ? 'selected' : ''}>T${k + 1} ${ENGINES[tr0.engine].tag}</option>`).join('')}</select><select class="vsel rvsel" data-duckkey="${e.id}" aria-label="Duck key">${kOpts.map((nm0, k) => `<option value="${k}" ${k === kCur ? 'selected' : ''}>${nm0}</option>`).join('')}</select>`;
+      return `<select class="vsel rvsel" data-ducksrc="${e.id}" aria-label="Duck source">${tracks.map((tr0, k) => `<option value="${k}" ${k === cur ? 'selected' : ''}>T${trkNum(k)} ${ENGINES[tr0.engine].tag}</option>`).join('')}</select><select class="vsel rvsel" data-duckkey="${e.id}" aria-label="Duck key">${kOpts.map((nm0, k) => `<option value="${k}" ${k === kCur ? 'selected' : ''}>${nm0}</option>`).join('')}</select>`;
     })() : '';
     const grm = open && (e.type === 'comp' || e.type === 'duck') ? `<span class="grm" aria-label="How far it is turning the sound down"><i data-grm="${i}"></i></span>${e.type === 'duck' ? `<span class="grv" data-grv="${i}">0.0</span>` : ''}` : '';
     const rvSel = open && e.type === 'reverb' ? (() => { const box = send ? shOf(t).reverb : e.v, cur = Math.round((box.Type ?? 0) * 3); return `<select class="vsel rvsel" data-rvtype="${e.id}" aria-label="Reverb type">${RV_TYPES.map((n, k) => `<option value="${k}" ${k === cur ? 'selected' : ''}>${n}</option>`).join('')}</select>`; })() : '';
@@ -2463,13 +2463,13 @@ function drawSession() {
   ord.forEach((i, pos) => { const t = tracks[i]; h += `<button class="th ${i === S.track ? 'on' : ''}" style="--c:${t.color}" data-act="track-open:${i}">${pos + 1}<small>${ENGINES[t.engine].tag}</small></button>`; });
   if (N < 8) h += `<button class="addtrk" data-act="addtrack" aria-label="Add track">+</button>`;
   const cc = S.clipCopy && tracks[S.clipCopy.i] && tracks[S.clipCopy.i].clips[S.clipCopy.s] ? S.clipCopy : (S.clipCopy = null);
-  const cpBar = cc ? `<div class="cpbar" style="--c:${tracks[cc.i].color}"><b>COPY T${cc.i + 1} S${cc.s + 1} — TAP SLOTS</b><button class="btn sm ${cc.to.length ? 'on' : ''}" data-act="clippaste" ${cc.to.length ? '' : 'disabled'}>PASTE${cc.to.length ? ' (' + cc.to.length + ')' : ''}</button><button class="btn sm" data-act="clipcancel">CANCEL</button></div>` : '';
+  const cpBar = cc ? `<div class="cpbar" style="--c:${tracks[cc.i].color}"><b>COPY T${trkNum(cc.i)} S${cc.s + 1} — TAP SLOTS</b><button class="btn sm ${cc.to.length ? 'on' : ''}" data-act="clippaste" ${cc.to.length ? '' : 'disabled'}>PASTE${cc.to.length ? ' (' + cc.to.length + ')' : ''}</button><button class="btn sm" data-act="clipcancel">CANCEL</button></div>` : '';
   for (let s = 0; s < 6; s++) {
     h += `<button class="scene" data-act="scene:${s}" aria-label="Launch scene ${s + 1}">&gt;${s + 1}</button>`;
     ord.forEach(i => {
       const t = tracks[i], has = !!t.clips[s], cls = sessClipCls(t, i, s);
       const lbl = cc && cc.i === i && cc.s === s ? 'SRC' : cc && cc.i === i && cc.to.includes(s) ? '+' : has ? (t.play === s ? '[]' : t.clips[s].gen ? '~' : '>') : '';
-      h += `<button class="${cls}" style="--c:${t.color}" data-act="clip:${i}:${s}" aria-label="Track ${i + 1} scene ${s + 1}">${lbl ? `<span>${lbl}</span>` : ''}</button>`;
+      h += `<button class="${cls}" style="--c:${t.color}" data-act="clip:${i}:${s}" aria-label="Track ${trkNum(i)} scene ${s + 1}">${lbl ? `<span>${lbl}</span>` : ''}</button>`;
     });
     if (N < 8) h += `<div></div>`;
   }
@@ -2931,12 +2931,12 @@ function sheetCrumb(sd) {
   const k = sd.kind;
   if (k === 'fx') return '<span>FX //</span><b>ADD EFFECT</b>';
   if (k === 'add') return '<span>TRACK //</span><b>ADD TRACK</b>';
-  if (k === 'engine') return `<span>TRK ${S.track + 1} //</span><b>ENGINE</b>`;
+  if (k === 'engine') return `<span>TRK ${trkNum(S.track)} //</span><b>ENGINE</b>`;
   if (k === 'scale') return '<span>PLAY //</span><b>SCALE &amp; KEY</b>';
   if (k === 'pat') return '<span>SEQ //</span><b>PATTERN</b>';
   if (k === 'kits') return `<span>DRUMS //</span><b>${typeof PRE_UI !== 'undefined' && PRE_UI.tab === 'presets' ? 'PRESETS' : 'KITS'}</b>`;
   if (k === 'bounce') return '<span>EXPORT //</span><b>BOUNCE WAV</b>';
-  if (k === 'clipm') return `<span>TRK ${sd.i + 1} //</span><b>CLIP ${sd.s + 1}</b>`;
+  if (k === 'clipm') return `<span>TRK ${trkNum(sd.i)} //</span><b>CLIP ${sd.s + 1}</b>`;
   if (k === 'scn') return `<span>SESS //</span><b>SCENE ${sd.s + 1}</b>`;
   if (k === 'trk') return `<span>SESS //</span><b>${trkTitle(sd.i).toUpperCase()}</b>`;
   if (k === 'out') return `<span>${trkTitle(sd.i).toUpperCase()} //</span><b>SEND TO</b>`;
@@ -2955,10 +2955,10 @@ function sheetBar(sd) {   // the sheets that rise from the bottom
   const lead = (sd.kind === 'sample' || sd.kind === 'breaks') && typeof bwHeadHtml === 'function' ? bwHeadHtml() : `<div class="shcrumb">${sheetCrumb(sd)}</div>`;
   return `<div class="shhead">${back ? `<button class="btn sm" data-act="${back}">‹ BACK</button>` : ''}${lead}<button class="btn sm shx" data-act="sheet:close">CLOSE</button></div>`;
 }
-function sheetHead(sd) {   // SETTINGS and PROJECTS, which hang from the top
+function sheetHead(sd) {   // SETTINGS and PROJECTS: bottom sheets of one height, so BACK and CLOSE stay put
   const proj = sd.kind === 'proj', sec = S.setSec;
-  const back = proj ? (typeof PJ === 'object' && PJ.view === 'ver' ? 'pj-back' : 'sheet:settings') : sec ? 'setsec:' + (sec === 'cats' ? 'look' : '') : '';
-  const crumb = proj ? '<span>SET //</span><b>PROJECTS</b>' : sec ? `<span>SET //</span><b>${sec.toUpperCase()}</b>` : '<b>SETTINGS</b>';
+  const back = proj ? (typeof PJ === 'object' && PJ.view === 'ver' ? 'pj-back' : 'sheet:settings') : sec ? 'setsec:' + ({ cats: 'look', midi: 'audio', diag: 'about' }[sec] || '') : '';
+  const crumb = proj ? '<span>SET //</span><b>PROJECTS</b>' : sec ? `<span>SET //</span><b>${sec === 'audio' ? 'AUDIO &amp; MIDI' : sec.toUpperCase()}</b>` : '<b>SETTINGS</b>';
   return `<div class="shhead">${back ? `<button class="btn sm" data-act="${back}">‹ BACK</button>` : ''}<div class="shcrumb">${crumb}</div><button class="btn sm shx" data-act="sheet:close">CLOSE</button></div>`;
 }
 function renderSheet() {
@@ -3093,50 +3093,23 @@ function projectsSheet(sd) {
 function settingsSheet() {   // the SETTINGS list, or one section of it
   let h = '';
   const T = S.theme, opt = (act, label, on) => `<button class="btn sm ${on ? 'on' : ''}" data-act="${act}">${label}</button>`, sec = S.setSec || '';
-  const kv = (label, btns) => `<div class="kv-row"><label>${label}</label><div class="kv-tog">${btns}</div></div>`;
-  const seg = (label, btns, cls) => `<div class="kv-row stack"><label>${label}</label><div class="seg-rail ${cls || ''}">${btns}</div></div>`;
-  const SECS = [["look","LOOK","STYLE, SCREEN, COLOURS, CATS", (T.gfin || 'scanline').toUpperCase()],["layout","LAYOUT","TOOLS, SOURCE PAGE, TRACK RAIL", T.stack === 'paired' ? 'PAIRED' : 'FREE'],["haptics","HAPTICS","STRENGTH AND TICK", (T.hap || 'strong').toUpperCase()],["nav","NAVIGATION","TRACKS, UNDO, DRAG",""],["perf","PERFORMANCE","SCENES, KNOBS, XY, TONNETZ",""],["seq","SEQUENCER","RECORD SNAP", T.rsnap === '2' ? '1/8' : T.rsnap === '4' ? '1/4' : '1/16'],["midi","MIDI CONTROLLER","MAP KNOBS, PADS AND BUTTONS",""],["audio","AUDIO","OUTPUT, CPU", T.lim === 'off' ? 'CLIP' : 'LIMIT'],["storage","STORAGE","CAPTURES, STEMS, QUOTA & CLEANUP", typeof stBadgeText === 'function' ? stBadgeText() : ''],["experiments","EXPERIMENTS","BREAKS ENGINE & BETA WORKFLOWS", T.brkui === 'chop' ? 'CHOP' : 'GEN'],["about","ABOUT","CREDITS AND LICENCES",""],["diag","DIAGNOSTICS","UNDO LOG, PAGE STALLS",""]];
-  const steps = (id, opts, cur) => `<div class="gstep" data-gs="${id}"><div class="gsc" style="--n:${opts.length}">${opts.map((o, q) => `<b class="${q === cur ? 'on' : ''}" data-q="${q}">${o}</b>`).join('')}</div></div>`;   // a row you tap or slide across
+  const pick = (label, btns) => `<div class="kv-row stack"><label>${label}</label><div class="pick">${btns}</div></div>`;   // different things: separate buttons
+  const seg = (label, btns, cls) => `<div class="kv-row stack"><label>${label}</label><div class="seg-rail ${cls || ''}">${btns}</div></div>`;   // steps along one scale: one joined bar
+  const SECS = [['look', 'LOOK', (T.skin || 'green').toUpperCase()], ['play', 'PLAY', ''], ['audio', 'AUDIO & MIDI', ''], ["storage","STORAGE", ''], ['about', 'ABOUT', '']];
   const BODY = {
-    experiments: `<div class="lbl" style="margin-top:0">BREAKS ENGINE WORKFLOW</div><div class="kv-b">
-${seg('Breaks UI', opt('ab:brkui:gen', 'BREAKBEAT GEN', !T.brkui || T.brkui === 'gen') + opt('ab:brkui:chop', 'CLASSIC CHOP', T.brkui === 'chop'))}
-</div><div class="hint" style="margin:0 0 10px;line-height:1.5">BREAKBEAT GEN (DEFAULT): DETERMINISTIC SEED GENERATOR WITH STYLE, CHOP, FILLS &amp; 4-BAR OVERLAPPING FX LANES.<br>CLASSIC CHOP: MANUAL DRAG-AND-DROP WAVEFORM SLICER FOR DIRECT COMPARISON.</div>
-<div class="lbl">AWAKE SEQUENCER UI</div><div class="kv-b">
-${seg('Awake OLED', opt('ab:awui:orbits', 'ORBITS', !T.awui || T.awui === 'orbits') + opt('ab:awui:norns', 'NORNS OG', T.awui === 'norns'))}
-</div><div class="hint" style="margin:0 0 10px;line-height:1.5">ORBITS: TWIN CONCENTRIC PHASE RINGS + MELODIC TRACE ABOVE STEP BARS.<br>NORNS OG: FAITHFUL MONOCHROME 128×64 NORNS STEP-BAR OLED WITH ZERO EXTRA CHROME.</div>
-<div class="lbl">LOOPER SAMPLE LOAD</div><div class="kv-b">
-${seg('Auto-snap', opt('ab:lpauto:auto', 'AUTO SYNC', T.lpauto !== 'raw') + opt('ab:lpauto:raw', 'RAW', T.lpauto === 'raw'))}
-</div><div class="hint" style="margin:0;line-height:1.5">AUTO SYNC (DEFAULT): AUTO-SNAPS START/END TO DETECTED BARS ON LOAD (STILL FINE-DRAGGABLE).<br>RAW: LOADS UNTOUCHED SO YOU SET START/END BY EAR (WITH 4S RADIO PRE-ROLL).</div>`,
-    look: `<div class="lbl">THEME &amp; DISPLAY</div><div class="kv-b">
-${seg('Screen', opt('skin:green', 'GREEN', T.skin === 'green') + opt('skin:amber', 'AMBER', T.skin === 'amber') + opt('skin:paper', 'PAPER', T.skin === 'paper') + opt('skin:steel', 'STEEL', T.skin === 'steel'))}
-${seg('Glyph display', opt('ab:gfin:scanline', 'SCANLINE', !T.gfin || T.gfin === 'scanline') + opt('ab:gfin:microdot', 'MICRO-DOT', T.gfin === 'microdot') + opt('ab:gfin:phosphor', 'PHOSPHOR', T.gfin === 'phosphor') + opt('ab:gfin:vector', 'VECTOR', T.gfin === 'vector'))}
+    play: `<div class="kv-b">
+${pick('Switching tracks', opt('jump:stay', 'STAY', T.jump === 'stay') + opt('jump:source', 'SOURCE', T.jump === 'source'))}
+${pick('Launching scene', opt('ab:slaunch:only', 'ONLY SCENE', T.slaunch !== 'keep') + opt('ab:slaunch:keep', 'KEEP OTHERS', T.slaunch === 'keep'))}
+${pick('Knob edits', opt('ab:scn:scene', 'THIS CLIP', T.scn !== 'all') + opt('ab:scn:all', 'EVERY CLIP', T.scn === 'all'))}
+${seg('XY hold ramp (Z)', opt('zramp:3', '3 SEC', T.zramp === '3') + opt('zramp:6', '6 SEC', T.zramp === '6' || !T.zramp) + opt('zramp:10', '10 SEC', T.zramp === '10'))}
+</div>`,
+    look: `<div class="kv-b">
+${pick('Screen', opt('skin:green', 'GREEN', T.skin === 'green') + opt('skin:amber', 'AMBER', T.skin === 'amber') + opt('skin:paper', 'PAPER', T.skin === 'paper') + opt('skin:steel', 'STEEL', T.skin === 'steel'))}
 ${seg('Track colour', opt('tcmode:off', 'OFF', T.tc === 'off') + opt('tcmode:device', 'DEVICE', T.tc === 'device') + opt('tcmode:all', 'ALL', T.tc === 'all'))}
-${kv('Style', opt('look:new', 'MODERN', T.look !== 'classic') + opt('look:classic', 'LO-FI', T.look === 'classic'))}
-</div><div class="lbl">SHELL &amp; TABS</div><div class="kv-b">
-${seg('Folder tabs', opt('ab:ftstyle:open', 'OPEN', !T.ftstyle || T.ftstyle === 'open') + opt('ab:ftstyle:solid', 'SOLID', T.ftstyle === 'solid') + opt('ab:ftstyle:chamf', 'CHAMFER', T.ftstyle === 'chamf'))}
-${seg('Dock tabs', opt('ab:dtstyle:og', 'OG', !T.dtstyle || T.dtstyle === 'og') + opt('ab:dtstyle:rail', 'RAIL', T.dtstyle === 'rail') + opt('ab:dtstyle:led', 'LED', T.dtstyle === 'led'))}
-${seg('Buttons', ['flat', 'shade', 'keys', 'lit', 'hw'].map((k, q) => opt('bstyle:' + k, ['ORIG', 'SHADE', 'KEYS', 'LIT', 'HW'][q], (T.bs || 'flat') === k)).join(''))}
-</div><div class="lbl">SURFACES</div><div class="kv-b">
-${seg('Seq grid', opt('ab:seqbg:dotted', 'DOTTED', !T.seqbg || T.seqbg === 'dotted') + opt('ab:seqbg:charcoal', 'CHARCOAL', T.seqbg === 'charcoal') + opt('ab:seqbg:slate', 'SLATE', T.seqbg === 'slate'))}
-${kv('Play pads', opt('ab:plstyle:matte', 'MATTE', !T.plstyle || T.plstyle === 'matte') + opt('ab:plstyle:led', 'LED', T.plstyle === 'led'))}
-${kv('Background dots', opt('dots:1', 'DOTS', T.dots) + opt('dots:0', 'NO DOTS', !T.dots))}
-${kv('Tool tints', opt(T.tints ? 'fxopt:tints' : 'noop', 'OFF', !T.tints) + opt(T.tints ? 'noop' : 'fxopt:tints', 'ON', T.tints))}
-</div><button class="opt" data-act="setsec:cats"><div class="opt-top"><b>CATS</b></div><span>LITTLE CATS THAT DANCE ON THE BEAT</span></button>`,
-    layout: `<div class="kv-b">
-${kv('Tools', opt('stackmode:free', 'FREE', T.stack === 'free') + opt('stackmode:paired', 'PAIRED', T.stack === 'paired'))}
-${kv('Tool tabs', opt('dtabs:top', 'TOP', T.dtabs !== 'bottom') + opt('dtabs:bottom', 'BOTTOM', T.dtabs === 'bottom'))}
-<div class="kv-row stack"><div class="kv-hd"><span>MACROS VS TOOLS HEIGHT</span><span id="dsplitv">${Math.round((1 - Math.max(.38, Math.min(.56, +T.dsplit || .5))) * 100)}% / ${Math.round(Math.max(.38, Math.min(.56, +T.dsplit || .5)) * 100)}%</span></div><div class="rowline" style="gap:8px;align-items:center"><span class="hint" style="margin:0">TOOLS</span><input type="range" min="44" max="62" step="1" value="${Math.round((1 - Math.max(.38, Math.min(.56, +T.dsplit || .5))) * 100)}" data-dsplit style="flex:1;accent-color:var(--ink)"><span class="hint" style="margin:0">MACROS</span><button class="btn sm" data-act="ab:dsplit:0.5" style="flex:0 0 auto">50/50</button></div></div>
-${seg('Lanes', opt('ab:lanesAt:tool', 'OWN TOOL', !T.lanesAt || T.lanesAt === 'tool') + opt('ab:lanesAt:seq', 'IN SEQ', T.lanesAt === 'seq') + opt('ab:lanesAt:mod', 'IN MOD', T.lanesAt === 'mod'))}
-${seg('Source page (tools open)', opt('ab:shead:left', 'SCOPE LEFT', !T.shead || T.shead === 'left') + opt('ab:shead:right', 'SCOPE RIGHT', T.shead === 'right') + opt('ab:shead:top', 'NAME TOP', T.shead === 'top'))}
-${seg('Mod page sideways', opt('ab:mxbar:bar', 'SCROLL BAR', !T.mxbar || T.mxbar === 'bar') + opt('ab:mxbar:names', 'NAMES', T.mxbar === 'names') + opt('ab:mxbar:both', 'BOTH', T.mxbar === 'both'))}
-${kv('Track rail', opt('railmode:full', 'FULL', T.rail === 'full') + opt('railmode:compact', 'COMPACT', T.rail === 'compact'))}
-</div>`,
-    haptics: `<div class="kv-b">
-${seg('Strength', opt('ab:hap:off', 'OFF', T.hap === 'off') + opt('ab:hap:light', 'LIGHT', T.hap === 'light') + opt('ab:hap:strong', 'STRONG', !T.hap || T.hap === 'strong'))}
-<div class="kv-row"><label>Test</label><div class="kv-tog">${opt('sheet:haplab', 'HAPTIC LAB', false)}${T.htick === 'bubble' ? opt('sheet:hlab', 'TUNE BUBBLE', false) : ''}</div></div>
-${seg('Haptic tick', opt('ab:htick:enter', 'ON ENTERING', !T.htick || T.htick === 'enter') + opt('ab:htick:ridge', 'RIDGE', T.htick === 'ridge') + opt('ab:htick:swell', 'SWELL', T.htick === 'swell') + opt('ab:htick:bubble', 'BUBBLE', T.htick === 'bubble'))}
-</div>`,
-    cats: typeof catsSetHtml === 'function' ? catsSetHtml(opt) : '',
+${pick('Glyphs', opt('ab:gfin:scanline', 'SCANLINE', T.gfin !== 'microdot') + opt('ab:gfin:microdot', 'MICRO-DOT', T.gfin === 'microdot'))}
+${pick('Background dots', opt('dots:1', 'DOTS', T.dots) + opt('dots:0', 'NO DOTS', !T.dots))}
+</div><button class="opt" data-act="setsec:cats"><div class="opt-top"><b>CATS</b></div></button>`,
+    cats: typeof catsSetHtml === 'function' ? catsSetHtml(opt, pick, seg) : '',
     about: `<div class="hint" style="margin:0 0 6px">GROOVEBOX ${typeof GB_VERSION !== 'undefined' ? GB_VERSION : ''}. BUILT ON THE WORK OF OTHERS, WITH THANKS:</div>
 <div class="lbl">Code</div><div class="hint" style="margin:0;text-transform:none;line-height:1.5">
 ${NM.osc}, ${NM.swell}, ${NM.rnd} and ${NM.grain} are built on Mutable Instruments Plaits, Tides 2, Marbles and Beads by Emilie Gillet (MIT). The ${NM.grain} and CLOUD reverb come from Beads.<br>
@@ -3146,21 +3119,9 @@ FM chips: ymfm by Aaron Giles (BSD 3-clause), emulating the Yamaha YM2612 and YM
 Drive curves (Warm, Tube, Mojo, Dyno, Fold): Airwindows by Chris Johnson (MIT).<br>
 Wavetables: AKWF Adventure Kid Waveforms by Kristoffer Ekstrand (CC0).${typeof INF_CREDIT !== 'undefined' ? '<br>' + INF_CREDIT : ''}${typeof DS_CREDIT !== 'undefined' ? '<br>' + DS_CREDIT : ''}</div>
 <div class="lbl">Sounds</div><div class="hint" style="margin:0;text-transform:none;line-height:1.5">${typeof GB_BANK !== 'undefined' ? GB_BANK.credits.concat(GB_BANK.breaks || []).map(c => `${c.title || c.name}${c.author ? ' by ' + c.author : ''} (${c.licence})`).join('<br>') : 'Library credits load with the library.'}</div>
-<div class="hint" style="margin:6px 0 0">Product names belong to their owners and are used only to credit the code.</div>`,
-    nav: `<div class="kv-b">
-${kv('Switching tracks', opt('jump:stay', 'STAY', T.jump === 'stay') + opt('jump:source', 'SOURCE', T.jump === 'source'))}
-${kv('Undo / redo', opt('ab:urpos:head', 'TOP BAR', T.urpos !== 'rail') + opt('ab:urpos:rail', 'RAIL', T.urpos === 'rail'))}
-<div class="kv-row stack"><label>Hold clip or scene to drag</label>${steps('hold', ['QUICK', 'MEDIUM', 'SLOW'], ['quick', 'med', 'slow'].indexOf(T.hold || 'med'))}</div>
-</div>`,
-    perf: `<div class="kv-b">
-${kv('Launching scene', opt('ab:slaunch:only', 'ONLY SCENE', T.slaunch !== 'keep') + opt('ab:slaunch:keep', 'KEEP OTHERS', T.slaunch === 'keep'))}
-${kv('Knob edits', opt('ab:scn:scene', 'THIS CLIP', T.scn !== 'all') + opt('ab:scn:all', 'EVERY CLIP', T.scn === 'all'))}
-${seg('XY hold ramp (Z)', opt('zramp:3', '3 SEC', T.zramp === '3') + opt('zramp:6', '6 SEC', T.zramp === '6' || !T.zramp) + opt('zramp:10', '10 SEC', T.zramp === '10'))}
-${kv('Tonnetz strum', opt('ab:strum:off', 'HIDE', T.strum === 'off') + opt('ab:strum:on', 'SHOW', T.strum !== 'off'))}
-</div>`,
-    seq: `<div class="kv-b">${seg('Record snap', opt('rsnap:1', '1/16', !T.rsnap || T.rsnap === '1') + opt('rsnap:2', '1/8', T.rsnap === '2') + opt('rsnap:4', '1/4', T.rsnap === '4'))}</div>`,
+<div class="hint" style="margin:6px 0 0">Product names belong to their owners and are used only to credit the code.</div><button class="opt" data-act="setsec:diag"><div class="opt-top"><b>DIAGNOSTICS</b></div></button>`,
     midi: typeof midiSectionHtml === 'function' ? midiSectionHtml() : '',
-    audio: `<div class="kv-b">${kv('Master output', opt('lim:on', 'LIMITER', T.lim !== 'off') + opt('lim:off', 'SOFT CLIP', T.lim === 'off'))}<div class="kv-row"><label>CPU</label><span class="hint" id="cpuset" style="margin:0;color:var(--ink)">CPU --</span></div></div>`,
+    audio: `<div class="kv-b"><div class="kv-row"><label>CPU</label><span class="hint" id="cpuset" style="margin:0;color:var(--ink)">CPU --</span></div></div><button class="opt" data-act="setsec:midi"><div class="opt-top"><b>MIDI CONTROLLER</b></div></button>`,
     storage: typeof storageSectionHtml === 'function' ? storageSectionHtml() : '',
     diag: `<div class="lbl" style="margin-top:0">Undo log</div><div class="hint" style="margin:2px 0">${typeof undoLogText === 'function' ? undoLogText() : ''}</div><div class="lbl">Late notes</div><div class="hint" style="margin:2px 0">${typeof lateText === 'function' ? lateText() : ''}</div><div class="lbl">Page stalls</div><div class="hint" style="margin:2px 0">${typeof lagText === 'function' ? lagText() : ''}</div>`
   };
@@ -3170,6 +3131,7 @@ ${kv('Tonnetz strum', opt('ab:strum:off', 'HIDE', T.strum === 'off') + opt('ab:s
       case 'proj': return svg('<path d="M2 4h6l2 2h10v6H2z"/>');
       case 'look': return svg('<circle cx="11" cy="7" r="4.5"/><circle cx="11" cy="7" r="1.5" fill="currentColor"/>');
       case 'layout': return svg('<rect x="2.5" y="2.5" width="7" height="9"/><rect x="12.5" y="2.5" width="7" height="4"/><rect x="12.5" y="8" width="7" height="3.5"/>');
+      case 'play': return svg('<path d="M7 2.5l9 4.5-9 4.5z"/>');
       case 'haptics': return svg('<path d="M5 4v6M8.5 2.5v9M13.5 2.5v9M17 4v6"/>');
       case 'nav': return svg('<path d="M4 7h14M13 3l5 4-5 4"/>');
       case 'perf': return svg('<rect x="3" y="2.5" width="16" height="9"/><circle cx="13" cy="6" r="1.6" fill="currentColor"/><path d="M3 6h16M13 2.5v9" opacity=".35"/>');
@@ -3186,10 +3148,8 @@ ${kv('Tonnetz strum', opt('ab:strum:off', 'HIDE', T.strum === 'off') + opt('ab:s
   if (!sec || !BODY[sec]) {
     const curPj = typeof pjCurName === 'function' && pjCurName() ? pjCurName().replace(/[<&]/g, '').toUpperCase() : '';
     const pjMeta = `${tracks.length} TRK · ${S.bpm} BPM · ${NOTE[S.root]} ${S.scale.toUpperCase().slice(0, 3)}`;
-    h = `<div class="bwact"><button class="btn sm" data-act="undo">↶ UNDO</button><button class="btn sm" data-act="redo">↷ REDO</button></div>
-      <button class="opt ec" style="--c:var(--ink);margin-top:0;margin-bottom:8px" data-act="sheet:proj"><div class="opt-top">${setTileIcon('proj')}<b>PROJECTS</b>${curPj ? `<span class="opt-pill">${curPj}</span>` : ''}</div><span>${pjMeta}</span></button>
-      <div class="lbl" style="margin-top:4px">SYSTEM &amp; PREFERENCES</div>
-      ${SECS.map(([k, l, d, val]) => `<button class="opt" data-act="setsec:${k}"><div class="opt-top">${setTileIcon(k)}<b>${l}</b>${val ? `<span class="opt-pill">${val}</span>` : ''}</div><span>${d}</span></button>`).join('')}
+    h = `<button class="opt ec" style="--c:var(--ink);margin-top:0;margin-bottom:8px" data-act="sheet:proj"><div class="opt-top">${setTileIcon('proj')}<b>PROJECTS</b>${curPj ? `<span class="opt-pill">${curPj}</span>` : ''}</div><span>${pjMeta}</span></button>
+            ${SECS.map(([k, l, val]) => `<button class="opt" data-act="setsec:${k}"><div class="opt-top">${setTileIcon(k)}<b>${l.replace('&', '&amp;')}</b>${val ? `<span class="opt-pill">${val}</span>` : ''}</div></button>`).join('')}
       <div class="set-foot" id="gbver"><span>GROOVEBOX</span><b>${typeof GB_VERSION !== 'undefined' ? GB_VERSION.toUpperCase() : 'DEV'}</b></div>`;
   } else h = '<div class="setbody">' + BODY[sec] + '</div>';
   return h;
@@ -3281,14 +3241,14 @@ const SHEETS = {
   smpdrop: sd => typeof smpDropSheet === 'function' ? smpDropSheet(sd) : '',
 };
 function drawSheet() {
-  const sh = $('#sheet'), sd = S.sheet, topKind = !!sd && (sd.kind === 'settings' || sd.kind === 'proj');
-  if (drawSheet.top !== topKind) { drawSheet.top = topKind; applyTheme(); renderTransport(); }
-  sh.hidden = !sd; sh.classList.toggle('top', topKind); sh.style.top = topKind ? Math.round(document.querySelector('.top').getBoundingClientRect().bottom + 1) + 'px' : '';
+  const sh = $('#sheet'), sd = S.sheet, setKind = !!sd && (sd.kind === 'settings' || sd.kind === 'proj');
+  if (drawSheet.set !== setKind) { drawSheet.set = setKind; applyTheme(); renderTransport(); }
+  sh.hidden = !sd; sh.classList.toggle('set', setKind); sh.classList.toggle('global', setKind || (!!sd && ['add', 'scale', 'bounce'].includes(sd.kind)));
   if (!sd) { if (typeof PRE_UI !== 'undefined' && PRE_UI.orig && typeof preRevert === 'function') preRevert(false); if (typeof radStop === 'function') radStop(); return; }
   if (sd.kind === 'proj' && typeof pjTyping === 'function' && pjTyping()) return;
   const h = SHEETS[sd.kind] ? SHEETS[sd.kind](sd) || '' : '';
   const bl = sh.querySelector('#bwlist'), bsc = bl ? bl.scrollTop : 0;   // a list the sheet draws again keeps its place
-  sh.innerHTML = topKind ? `<div>${sheetHead(sd)}${h}</div>` : `<div>${sheetBar(sd)}${h}</div>`;
+  sh.innerHTML = setKind ? `<div>${sheetHead(sd)}${h}</div>` : `<div>${sheetBar(sd)}${h}</div>`;
   const nl = bsc && sh.querySelector('#bwlist'); if (nl) nl.scrollTop = bsc;
   if (sd.kind === 'wtpick' && (typeof PRE_UI === 'undefined' || PRE_UI.tab !== 'presets')) wtPickPaint(true);
   if (typeof gmChipPaint === 'function') gmChipPaint(sh);
@@ -4312,7 +4272,12 @@ document.addEventListener('pointerdown', e => {
 /* ============================ boot ============================ */
 try { const sv = JSON.parse(localStorage.getItem('gb-theme')); if (sv && typeof sv === 'object') S.theme = Object.assign(S.theme, sv, { skin: SKINS[sv.skin] ? sv.skin : 'green', scan: false, rail: sv.rail === 'compact' ? 'compact' : 'full', mval: sv.mval === 'ring' ? 'ring' : 'bar', mlay: sv.mlay === 'stack' ? 'stack' : 'compact', recl: ['free', '1', '2', '4'].includes(sv.recl) ? sv.recl : 'free', xyrel: sv.xyrel === 'snap' ? 'snap' : 'stay', tc: (sv.v || 0) < 3 || sv.skin === 'track' ? 'all' : (['off', 'device', 'all'].includes(sv.tc) ? sv.tc : 'all'), v: 3 }); } catch (e) { /* storage unavailable */ }
 Object.assign(S.theme, { mlay: 'compact', m2: 'four', cpush: 'head', btn: 'bevel', recl: 'free', pfl: 'mac', arm: 'on', rlen: 'on', drag: 'both', fps: '30', glow: false });   // v164.3: settled, so no longer in SET
+Object.assign(S.theme, { ftstyle: 'open', dtstyle: 'og', bs: 'flat', seqbg: 'dotted', plstyle: 'matte', tints: false, lanesAt: 'tool', shead: 'left', mxbar: 'bar', htick: 'enter', urpos: 'head', brkui: 'gen', awui: 'orbits' });   // v253.4: the same for these
+if (S.theme.look === 'classic') delete S.theme.look;   // v253.4: LO-FI is gone
 if (S.theme.look === undefined) { S.theme.look = 'new'; S.theme.skinPrev = S.theme.skin; S.theme.skin = 'steel'; S.theme.ink = SKINS.steel; }
+Object.assign(S.theme, { look: 'new', catHead: 'off', catBus: 'off', catStyle: 'ink', stack: 'free', dtabs: 'top', dsplit: .5, rail: 'full', hold: 'med', strum: 'on', rsnap: '1', lpauto: 'auto', hap: 'light', lim: 'on' });   // v253.4: the owner's picks, no longer in SET
+if (!['scanline', 'microdot'].includes(S.theme.gfin)) S.theme.gfin = 'scanline';
+if ((S.theme.v || 0) < 5) { S.theme.tc = 'all'; S.theme.v = 5; }   // v253.4: track colour starts on ALL, once; it is still a choice
 applyTheme();
 renderAll();
 requestAnimationFrame(frame);
@@ -4320,7 +4285,7 @@ requestAnimationFrame(frame);
 </script>
 <script src="gb-wasm.js"></script>
 <script>
-const GB_VERSION = "v253.3";
+const GB_VERSION = "v253.4";
 /* ============================ real sound: Plaits + drum kit compiled to WebAssembly ============================
    The same C++ as the Android app's engine (Mutable Instruments Plaits, MIT) runs here in an AudioWorklet.
    Keys, the sequencer, and every knob on the screen drive it. The old oscillator blip stays as a fallback. */
@@ -7009,10 +6974,10 @@ function pjFilesHtml() {
   const ico = d => `<svg class="gt-ico" viewBox="0 0 22 14" aria-hidden="true">${d}</svg>`;
   const tile = (act, label, tag, d, on) => `<button class="btn sm ${on ? 'on' : ''}" data-act="${act}"><span class="gt-lbl">${ico(d)}<b>${label}</b></span>${tag ? `<small>${tag}</small>` : ''}</button>`;
   return `<div class="lbl">Files &amp; Backup</div><div class="gdraw-grid">`
-    + tile('proj-import', 'OPEN FILE', 'JSON', '<path d="M2 4h6l2 2h10v6H2z"/>', false)
-    + tile(`pj-export:${PJ.cur.id}`, 'SAVE THIS', 'FILE', '<path d="M11 2v7M7.5 6.5L11 10l3.5-3.5M3 12h16"/>', false)
-    + tile('bnc_open', 'BOUNCE', 'WAV', '<path d="M2 7h3l2-4 3 8 3-6 2 2h5"/>', false)
-    + tile('pj-backup', 'BACK UP ALL', pjBackupDue() ? 'DUE' : 'ALL', '<rect x="3" y="2.5" width="16" height="4"/><rect x="3" y="8" width="16" height="4"/>', pjBackupDue())
+    + tile('proj-import', 'OPEN FILE', '', '<path d="M2 4h6l2 2h10v6H2z"/>', false)
+    + tile(`pj-export:${PJ.cur.id}`, 'SAVE THIS', '', '<path d="M11 2v7M7.5 6.5L11 10l3.5-3.5M3 12h16"/>', false)
+    + tile('bnc_open', 'BOUNCE', '', '<path d="M2 7h3l2-4 3 8 3-6 2 2h5"/>', false)
+    + tile('pj-backup', 'BACK UP ALL', pjBackupDue() ? 'DUE' : '', '<rect x="3" y="2.5" width="16" height="4"/><rect x="3" y="8" width="16" height="4"/>', pjBackupDue())
     + `</div><small class="pjlast">${backed}</small>`;
 }
 function pjDeletedHtml() {

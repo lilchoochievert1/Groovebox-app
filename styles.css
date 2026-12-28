@@ -1753,7 +1753,7 @@ body.look2 .mml, .mml { white-space: normal; overflow-wrap: anywhere; line-heigh
 body.look2 .mmh select.msel, .mmh select.msel { width: 100%; padding: 0 12px 0 3px !important; letter-spacing: -.04em !important; }
 .modtabs .btn, .btn[data-act^="gx_add"] { padding-left: 2px !important; padding-right: 2px !important; letter-spacing: -.05em !important; }
 /* narrow fixed buttons */
-.btn[data-act="srcpick"], .btn[data-act^="bg"], .btn[data-act^="ab:"] { padding-left: 1px !important; padding-right: 1px !important; letter-spacing: -.06em !important; }
+.btn[data-act="srcpick"], .btn[data-act^="bg"], .seg-rail .btn[data-act^="ab:"] { padding-left: 1px !important; padding-right: 1px !important; letter-spacing: -.06em !important; }
 .th[data-act^="track-open"] { padding-left: 0 !important; padding-right: 0 !important; letter-spacing: -.09em !important; }
 .mcpad, .btn[data-act^="busview"] { white-space: normal !important; padding-left: 2px !important; padding-right: 2px !important; letter-spacing: -.04em !important; line-height: 1.2; }
 .dgrid .dl { padding-left: 0 !important; padding-right: 0 !important; letter-spacing: -.08em !important; }
@@ -1773,3 +1773,24 @@ html body.look2 .sess .th small { font-size: 8px !important; letter-spacing: -.0
 /* four sequencer names never fit one row of a phone: two and two */
 .chips:has(> [data-act^="gx_add"]) { flex-wrap: wrap; } .chips > .btn[data-act^="gx_add"] { flex: 1 1 40% !important; }
 html body #sheet .gdraw-grid .btn.long { font-size: 9px !important; letter-spacing: -.07em !important; }
+/* SET and PROJECTS keep one height, so BACK and CLOSE do not move between pages */
+html body .sheet.set > div { height: min(560px, calc(100% - 56px)); max-height: none; }
+html body .kv-tog .btn { padding-left: 8px !important; padding-right: 8px !important; }
+.pjs .pjwhen, .pjs .pjsaved { white-space: nowrap; }
+body #sheet .pjs .pjmeta { gap: 5px; } body #sheet .pjs .btn.sm.pjver-btn { letter-spacing: 0 !important; padding: 0 6px !important; }
+/* Storage's two prune buttons: a label that does not fit beside the other takes its own line */
+html body #sheet.set .bwact { display: flex !important; flex-wrap: wrap; }
+html body #sheet.set .bwact .btn { flex: 1 1 auto; white-space: nowrap; padding-left: 8px; padding-right: 8px; }
+/* SET: different choices are separate buttons, steps along one scale stay one joined bar; the rows take the app's cut corners */
+html body #sheet.set .pick { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 10px; }
+html body #sheet.set .pick .btn { height: 34px !important; min-height: 34px !important; padding: 0 4px !important; }
+body.look2 #sheet.set .opt { clip-path: var(--chamf); }
+/* menus that are not about one track keep the screen colour, over a track that keeps its own */
+html body .sheet.global { --ink: var(--sk); --ink2: var(--sk2); --ink3: var(--sk3); --line: var(--skl); --mint: var(--sk); --mag: var(--sk); --cy: var(--sk); }
+/* every button in SET has the same cut corners, the joined bars as a whole */
+html body.look2 #sheet.set .btn { --cut: 6px; clip-path: var(--chamf) !important; background-image: var(--diag) !important; }
+html body.look2 #sheet.set .opt { --cut: 6px; clip-path: var(--chamf); background-image: var(--diag); }
+html body.look2 #sheet.set .seg-rail { --cut: 6px; clip-path: var(--chamf); background: var(--diag), #040505; border-color: var(--ink3); }
+html body.look2 #sheet.set .seg-rail .btn { clip-path: none !important; background-image: none !important; border-width: 0 1px 0 0 !important; }
+html body.look2 #sheet.set .seg-rail .btn:last-child { border-right-width: 0 !important; }
+html body.look2 #sheet.set .seg-rail .btn:not(.on) { background-color: transparent !important; }

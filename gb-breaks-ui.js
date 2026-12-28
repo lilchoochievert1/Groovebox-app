@@ -348,7 +348,7 @@ document.addEventListener('click', e => {
 }, true);
 
 /* ---- swipe a sheet down to close it ----
-   Any sheet that comes up from the bottom (not SETTINGS or PROJECTS, which hang from the top) follows a finger pulled down from it, as
+   Any sheet that comes up from the bottom (SETTINGS and PROJECTS among them) follows a finger pulled down from it, as
    long as what is under the finger is scrolled to its top. Let go past a third of its height, or flick it, and it closes; otherwise it
    springs back. A drag never counts as a tap on the button it started on. */
 const sw = { st: null };
