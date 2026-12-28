@@ -1228,7 +1228,7 @@ function pfTick() {   // every 64th note: move the running build along
 function pfStop() { PF.build = null; PF.pending = -1; document.querySelectorAll('.scene').forEach(el => el.style.removeProperty('--bp')); }
 function pfBarHtml() {
   const sc = pfSc(), have = k => sc[k] ? Object.keys(sc[k]).length : 0, btn = (act, label, on, flex) => `<button class="btn sm ${on ? 'on' : ''}" data-act="${act}" style="flex:${flex || '1 1 0'}">${label}</button>`;
-  const sel = (id, opts, cur) => `<select class="vsel" data-pfx="${id}" style="flex:1 1 0;min-width:0;height:26px;font-size:9px">${opts.map(([v, l]) => `<option value="${v}" ${String(v) === String(cur) ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
+  const sel = (id, opts, cur) => `<select class="vsel" data-pfx="${id}" style="flex:1 1 0;min-width:0;height:26px;font-size:11px">${opts.map(([v, l]) => `<option value="${v}" ${String(v) === String(cur) ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
   const both = sc.A && sc.B, end = k => `<button class="btn sm xfend ${both ? '' : 'nil'}" data-act="pf_go:${k === 'A' ? 0 : 1}" aria-label="Fade to ${k}">${k}</button>`;
   return `<div class="xfade" id="xf">
     <div class="xfmain">${end('A')}<div class="xfr ${both ? '' : 'nil'}" id="xfr"><i id="xft"></i></div>${end('B')}</div>
@@ -1814,7 +1814,7 @@ function pfPunchSheetHtml(sd) {
   return tgtBlock +
     cats.map(cat => {
       const items = fxList.filter(f => f.cat === cat);
-      return `<div class="lbl">${catNames[cat]}</div><div class="gdraw-grid">${items.map(f => `<button class="btn sm ${slot.fx === f.id ? 'on' : ''}" style="--gc:${f.col};border-left:3px solid ${f.col} !important" data-act="pf_pset:${idx}:${f.id}"><span class="gt-lbl"><b>${f.lbl}</b></span>${slot.fx === f.id ? '<small>NOW</small>' : ''}</button>`).join('')}</div>`;
+      return `<div class="lbl">${catNames[cat]}</div><div class="gdraw-grid">${items.map(f => `<button class="btn sm ${slot.fx === f.id ? 'on' : ''}" style="--gc:${f.col};border-left:3px solid ${f.col} !important" data-act="pf_pset:${idx}:${f.id}"><span class="gt-lbl"><b>${f.lbl}</b></span></button>`).join('')}</div>`;
     }).join('') +
     `<button class="mcreset" data-act="pf_prst">RESET ALL PUNCH PADS TO KO-II DEFAULTS</button>`;
 }

@@ -65,7 +65,7 @@ function gmenuOpen(s) {
   const popRow = o => {
     const on = o.selected || 'cur' in o.dataset;
     const ico = gmTileIcon(name, o.textContent);
-    return `<button class="btn sm ${on ? 'on' : ''}" data-gm="${o.index}" ${o.disabled ? 'disabled' : ''}><span class="gt-lbl">${ico}<b>${o.textContent}</b></span>${on ? '<small>NOW</small>' : ''}</button>`;
+    return `<button class="btn sm ${on ? 'on' : ''}" data-gm="${o.index}" ${o.disabled ? 'disabled' : ''}><span class="gt-lbl">${ico}<b>${o.textContent}</b></span></button>`;
   };
   const chip = o => `<button class="btn ${o.selected || 'cur' in o.dataset ? 'on' : ''}" data-gm="${o.index}" ${o.disabled ? 'disabled' : ''}>${o.textContent}</button>`;
   let body = '', loose = [];
@@ -533,11 +533,11 @@ function kitsHtml(t) {
   const ico = '<svg class="gt-ico" viewBox="0 0 22 14" aria-hidden="true"><rect x="3" y="2.5" width="6.5" height="4"/><rect x="12.5" y="2.5" width="6.5" height="4"/><rect x="3" y="8" width="6.5" height="4"/><rect x="12.5" y="8" width="6.5" height="4"/></svg>';
   const own = E.pick[1].map((n, i) => {
     const on = !cur && selIdx(t, 'Kit') === i;
-    return `<button class="btn sm ${on ? 'on' : ''}" data-act="kituse:@${i}"><span class="gt-lbl">${ico}<b>${n.toUpperCase()}</b></span>${on ? '<small>NOW</small>' : ''}</button>`;
+    return `<button class="btn sm ${on ? 'on' : ''}" data-act="kituse:@${i}"><span class="gt-lbl">${ico}<b>${n.toUpperCase()}</b></span></button>`;
   }).join('');
   const mine = KITS.list.map(k => {
     const on = cur === k.id;
-    return `<button class="btn sm ${on ? 'on' : ''}" data-act="kituse:${k.id}" title="${smpEscK(k.from)}"><span class="gt-lbl">${ico}<b>${smpEscK(k.name.toUpperCase())}</b></span>${on ? '<small>NOW</small>' : ''}</button>`;
+    return `<button class="btn sm ${on ? 'on' : ''}" data-act="kituse:${k.id}" title="${smpEscK(k.from)}"><span class="gt-lbl">${ico}<b>${smpEscK(k.name.toUpperCase())}</b></span></button>`;
   }).join('');
   return `<div class="bwact"><button class="btn sm" ${cur ? '' : 'style="grid-column:1/-1"'} data-act="kitfile">+ OPEN KIT FILE</button>${cur ? `<button class="btn sm on" data-act="kitdel">DELETE KIT</button>` : ''}</div><div class="lbl" style="margin-top:0">FACTORY KITS</div><div class="gdraw-grid">${own}</div>${mine ? `<div class="lbl">YOUR KITS</div><div class="gdraw-grid">${mine}</div>` : ''}`;
 }
@@ -1299,7 +1299,7 @@ function chopPageSrc(t) {
 }
 /* ---- drawing: solid shapes, then SET > DISPLAY's dots over them (dotify), as every other drawing ---- */
 const chopInk = () => { const st = getComputedStyle(document.documentElement); return { ink: st.getPropertyValue('--ink').trim() || '#cfe', ink2: st.getPropertyValue('--ink2').trim() || '#9ab', dim: st.getPropertyValue('--ink3').trim() || '#456' }; };
-const chopFont = sz => document.body.classList.contains('look2') ? Math.max(7, sz - 1) + 'px Michroma, sans-serif' : sz + 'px monospace';
+const chopFont = sz => document.body.classList.contains('look2') ? Math.max(9, sz - 1) + 'px Michroma, sans-serif' : Math.max(10, sz) + 'px monospace';
 const chopDot = cv => { if (typeof dotify === 'function') dotify(cv); };
 function chopWave(g, x, y, w, h, t, ch, col) {   // a run of slices as it will sound: reversed, repeated, tape-slowed, crushed, higher or lower
   const o = brkOf(t), sl = o.slots[ch.b], r = sl && REELS.get(sl.id);

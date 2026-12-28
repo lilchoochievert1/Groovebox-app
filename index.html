@@ -233,7 +233,7 @@ const DRV_TYPES = ['SOFT', 'WARM', 'TUBE', 'MOJO', 'DYNO', 'FOLD'];   // Drive's
 const FXFMT = { 'reverb.Type': v => RV_TYPES[Math.round(v * 3)], 'reverb.Pre': v => Math.round(v * v * 250) + ' MS', 'reverb.Width': v => v < .03 ? 'MONO' : Math.round(Math.min(1, v * 1.25) * 100) + '%', 'reverb.Lo cut': v => v <= .02 ? 'OFF' : fxHz(20 * Math.pow(50, v)), 'reverb.Size': v => (.3 + .67 * v).toFixed(2) + ' DECAY', 'delay.Sync': v => v >= .5 ? 'TEMPO' : 'FREE', 'delay.Width': v => v < .05 ? 'MONO' : v > .95 ? 'PING-PONG' : v <= .5 ? 'STEREO ' + Math.round(v * 200) : 'PONG ' + Math.round((v - .5) * 200), 'eq.Low': fxDb, 'eq.Mid': fxDb, 'eq.High': fxDb, 'eq.Mid Hz': v => fxHz(200 * Math.pow(40, v)), 'eq.Low cut': v => v <= .02 ? 'OFF' : fxHz(20 * Math.pow(50, v)), 'dj.Sweep': v => (Math.abs(v - .5) < .02 ? '0 OFF' : Math.round((v - .5) * 200) + (v < .5 ? ' LP' : ' HP')), 'duck.Source': v => { const j = Math.round(v * 7), k = tracks[j]; return (j + 1) + ' ' + (k ? k.name : '--'); }, 'duck.Pad': v => PADS[Math.round(v * 7)], 'duck.Release': v => Math.round((.04 + v * v * 1.2) * 1000) + ' MS', 'duck.Sens': v => Math.round(v * 100) + '%', 'duck.Listen': v => DUCK_LISTEN[Math.round(v * 3)], 'duck.Band': v => DUCK_BAND[Math.round(v * 3)],
   'comp.Amount': v => Math.round(v * 100) + '%', 'comp.Speed': v => { const m = .25 * Math.pow(16, v); return m < .97 ? 'FAST ' + (1 / m).toFixed(1) + 'X' : m > 1.03 ? 'SLOW ' + m.toFixed(1) + 'X' : 'NORMAL'; }, 'comp.Mix': v => Math.round(v * 100) + '%', 'comp.Out': fxDb };   // how some effect knobs read out
 const FMODES = ['LP', 'HP', 'BP', 'BS', 'LDR LP', 'LDR LP12', 'LDR HP', 'LDR BP'];
-const FMODE_NAMES = ['LOW PASS', 'HIGH PASS', 'BAND PASS', 'BAND STOP', 'LADDER LOW PASS 24', 'LADDER LOW PASS 12', 'LADDER HIGH PASS 24', 'LADDER BAND PASS'];
+const FMODE_NAMES = ['LOW PASS', 'HIGH PASS', 'BAND PASS', 'BAND STOP', 'LADDER LP 24', 'LADDER LP 12', 'LADDER HP 24', 'LADDER BP'];
 const SHAPES = ['SIN', 'TRI', 'SAW', 'SQR', 'S&H'];
 const SRCS = { L1: 'LFO1', L2: 'LFO2', L3: 'LFO3', E3: 'ENV3', E4: 'ENV4', EX: 'EXPR', C1: 'CX', C2: 'CY', C3: 'CZ', T1: 'SWL1', T2: 'SWL2', T3: 'SWL3', T4: 'SWL4', M1: 'X1', M2: 'X2', M3: 'X3', M4: 'Y' };   // Tides 2's four outputs; Marbles' X1-X3 and Y
 const PAGES = ['SRC', 'FILT', 'AMP', 'MOD', 'FX', 'GEN'];
@@ -1351,7 +1351,7 @@ function drawGr() {
   els.forEach(el => { const i = +el.dataset.grm, now = Math.max(0, m[i * 6] || 0), hold = Math.max(now, (+el.dataset.h || 0) * .9); el.dataset.h = hold;
     el.style.width = Math.min(100, hold / 18 * 100) + '%'; const v = document.querySelector(`#page [data-grv="${i}"]`); if (v) v.textContent = '-' + hold.toFixed(1); });
 }
-const cvFont = px => document.body.classList.contains('look2') ? `${Math.max(7, px - 1)}px Michroma, sans-serif` : `${px}px 'Doto', monospace`;
+const cvFont = px => document.body.classList.contains('look2') ? `${Math.max(9, px - 1)}px Michroma, sans-serif` : `${Math.max(10, px)}px 'Doto', monospace`;
 function drawOtt(c) {
   const s = setupCanvas(c); if (!s) return; const { g, w, h } = s, t = fxOwner(), e = t.chain.find(q => q.id === +c.dataset.fxid); if (!e) return;
   const G = ottGeom(w, h), H = G.bot - G.top, i = t.chain.indexOf(e), m = GB.fxm || null;
@@ -1728,9 +1728,9 @@ function hdrFit() {   // the full engine name if it fits at a readable size; oth
   const el = document.querySelector('#hdr .t1'); if (!el) return;
   const over = () => el.scrollWidth > el.clientWidth + 1;
   el.style.fontSize = ''; if (!over()) return;
-  for (let px = 10.5; px >= 8.5; px -= .5) { el.style.setProperty('font-size', px + 'px', 'important'); if (!over()) return; }
+  for (let px = 10.5; px >= 10; px -= .5) { el.style.setProperty('font-size', px + 'px', 'important'); if (!over()) return; }
   el.style.fontSize = ''; const sh = el.querySelector('[data-short]'); if (sh) sh.textContent = sh.dataset.short;
-  for (let px = 10.5; px >= 7.5 && over(); px -= .5) el.style.setProperty('font-size', px + 'px', 'important');   // even the short name shrinks a little on the narrowest phones
+  for (let px = 10.5; px >= 10 && over(); px -= .5) el.style.setProperty('font-size', px + 'px', 'important');   // even the short name shrinks a little on the narrowest phones
 }
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => hdrFit());   // measured again once Michroma is in (the fallback font is narrower)
 addEventListener('resize', () => hdrFit());
@@ -1764,8 +1764,8 @@ function paintUr() {   // flips the arrows on and off in place: rebuilding the t
   document.querySelectorAll('.ur').forEach(u => { const [a, b] = u.children; if (a) a.disabled = !(HIST.stack.length || HIST.dirty); if (b) b.disabled = !(HIST.redo && HIST.redo.length); });
 }
 function renderTransport() {
-  $('#tport').innerHTML = `<button class="btn ${S.playing ? 'on' : ''}" data-act="play">${S.playing ? 'STOP' : 'PLAY'}</button><button class="btn rec ${S.rec ? 'on' : ''} ${S.playing ? 'run' : ''} ${typeof capCount === 'function' && capCount() ? 'capok' : ''}" data-act="rec" aria-label="Record; hold to capture what you just played">REC<small>HOLD CAP</small></button>${S.theme.urpos === 'rail' ? '' : urHtml()}`;
-  $('#tmenu').innerHTML = `<button class="btn perfb ${S.view === 'perf' ? 'on' : ''}" data-act="mc_perf" style="--c:${PERF_COL}" aria-label="Perform page">PERF</button><button class="btn ${S.view !== 'track' ? 'on' : ''}" data-act="view">${S.view === 'sess' ? 'TRACK' : 'SESS'}</button><button class="btn ${S.sheet && (S.sheet.kind === 'settings' || S.sheet.kind === 'proj') ? 'on' : ''}" data-act="settings" aria-label="Settings">SET</button>`;
+  $('#tport').innerHTML = `<button class="btn ${S.playing ? 'on' : ''}" data-act="play" aria-label="${S.playing ? 'Stop' : 'Play'}"><svg viewBox="0 0 12 12" width="14" height="14" aria-hidden="true">${S.playing ? '<path d="M2 2h8v8H2z" fill="currentColor"/>' : '<path d="M2.5 1 11 6l-8.5 5z" fill="currentColor"/>'}</svg></button><button class="btn rec ${S.rec ? 'on' : ''} ${S.playing ? 'run' : ''} ${typeof capCount === 'function' && capCount() ? 'capok' : ''}" data-act="rec" aria-label="Record; hold to capture what you just played"><svg viewBox="0 0 12 12" width="14" height="14" aria-hidden="true"><circle cx="6" cy="6" r="4.5" fill="currentColor"/></svg><small>HOLD<br>CAP</small></button>${S.theme.urpos === 'rail' ? '' : urHtml()}`;
+  $('#tmenu').innerHTML = `<button class="btn perfb ${S.view === 'perf' ? 'on' : ''}" data-act="mc_perf" style="--c:${PERF_COL}" aria-label="Perform page">PERF</button><button class="btn ${S.view !== 'track' ? 'on' : ''}" data-act="view" aria-label="${S.view === 'sess' ? 'Back to the track' : 'Session view'}">${S.view === 'sess' ? 'TRK' : 'MIX'}</button><button class="btn ${S.sheet && (S.sheet.kind === 'settings' || S.sheet.kind === 'proj') ? 'on' : ''}" data-act="settings" aria-label="Settings">SET</button>`;
 }
 function railHtml() {
   return sessOrder().map((i, pos) => { const t = tracks[i]; return `<button class="rk ${i === S.track ? 'on' : ''} ${t.play >= 0 && S.playing ? 'pl' : ''}" style="--c:${t.color}" data-act="track:${i}" data-trk="${i}" aria-label="Track ${pos + 1} ${t.name}">${pos + 1}</button>`; }).join('')
@@ -2079,7 +2079,7 @@ function pageMod(t) {
   const scope = srcs => `<div class="mscope"><canvas id="mscope" data-srcs="${srcs.join(',')}" aria-label="${srcs.map(k => SRCS[k]).join(', ')}, live"></canvas><div class="mlegend">${srcs.map(k => `<button class="mleg ${(S.modHide || {})[k] ? 'off' : ''}" data-act="mshide:${k}" style="--mc:${MOD_COL[k]}" aria-label="Show or hide ${SRCS[k]} in the scope">${SRCS[k]}</button>`).join('')}</div></div>`;
   const tabs = `<div class="chips2 modtabs">${[['route', 'ROUTING'], ...added.map(k => [k, XMODS[k].label]), ['src', 'LFO/ENV']].concat(lanesAt() === 'mod' ? [['lanes', 'LANES']] : []).map(([k, l]) => `<button class="btn sm ${view === k ? 'on' : ''}" data-act="modpg:${k}">${l}</button>`).join('')}${canAdd.length ? `<button class="btn sm ${view === 'add' ? 'on' : ''}" data-act="modpg:add" aria-label="Add a modulator">+</button>` : ''}</div>`;
   if (view === 'lanes') return tabs + `<div class="modlanes">${lanesHtml(t)}</div>`;
-  if (view === 'add') return tabs + `<div class="lbl" style="margin-top:4px">Add a modulator</div>` + canAdd.map(k => `<button class="opt" data-act="modadd:${k}"><b>${XMODS[k].label}</b><span>${XMODS[k].desc}</span></button>`).join('');
+  if (view === 'add') return tabs + `<div class="lbl" style="margin-top:4px">Add a modulator</div>` + canAdd.map(k => `<button class="opt" data-act="modadd:${k}" title="${XMODS[k].desc}"><b>${XMODS[k].label}</b></button>`).join('');
   const xpanel = v => {
     const T = v === 'tides', c = modCfgOf(t, T ? 'tides' : 'marb');
     // one icon per idea, in the sequencer page's style: Marbles uses the very same set as the Marbles sequencer
@@ -2358,7 +2358,7 @@ const BUS_COL = ['#a8946c', '#8b81a6', '#6f949c', '#a6848b'], PERF_COL = '#e0905
 function mixHtml(cols) {
   const N = tracks.length, outOf = t => Math.min(4, t.mix.out || 0), used = S.buses.map((b, i) => tracks.some(t => outOf(t) === i + 1) || b.chain.length > 0);
   const ks = N > 5 ? 22 : 30;
-  let h = `<div class="mixlbl" style="display:grid;place-items:center;font: 9px var(--px);color:var(--mag)">MIX</div>`;
+  let h = `<div class="mixlbl" style="display:grid;place-items:center;font: 11px var(--px);color:var(--mag)">MIX</div>`;
   sessOrder().forEach(i => { const t = tracks[i], m = t.mix, o = outOf(t), bc = o ? BUS_COL[o - 1] : '';
     const eq = m.eq || (m.eq = { l: .5, m: .5, h: .5 }), eqk = (k, nm) => knob(nm, () => eq[k], v => { eq[k] = v; }, { size: ks - 1, fmt: eqFmt, def: .5, glyph: 'Rot', bipolar: true, noVal: true, key: `${t.name} EQ ${nm}` });
     h += `<div class="strip ${o ? 'grp' : ''}" style="--c:${t.color};${bc ? `--bc:${bc}` : ''}"><div class="eq3" aria-label="Channel EQ: high, mid, low">${eqk('h', 'HI')}${eqk('m', 'MID')}${eqk('l', 'LO')}</div>${knob('Pan', () => m.pan, v => { m.pan = v; }, { size: ks, fmt: panFmt, noLabel: true, key: null })}
@@ -3049,7 +3049,7 @@ function engineListSheet(sd) {
     const col = engPreview(k);
     const on = sd.kind === 'engine' && curEng === k;
     const sure = sd.sure === k;
-    const right = sure ? 'SURE?' : on ? 'NOW' : (TAGS[k] || '');
+    const right = sure ? 'SURE?' : '';
     const st = `--gc:${col};border-left:3px solid ${col} !important${sure ? ';border-color:' + col + ' !important' : ''}`;
     return `<button class="btn sm ${on ? 'on' : ''}" style="${st}" data-act="pick:${sd.kind}:${k}"><span class="gt-lbl">${engTileIcon(k)}<b>${E.label.toUpperCase()}</b></span>${right ? `<small>${right}</small>` : ''}</button>`;
   };
@@ -3063,7 +3063,7 @@ function engineListSheet(sd) {
 function pmodesSheet() {
   const t = tr(), ico = n => typeof gmTileIcon === 'function' ? gmTileIcon('MACRO', n) : '';
   const body = [['green', 'GREEN · PITCHED VOICES', 8], ['orange', 'ORANGE · VARIANTS', 0], ['red', 'RED · NOISE & PERC', 16]].map(([g, l, o]) =>
-    `<div class="lbl" style="color:${PGC[g]}">${l}</div><div class="gdraw-grid">${PLAITS.slice(o, o + 8).map((n, i) => `<button class="btn sm ${t.model === o + i ? 'on' : ''}" style="--gc:${PGC[g]};border-left:3px solid ${PGC[g]} !important" data-act="pmode:${o + i}"><span class="gt-lbl">${ico(n)}<b>${n.toUpperCase()}</b></span>${t.model === o + i ? '<small>NOW</small>' : ''}</button>`).join('')}</div>`
+    `<div class="lbl" style="color:${PGC[g]}">${l}</div><div class="gdraw-grid">${PLAITS.slice(o, o + 8).map((n, i) => `<button class="btn sm ${n.length > 14 ? 'long ' : ''}${t.model === o + i ? 'on' : ''}" style="--gc:${PGC[g]};border-left:3px solid ${PGC[g]} !important" data-act="pmode:${o + i}"><span class="gt-lbl">${ico(n)}<b>${n.toUpperCase()}</b></span></button>`).join('')}</div>`
   ).join('');
   return typeof srcTabWrap === 'function' ? srcTabWrap('MODES', body) : body;
 }
@@ -3071,7 +3071,7 @@ function keySheet(sd) {
   const roots = NOTE.map((n, i) => `<button class="btn sm ${BLACK.includes(i) ? 'blk' : ''} ${S.root === i ? 'on' : ''}" data-act="root:${i}">${n}</button>`).join('');
   const scales = Object.keys(SCALES).map(n => {
     const on = S.scale === n, cnt = SCALES[n].length;
-    return `<button class="btn sm ${on ? 'on' : ''}" data-act="scale:${n}"><span class="gt-lbl"><b>${n.toUpperCase()}</b></span><small>${on ? 'NOW' : cnt + 'N'}</small></button>`;
+    return `<button class="btn sm ${on ? 'on' : ''}" data-act="scale:${n}"><span class="gt-lbl"><b>${n.toUpperCase()}</b></span></button>`;
   }).join('');
   return `<div class="set-foot" style="margin:0 0 10px"><span>ACTIVE KEY</span><b>${NOTE[S.root]} ${S.scale.toUpperCase()}</b></div><div class="lbl" style="margin-top:0">ROOT NOTE</div><div class="key-roots">${roots}</div><div class="lbl">SCALE</div><div class="gdraw-grid">${scales}</div>`;
 }
@@ -3095,7 +3095,7 @@ function settingsSheet() {   // the SETTINGS list, or one section of it
   const T = S.theme, opt = (act, label, on) => `<button class="btn sm ${on ? 'on' : ''}" data-act="${act}">${label}</button>`, sec = S.setSec || '';
   const kv = (label, btns) => `<div class="kv-row"><label>${label}</label><div class="kv-tog">${btns}</div></div>`;
   const seg = (label, btns, cls) => `<div class="kv-row stack"><label>${label}</label><div class="seg-rail ${cls || ''}">${btns}</div></div>`;
-  const SECS = [["look","LOOK","STYLE, SCREEN, COLOURS, CATS", (T.gfin || 'scanline').toUpperCase()],["layout","LAYOUT","TOOLS, SOURCE PAGE, TRACK RAIL", T.stack === 'paired' ? 'PAIRED' : 'FREE'],["haptics","HAPTICS","STRENGTH AND TICK", (T.hap || 'strong').toUpperCase()],["nav","NAVIGATION","SWITCHING TRACKS, UNDO, HOLD TO DRAG",""],["perf","PERFORMANCE","SCENES, KNOBS, XY, TONNETZ",""],["seq","SEQUENCER","RECORD SNAP", T.rsnap === '2' ? '1/8' : T.rsnap === '4' ? '1/4' : '1/16'],["midi","MIDI CONTROLLER","MAP KNOBS, PADS AND BUTTONS",""],["audio","AUDIO","OUTPUT, CPU", T.lim === 'off' ? 'CLIP' : 'LIMIT'],["storage","STORAGE","CAPTURES, STEMS, QUOTA & CLEANUP", typeof stBadgeText === 'function' ? stBadgeText() : ''],["experiments","EXPERIMENTS","BREAKS ENGINE & BETA WORKFLOWS", T.brkui === 'chop' ? 'CHOP' : 'GEN'],["about","ABOUT","CREDITS AND LICENCES",""],["diag","DIAGNOSTICS","UNDO LOG, PAGE STALLS",""]];
+  const SECS = [["look","LOOK","STYLE, SCREEN, COLOURS, CATS", (T.gfin || 'scanline').toUpperCase()],["layout","LAYOUT","TOOLS, SOURCE PAGE, TRACK RAIL", T.stack === 'paired' ? 'PAIRED' : 'FREE'],["haptics","HAPTICS","STRENGTH AND TICK", (T.hap || 'strong').toUpperCase()],["nav","NAVIGATION","TRACKS, UNDO, DRAG",""],["perf","PERFORMANCE","SCENES, KNOBS, XY, TONNETZ",""],["seq","SEQUENCER","RECORD SNAP", T.rsnap === '2' ? '1/8' : T.rsnap === '4' ? '1/4' : '1/16'],["midi","MIDI CONTROLLER","MAP KNOBS, PADS AND BUTTONS",""],["audio","AUDIO","OUTPUT, CPU", T.lim === 'off' ? 'CLIP' : 'LIMIT'],["storage","STORAGE","CAPTURES, STEMS, QUOTA & CLEANUP", typeof stBadgeText === 'function' ? stBadgeText() : ''],["experiments","EXPERIMENTS","BREAKS ENGINE & BETA WORKFLOWS", T.brkui === 'chop' ? 'CHOP' : 'GEN'],["about","ABOUT","CREDITS AND LICENCES",""],["diag","DIAGNOSTICS","UNDO LOG, PAGE STALLS",""]];
   const steps = (id, opts, cur) => `<div class="gstep" data-gs="${id}"><div class="gsc" style="--n:${opts.length}">${opts.map((o, q) => `<b class="${q === cur ? 'on' : ''}" data-q="${q}">${o}</b>`).join('')}</div></div>`;   // a row you tap or slide across
   const BODY = {
     experiments: `<div class="lbl" style="margin-top:0">BREAKS ENGINE WORKFLOW</div><div class="kv-b">
@@ -3187,7 +3187,7 @@ ${kv('Tonnetz strum', opt('ab:strum:off', 'HIDE', T.strum === 'off') + opt('ab:s
     const curPj = typeof pjCurName === 'function' && pjCurName() ? pjCurName().replace(/[<&]/g, '').toUpperCase() : '';
     const pjMeta = `${tracks.length} TRK · ${S.bpm} BPM · ${NOTE[S.root]} ${S.scale.toUpperCase().slice(0, 3)}`;
     h = `<div class="bwact"><button class="btn sm" data-act="undo">↶ UNDO</button><button class="btn sm" data-act="redo">↷ REDO</button></div>
-      <button class="opt ec" style="--c:var(--ink);margin-top:0;margin-bottom:8px" data-act="sheet:proj"><div class="opt-top">${setTileIcon('proj')}<b>PROJECTS</b>${curPj ? `<span class="opt-pill">${curPj}</span>` : ''}</div><span>${pjMeta} · SONGS, VERSIONS, FILES</span></button>
+      <button class="opt ec" style="--c:var(--ink);margin-top:0;margin-bottom:8px" data-act="sheet:proj"><div class="opt-top">${setTileIcon('proj')}<b>PROJECTS</b>${curPj ? `<span class="opt-pill">${curPj}</span>` : ''}</div><span>${pjMeta}</span></button>
       <div class="lbl" style="margin-top:4px">SYSTEM &amp; PREFERENCES</div>
       ${SECS.map(([k, l, d, val]) => `<button class="opt" data-act="setsec:${k}"><div class="opt-top">${setTileIcon(k)}<b>${l}</b>${val ? `<span class="opt-pill">${val}</span>` : ''}</div><span>${d}</span></button>`).join('')}
       <div class="set-foot" id="gbver"><span>GROOVEBOX</span><b>${typeof GB_VERSION !== 'undefined' ? GB_VERSION.toUpperCase() : 'DEV'}</b></div>`;
@@ -3213,7 +3213,7 @@ function sendToSheet(sd) {
   return `<div class="gdraw-grid">${['MASTER', 'BUS A', 'BUS B', 'BUS C', 'BUS D'].map((nm, b) => {
     const col = b ? BUS_COL[b - 1] : 'var(--ink)';
     const nFx = b ? S.buses[b - 1].chain.length : 0;
-    const sub = b === cur ? 'NOW' : b ? (nFx ? nFx + ' FX' : 'DRY') : 'MAIN';
+    const sub = b ? (nFx ? nFx + ' FX' : 'DRY') : 'MAIN';
     return `<button class="btn sm ${b === cur ? 'on' : ''}" style="--gc:${col};border-left:3px solid ${col} !important" data-act="setout:${sd.i}:${b}"><span class="gt-lbl">${ico(b)}<b>${nm}</b></span><small>${sub}</small></button>`;
   }).join('')}</div>`;
 }
@@ -3331,7 +3331,7 @@ function patHtml(t) {
       <button class="tile" data-act="patx:clr"><b>CLEAR PAGE</b><span>Empty page ${pageOf(t) + 1}</span></button>
     </div>
     <div class="euc-box">
-      <div class="kv-hd" style="display:flex;justify-content:space-between;font:8px var(--wide,var(--px));color:var(--ink2);margin-bottom:5px"><span>EUCLIDEAN FILL</span><span style="color:var(--ink)">${e.hits} / ${e.steps}</span></div>
+      <div class="kv-hd" style="display:flex;justify-content:space-between;font:10px var(--wide,var(--px));color:var(--ink2);margin-bottom:5px"><span>EUCLIDEAN FILL</span><span style="color:var(--ink)">${e.hits} / ${e.steps}</span></div>
       <div class="chips" style="margin-bottom:6px">${rows.map(([p, nm]) => `<button class="btn sm ${e.row === p ? 'on' : ''}" data-act="patx:erow:${p}" style="flex:1 1 20%">${nm}</button>`).join('')}</div>
       <div class="euc-ctl">
         <div class="euc-st"><small>HITS</small><div>${pb('eh:-1', '-')}<b>${e.hits}</b>${pb('eh:1', '+')}</div></div>
@@ -4077,6 +4077,8 @@ function releaseHold() {
     if (S.panes.auto || S.seqLanes) renderDock();
   }
 }
+// A first finger landing means no other finger is down, so a step still marked as held lost its lift event: let it go, or its locked values stay on the knobs
+addEventListener('pointerdown', e => { if (S.held && e.isPrimary && e.pointerType === 'touch') releaseHold(); }, true);
 /* QUANTISE: snap every note and drum hit in the clip to a coarser grid (q steps) */
 function quantiseClip(clip, q) {
   delete clip.hm; clip.notes.forEach(n => { delete n.mt; });   // snapping to the grid takes the micro timing out too
@@ -4318,7 +4320,7 @@ requestAnimationFrame(frame);
 </script>
 <script src="gb-wasm.js"></script>
 <script>
-const GB_VERSION = "v253.2";
+const GB_VERSION = "v253.3";
 /* ============================ real sound: Plaits + drum kit compiled to WebAssembly ============================
    The same C++ as the Android app's engine (Mutable Instruments Plaits, MIT) runs here in an AudioWorklet.
    Keys, the sequencer, and every knob on the screen drive it. The old oscillator blip stays as a fallback. */
@@ -6027,7 +6029,7 @@ function srcPickSheet() {
   const t = tr(), E = ENGINES[t.engine];
   if (isFmAny(t) || t.engine === 'infekt' || !E || !E.pick) return prePanelHtml();
   const cur = selIdx(t, E.pick[0]), ico = n => typeof gmTileIcon === 'function' ? gmTileIcon(E.label, n) : '';
-  const grid = `<div class="gdraw-grid">${E.pick[1].map((n, i) => `<button class="btn sm ${cur === i ? 'on' : ''}" data-act="srcpick-set:${i}"><span class="gt-lbl">${ico(n)}<b>${smpEscK(n.toUpperCase())}</b></span>${cur === i ? '<small>NOW</small>' : ''}</button>`).join('')}</div>`;
+  const grid = `<div class="gdraw-grid">${E.pick[1].map((n, i) => `<button class="btn sm ${cur === i ? 'on' : ''}" data-act="srcpick-set:${i}"><span class="gt-lbl">${ico(n)}<b>${smpEscK(n.toUpperCase())}</b></span></button>`).join('')}</div>`;
   const lbl = E.pick[0].toUpperCase() + (E.pick[0].endsWith('h') ? 'ES' : 'S');
   return srcTabWrap(lbl, grid);
 }
