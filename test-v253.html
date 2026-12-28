@@ -1815,6 +1815,11 @@ html body .knob .kl, html body .kl { letter-spacing: -.06em !important; }
 html body select[data-xy] { padding-left: 3px !important; padding-right: 13px !important; letter-spacing: -.07em !important; }
 html body.look2 .sess .th small { font-family: "VT323", monospace !important; font-size: 13px !important; letter-spacing: 0 !important; }
 html body .pfh.mch > .mcpad b { font-size: 10px !important; letter-spacing: -.09em !important; }
+/* the capture hint: the narrow pixel face takes it far bigger than the wide one in the same button */
+html body .tport .btn.rec:not(.ur .btn) { gap: 0 !important; }
+html body .tport .btn.rec:not(.ur .btn) svg { width: 9px; height: 9px; }
+html body .tport .btn.rec small { font: 14px/10px "VT323", monospace !important; letter-spacing: .02em !important; color: var(--ink); }
+html body .tport .btn.rec.capok small { color: var(--mint, var(--ink)); }
 </style>
 
 <div id="app">
