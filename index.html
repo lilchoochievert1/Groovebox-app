@@ -4285,7 +4285,7 @@ requestAnimationFrame(frame);
 </script>
 <script src="gb-wasm.js"></script>
 <script>
-const GB_VERSION = "v253.4";
+const GB_VERSION = "v253.5";
 /* ============================ real sound: Plaits + drum kit compiled to WebAssembly ============================
    The same C++ as the Android app's engine (Mutable Instruments Plaits, MIT) runs here in an AudioWorklet.
    Keys, the sequencer, and every knob on the screen drive it. The old oscillator blip stays as a fallback. */
@@ -4837,7 +4837,7 @@ const GB_WORKLET = [
 "    if (!this.ok) return true;",
 "    const x = this.x, horizon = currentFrame + 128;",
 "    while (this.q.length && this.q[0].f < horizon) { const e = this.q.shift(); x.gb_at(Math.max(0, e.f - currentFrame)); this.apply(e.d); x.gb_at(-1); }   // each note lands on its own sample inside the block",
-"    const ct = Date.now(); GBINF.run(x); GBDS.run(x); GBKP.run(x); GBSWT.run(x); x.gb_render(this.mask); this.ca = (this.ca || 0) + (Date.now() - ct); this.cn = (this.cn || 0) + 1;   // InfeKt included: it is audio-thread time too",
+"    const ct = Date.now(); GBINF.run(x); GBDS.run(x); GBKP.run(x); GBSWT.run(x); x.gb_render(this.mask); this.ca = (this.ca || 0) + Math.min(12, Date.now() - ct); this.cn = (this.cn || 0) + 1;   // InfeKt included: it is audio-thread time too. Capped: a phone that freezes mid-block would count the whole freeze as load",
 "    const o = outputs[0], buf = x.memory.buffer, L = new Float32Array(buf, x.gb_out_l(), 128), R = new Float32Array(buf, x.gb_out_r(), 128);",
 "    o[0].set(L); if (o[1]) o[1].set(R); GBTAPE.run(o[0], o[1] || o[0]); GBPFX.run(o[0], o[1] || o[0]);",
 "    if (this.bnc && this.bL.length < 112500) { this.bL.push(o[0].slice()); this.bR.push((o[1] || o[0]).slice()); }",
@@ -4943,7 +4943,7 @@ function gbFallback(ac) {
       const oL = e.outputBuffer.getChannelData(0), oR = e.outputBuffer.getChannelData(1), n = oL.length;
       for (let off = 0; off < n; off += 128) {
         st.inf.run(x); st.ds.run(x); st.kp.run(x); st.swt.run(x);
-        const c0 = performance.now(); x.gb_render(st.mask); st.ca = (st.ca || 0) + performance.now() - c0; st.cb = (st.cb || 0) + 1; if (st.cb >= 300) { const v = st.ca / (st.cb * 128 / ac.sampleRate * 1000); GB.cpu = GB.cpu == null ? v : GB.cpu * .5 + v * .5; st.ca = 0; st.cb = 0; }
+        const c0 = performance.now(); x.gb_render(st.mask); st.ca = (st.ca || 0) + Math.min(12, performance.now() - c0); st.cb = (st.cb || 0) + 1; if (st.cb >= 300) { const v = st.ca / (st.cb * 128 / ac.sampleRate * 1000); GB.cpu = GB.cpu == null ? v : GB.cpu * .5 + v * .5; st.ca = 0; st.cb = 0; }
         const buf = x.memory.buffer, bL = new Float32Array(buf, x.gb_out_l(), 128), bR = new Float32Array(buf, x.gb_out_r(), 128);
         oL.set(bL, off); oR.set(bR, off); st.tape.run(oL.subarray(off, off + 128), oR.subarray(off, off + 128)); st.pfx.run(oL.subarray(off, off + 128), oR.subarray(off, off + 128));
         if (st.bnc && st.bL.length < 112500) { st.bL.push(oL.slice(off, off + 128)); st.bR.push(oR.slice(off, off + 128)); }
