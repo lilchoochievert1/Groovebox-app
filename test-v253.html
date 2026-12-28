@@ -1830,6 +1830,15 @@ html body #sheet.set .bwact .btn { flex: 1 1 auto; white-space: nowrap; padding-
 html body #sheet.set .pick { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 10px; }
 html body #sheet.set .pick .btn { height: 34px !important; min-height: 34px !important; padding: 0 4px !important; }
 body.look2 #sheet.set .opt { clip-path: var(--chamf); }
+/* menus that are not about one track keep the screen colour, over a track that keeps its own */
+html body .sheet.global { --ink: var(--sk); --ink2: var(--sk2); --ink3: var(--sk3); --line: var(--skl); --mint: var(--sk); --mag: var(--sk); --cy: var(--sk); }
+/* every button in SET has the same cut corners, the joined bars as a whole */
+html body.look2 #sheet.set .btn { --cut: 6px; clip-path: var(--chamf) !important; background-image: var(--diag) !important; }
+html body.look2 #sheet.set .opt { --cut: 6px; clip-path: var(--chamf); background-image: var(--diag); }
+html body.look2 #sheet.set .seg-rail { --cut: 6px; clip-path: var(--chamf); background: var(--diag), #040505; border-color: var(--ink3); }
+html body.look2 #sheet.set .seg-rail .btn { clip-path: none !important; background-image: none !important; border-width: 0 1px 0 0 !important; }
+html body.look2 #sheet.set .seg-rail .btn:last-child { border-right-width: 0 !important; }
+html body.look2 #sheet.set .seg-rail .btn:not(.on) { background-color: transparent !important; }
 </style>
 
 <div id="app">
@@ -2275,7 +2284,7 @@ function applyThemeNow() {
   r.setProperty('--ink', th.ink); r.setProperty('--ink2', mixHex(th.ink, .66)); r.setProperty('--ink3', mixHex(th.ink, .36));
   r.setProperty('--line', mixHex(th.ink, .2)); r.setProperty('--ledoff', mixHex(th.ink, .11));
   const hexOk = c => typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c), tcol = S.view === 'bus' && BUS_COL[S.fxBus] ? BUS_COL[S.fxBus] : S.view === 'perf' ? PERF_COL : typeof tracks !== 'undefined' && tracks[S.track] && hexOk(tracks[S.track].color) ? tracks[S.track].color : (SKINS[th.skin] || SKINS.green);
-  const glob = S.view === 'sess' || (S.sheet && (S.sheet.kind === 'settings' || S.sheet.kind === 'proj' || S.sheet.kind === 'hlab' || S.sheet.kind === 'haplab'));   // pages that are not about one track keep the screen colour
+  const glob = S.view === 'sess' || (S.sheet && (S.sheet.kind === 'hlab' || S.sheet.kind === 'haplab'));   // pages that are not about one track keep the screen colour
   th.ink = th.tc === 'all' && !glob ? tcol : (SKINS[th.skin] || SKINS.green);
   r.setProperty('--sk', SKINS[th.skin] || SKINS.green); r.setProperty('--sk2', mixHex(SKINS[th.skin] || SKINS.green, .66)); r.setProperty('--sk3', mixHex(SKINS[th.skin] || SKINS.green, .36)); r.setProperty('--skl', mixHex(SKINS[th.skin] || SKINS.green, .2));
   r.setProperty('--tc', tcol); r.setProperty('--tc2', mixHex(tcol, .66)); r.setProperty('--tc3', mixHex(tcol, .36)); r.setProperty('--tcl', mixHex(tcol, .2)); r.setProperty('--ink', th.ink); r.setProperty('--ink2', mixHex(th.ink, .66)); r.setProperty('--ink3', mixHex(th.ink, .36)); r.setProperty('--line', mixHex(th.ink, .2)); r.setProperty('--ledoff', mixHex(th.ink, .11));
@@ -3429,7 +3438,7 @@ function perfOptions() {   // every parameter a pad can point at, grouped for th
   const groups = [];
   tracks.forEach((t, i) => {
     const mix = [[`t${i}#vol`, 'VOLUME'], [`t${i}#pan`, 'PAN']], own = paramList(t).filter(p => !/^BUS /.test(p.k)).map(p => [`t${i}:${p.k}`, labelOf(p.k)]);
-    groups.push([`T${i + 1} ${t.name}`, mix.concat(own)]);
+    groups.push([`T${trkNum(i)} ${t.name}`, mix.concat(own)]);
   });
   const bus = []; S.buses.forEach((b, i) => bus.push([`b${i}#vol`, `BUS ${b.name} VOLUME`]));
   if (tracks[0]) paramList(tracks[0]).filter(p => /^BUS /.test(p.k)).forEach(p => bus.push([`b:${p.k}`, labelOf(p.k)]));
@@ -3440,9 +3449,9 @@ function perfTarget(id) {   // an id from the pickers -> { get, set, def, label 
   if (!id || id === '-') return null;
   if (typeof mcTarget === 'function' && /^ax:\d\.[xyz]$/.test(id)) return mcTarget(id);   // a pad's own macro (macro.js)
   let m;
-  if ((m = /^t(\d+)#(vol|pan)$/.exec(id))) { const t = tracks[+m[1]]; if (!t) return null; return { label: `T${+m[1] + 1} ${m[2].toUpperCase()}`, get: () => t.mix[m[2]], set: v => { t.mix[m[2]] = v; }, def: m[2] === 'pan' ? .5 : .8 }; }
+  if ((m = /^t(\d+)#(vol|pan)$/.exec(id))) { const t = tracks[+m[1]]; if (!t) return null; return { label: `T${trkNum(+m[1])} ${m[2].toUpperCase()}`, get: () => t.mix[m[2]], set: v => { t.mix[m[2]] = v; }, def: m[2] === 'pan' ? .5 : .8 }; }
   if ((m = /^b(\d+)#vol$/.exec(id))) { const b = S.buses[+m[1]]; return b ? { label: `BUS ${b.name}`, get: () => b.vol, set: v => { b.vol = v; }, def: 1 } : null; }
-  if ((m = /^t(\d+):(.+)$/.exec(id))) { const t = tracks[+m[1]], p = t && paramList(t).find(q => q.k === m[2]); return p ? { label: `T${+m[1] + 1} ${labelOf(p.k)}`, get: () => p.get(), set: v => p.set(v), def: p.def ?? .5 } : null; }
+  if ((m = /^t(\d+):(.+)$/.exec(id))) { const t = tracks[+m[1]], p = t && paramList(t).find(q => q.k === m[2]); return p ? { label: `T${trkNum(+m[1])} ${labelOf(p.k)}`, get: () => p.get(), set: v => p.set(v), def: p.def ?? .5 } : null; }
   if ((m = /^b:(.+)$/.exec(id))) { const p = tracks[0] && paramList(tracks[0]).find(q => q.k === m[1]); return p ? { label: labelOf(p.k), get: () => p.get(), set: v => p.set(v), def: p.def ?? .5 } : null; }
   return null;
 }
@@ -3575,7 +3584,7 @@ function renderHeader() {
 function drawHeader() {
   const ae = document.activeElement; if (ae && ae.classList && ae.classList.contains('bpmin')) return;   // don't pull the field out from under a finger
   const t = tr(), sess = S.view === 'sess' || S.view === 'perf' || S.view === 'bus';
-  const title = S.view === 'bus' ? (S.fxBus === 4 ? `<span style="color:${MST_COL}">MASTER</span>` : `<span style="color:${BUS_COL[Math.max(0, S.fxBus)]}">BUS ${(S.buses[Math.max(0, S.fxBus)] || {}).name || ''}</span>`) : S.view === 'perf' ? `<span style="color:${PERF_COL}">PERFORM</span>` : sess ? 'SESSION' : `<span style="color:${t.color}"><b style="color:inherit">${S.track + 1}</b> <span data-short="${ENGINES[t.engine].tag}">${ENGINES[t.engine].label.toUpperCase()}</span></span>`;   // a track: its number and engine, as on the session page; session and perform: one tap between them
+  const title = S.view === 'bus' ? (S.fxBus === 4 ? `<span style="color:${MST_COL}">MASTER</span>` : `<span style="color:${BUS_COL[Math.max(0, S.fxBus)]}">BUS ${(S.buses[Math.max(0, S.fxBus)] || {}).name || ''}</span>`) : S.view === 'perf' ? `<span style="color:${PERF_COL}">PERFORM</span>` : sess ? 'SESSION' : `<span style="color:${t.color}"><b style="color:inherit">${trkNum(S.track)}</b> <span data-short="${ENGINES[t.engine].tag}">${ENGINES[t.engine].label.toUpperCase()}</span></span>`;   // a track: its number and engine, as on the session page; session and perform: one tap between them
   const meters = S.theme.cpush !== 'set';
   $('#hdr').innerHTML = `<div class="hg ${meters ? '' : 'nom'}"><div class="t1">${title}</div>${meters ? `<span class="cpu" id="cpu" title="CPU: sound engine load">${cpuText()}</span>` : ''}<div class="hrow2"><span class="bpm"><button data-act="bpm:-1" aria-label="Slower">&lt;</button><span class="lcd"><i>888</i><input class="bpmin" inputmode="numeric" pattern="[0-9]*" value="${S.bpm}" aria-label="Tempo, tap to type"></span><button data-act="bpm:1" aria-label="Faster">&gt;</button></span>${meters ? `<span class="mm" id="mm" title="Master level"><i></i><i></i><b></b></span>` : ''}</div></div>`;
   hdrFit();
@@ -4124,7 +4133,7 @@ function pageFx(t0) {
       const cur = Math.min(tracks.length - 1, Math.round((e.v.Source ?? 0) * 7));
       const padKey = duckPadKeyed(e), kOpts = padKey ? PADS.map(p => p.toUpperCase()) : DUCK_LISTEN;
       const kCur = padKey ? Math.round((e.v.Pad ?? 0) * 7) : Math.round((e.v.Listen ?? 1 / 3) * 3);
-      return `<select class="vsel rvsel" data-ducksrc="${e.id}" aria-label="Duck source">${tracks.map((tr0, k) => `<option value="${k}" ${k === cur ? 'selected' : ''}>T${k + 1} ${ENGINES[tr0.engine].tag}</option>`).join('')}</select><select class="vsel rvsel" data-duckkey="${e.id}" aria-label="Duck key">${kOpts.map((nm0, k) => `<option value="${k}" ${k === kCur ? 'selected' : ''}>${nm0}</option>`).join('')}</select>`;
+      return `<select class="vsel rvsel" data-ducksrc="${e.id}" aria-label="Duck source">${tracks.map((tr0, k) => `<option value="${k}" ${k === cur ? 'selected' : ''}>T${trkNum(k)} ${ENGINES[tr0.engine].tag}</option>`).join('')}</select><select class="vsel rvsel" data-duckkey="${e.id}" aria-label="Duck key">${kOpts.map((nm0, k) => `<option value="${k}" ${k === kCur ? 'selected' : ''}>${nm0}</option>`).join('')}</select>`;
     })() : '';
     const grm = open && (e.type === 'comp' || e.type === 'duck') ? `<span class="grm" aria-label="How far it is turning the sound down"><i data-grm="${i}"></i></span>${e.type === 'duck' ? `<span class="grv" data-grv="${i}">0.0</span>` : ''}` : '';
     const rvSel = open && e.type === 'reverb' ? (() => { const box = send ? shOf(t).reverb : e.v, cur = Math.round((box.Type ?? 0) * 3); return `<select class="vsel rvsel" data-rvtype="${e.id}" aria-label="Reverb type">${RV_TYPES.map((n, k) => `<option value="${k}" ${k === cur ? 'selected' : ''}>${n}</option>`).join('')}</select>`; })() : '';
@@ -4297,13 +4306,13 @@ function drawSession() {
   ord.forEach((i, pos) => { const t = tracks[i]; h += `<button class="th ${i === S.track ? 'on' : ''}" style="--c:${t.color}" data-act="track-open:${i}">${pos + 1}<small>${ENGINES[t.engine].tag}</small></button>`; });
   if (N < 8) h += `<button class="addtrk" data-act="addtrack" aria-label="Add track">+</button>`;
   const cc = S.clipCopy && tracks[S.clipCopy.i] && tracks[S.clipCopy.i].clips[S.clipCopy.s] ? S.clipCopy : (S.clipCopy = null);
-  const cpBar = cc ? `<div class="cpbar" style="--c:${tracks[cc.i].color}"><b>COPY T${cc.i + 1} S${cc.s + 1} — TAP SLOTS</b><button class="btn sm ${cc.to.length ? 'on' : ''}" data-act="clippaste" ${cc.to.length ? '' : 'disabled'}>PASTE${cc.to.length ? ' (' + cc.to.length + ')' : ''}</button><button class="btn sm" data-act="clipcancel">CANCEL</button></div>` : '';
+  const cpBar = cc ? `<div class="cpbar" style="--c:${tracks[cc.i].color}"><b>COPY T${trkNum(cc.i)} S${cc.s + 1} — TAP SLOTS</b><button class="btn sm ${cc.to.length ? 'on' : ''}" data-act="clippaste" ${cc.to.length ? '' : 'disabled'}>PASTE${cc.to.length ? ' (' + cc.to.length + ')' : ''}</button><button class="btn sm" data-act="clipcancel">CANCEL</button></div>` : '';
   for (let s = 0; s < 6; s++) {
     h += `<button class="scene" data-act="scene:${s}" aria-label="Launch scene ${s + 1}">&gt;${s + 1}</button>`;
     ord.forEach(i => {
       const t = tracks[i], has = !!t.clips[s], cls = sessClipCls(t, i, s);
       const lbl = cc && cc.i === i && cc.s === s ? 'SRC' : cc && cc.i === i && cc.to.includes(s) ? '+' : has ? (t.play === s ? '[]' : t.clips[s].gen ? '~' : '>') : '';
-      h += `<button class="${cls}" style="--c:${t.color}" data-act="clip:${i}:${s}" aria-label="Track ${i + 1} scene ${s + 1}">${lbl ? `<span>${lbl}</span>` : ''}</button>`;
+      h += `<button class="${cls}" style="--c:${t.color}" data-act="clip:${i}:${s}" aria-label="Track ${trkNum(i)} scene ${s + 1}">${lbl ? `<span>${lbl}</span>` : ''}</button>`;
     });
     if (N < 8) h += `<div></div>`;
   }
@@ -4765,12 +4774,12 @@ function sheetCrumb(sd) {
   const k = sd.kind;
   if (k === 'fx') return '<span>FX //</span><b>ADD EFFECT</b>';
   if (k === 'add') return '<span>TRACK //</span><b>ADD TRACK</b>';
-  if (k === 'engine') return `<span>TRK ${S.track + 1} //</span><b>ENGINE</b>`;
+  if (k === 'engine') return `<span>TRK ${trkNum(S.track)} //</span><b>ENGINE</b>`;
   if (k === 'scale') return '<span>PLAY //</span><b>SCALE &amp; KEY</b>';
   if (k === 'pat') return '<span>SEQ //</span><b>PATTERN</b>';
   if (k === 'kits') return `<span>DRUMS //</span><b>${typeof PRE_UI !== 'undefined' && PRE_UI.tab === 'presets' ? 'PRESETS' : 'KITS'}</b>`;
   if (k === 'bounce') return '<span>EXPORT //</span><b>BOUNCE WAV</b>';
-  if (k === 'clipm') return `<span>TRK ${sd.i + 1} //</span><b>CLIP ${sd.s + 1}</b>`;
+  if (k === 'clipm') return `<span>TRK ${trkNum(sd.i)} //</span><b>CLIP ${sd.s + 1}</b>`;
   if (k === 'scn') return `<span>SESS //</span><b>SCENE ${sd.s + 1}</b>`;
   if (k === 'trk') return `<span>SESS //</span><b>${trkTitle(sd.i).toUpperCase()}</b>`;
   if (k === 'out') return `<span>${trkTitle(sd.i).toUpperCase()} //</span><b>SEND TO</b>`;
@@ -4791,7 +4800,7 @@ function sheetBar(sd) {   // the sheets that rise from the bottom
 }
 function sheetHead(sd) {   // SETTINGS and PROJECTS: bottom sheets of one height, so BACK and CLOSE stay put
   const proj = sd.kind === 'proj', sec = S.setSec;
-  const back = proj ? (typeof PJ === 'object' && PJ.view === 'ver' ? 'pj-back' : 'sheet:settings') : sec ? 'setsec:' + ({ midi: 'audio', diag: 'about' }[sec] || '') : '';
+  const back = proj ? (typeof PJ === 'object' && PJ.view === 'ver' ? 'pj-back' : 'sheet:settings') : sec ? 'setsec:' + ({ cats: 'look', midi: 'audio', diag: 'about' }[sec] || '') : '';
   const crumb = proj ? '<span>SET //</span><b>PROJECTS</b>' : sec ? `<span>SET //</span><b>${sec === 'audio' ? 'AUDIO &amp; MIDI' : sec.toUpperCase()}</b>` : '<b>SETTINGS</b>';
   return `<div class="shhead">${back ? `<button class="btn sm" data-act="${back}">‹ BACK</button>` : ''}<div class="shcrumb">${crumb}</div><button class="btn sm shx" data-act="sheet:close">CLOSE</button></div>`;
 }
@@ -4940,7 +4949,10 @@ ${seg('XY hold ramp (Z)', opt('zramp:3', '3 SEC', T.zramp === '3') + opt('zramp:
     look: `<div class="kv-b">
 ${pick('Screen', opt('skin:green', 'GREEN', T.skin === 'green') + opt('skin:amber', 'AMBER', T.skin === 'amber') + opt('skin:paper', 'PAPER', T.skin === 'paper') + opt('skin:steel', 'STEEL', T.skin === 'steel'))}
 ${seg('Track colour', opt('tcmode:off', 'OFF', T.tc === 'off') + opt('tcmode:device', 'DEVICE', T.tc === 'device') + opt('tcmode:all', 'ALL', T.tc === 'all'))}
-${typeof catsSetHtml === 'function' ? catsSetHtml(opt, pick, seg) : ''}`,
+${pick('Glyphs', opt('ab:gfin:scanline', 'SCANLINE', T.gfin !== 'microdot') + opt('ab:gfin:microdot', 'MICRO-DOT', T.gfin === 'microdot'))}
+${pick('Background dots', opt('dots:1', 'DOTS', T.dots) + opt('dots:0', 'NO DOTS', !T.dots))}
+</div><button class="opt" data-act="setsec:cats"><div class="opt-top"><b>CATS</b></div></button>`,
+    cats: typeof catsSetHtml === 'function' ? catsSetHtml(opt, pick, seg) : '',
     about: `<div class="hint" style="margin:0 0 6px">GROOVEBOX ${typeof GB_VERSION !== 'undefined' ? GB_VERSION : ''}. BUILT ON THE WORK OF OTHERS, WITH THANKS:</div>
 <div class="lbl">Code</div><div class="hint" style="margin:0;text-transform:none;line-height:1.5">
 ${NM.osc}, ${NM.swell}, ${NM.rnd} and ${NM.grain} are built on Mutable Instruments Plaits, Tides 2, Marbles and Beads by Emilie Gillet (MIT). The ${NM.grain} and CLOUD reverb come from Beads.<br>
@@ -5074,7 +5086,7 @@ const SHEETS = {
 function drawSheet() {
   const sh = $('#sheet'), sd = S.sheet, setKind = !!sd && (sd.kind === 'settings' || sd.kind === 'proj');
   if (drawSheet.set !== setKind) { drawSheet.set = setKind; applyTheme(); renderTransport(); }
-  sh.hidden = !sd; sh.classList.toggle('set', setKind);
+  sh.hidden = !sd; sh.classList.toggle('set', setKind); sh.classList.toggle('global', setKind || (!!sd && ['add', 'scale', 'bounce'].includes(sd.kind)));
   if (!sd) { if (typeof PRE_UI !== 'undefined' && PRE_UI.orig && typeof preRevert === 'function') preRevert(false); if (typeof radStop === 'function') radStop(); return; }
   if (sd.kind === 'proj' && typeof pjTyping === 'function' && pjTyping()) return;
   const h = SHEETS[sd.kind] ? SHEETS[sd.kind](sd) || '' : '';
@@ -6103,11 +6115,12 @@ document.addEventListener('pointerdown', e => {
 /* ============================ boot ============================ */
 try { const sv = JSON.parse(localStorage.getItem('gb-theme')); if (sv && typeof sv === 'object') S.theme = Object.assign(S.theme, sv, { skin: SKINS[sv.skin] ? sv.skin : 'green', scan: false, rail: sv.rail === 'compact' ? 'compact' : 'full', mval: sv.mval === 'ring' ? 'ring' : 'bar', mlay: sv.mlay === 'stack' ? 'stack' : 'compact', recl: ['free', '1', '2', '4'].includes(sv.recl) ? sv.recl : 'free', xyrel: sv.xyrel === 'snap' ? 'snap' : 'stay', tc: (sv.v || 0) < 3 || sv.skin === 'track' ? 'all' : (['off', 'device', 'all'].includes(sv.tc) ? sv.tc : 'all'), v: 3 }); } catch (e) { /* storage unavailable */ }
 Object.assign(S.theme, { mlay: 'compact', m2: 'four', cpush: 'head', btn: 'bevel', recl: 'free', pfl: 'mac', arm: 'on', rlen: 'on', drag: 'both', fps: '30', glow: false });   // v164.3: settled, so no longer in SET
-Object.assign(S.theme, { gfin: 'scanline', ftstyle: 'open', dtstyle: 'og', bs: 'flat', seqbg: 'dotted', plstyle: 'matte', dots: true, tints: false, lanesAt: 'tool', shead: 'left', mxbar: 'bar', htick: 'enter', urpos: 'head', brkui: 'gen', awui: 'orbits' });   // v253.4: the same for these
+Object.assign(S.theme, { ftstyle: 'open', dtstyle: 'og', bs: 'flat', seqbg: 'dotted', plstyle: 'matte', tints: false, lanesAt: 'tool', shead: 'left', mxbar: 'bar', htick: 'enter', urpos: 'head', brkui: 'gen', awui: 'orbits' });   // v253.4: the same for these
 if (S.theme.look === 'classic') delete S.theme.look;   // v253.4: LO-FI is gone
 if (S.theme.look === undefined) { S.theme.look = 'new'; S.theme.skinPrev = S.theme.skin; S.theme.skin = 'steel'; S.theme.ink = SKINS.steel; }
 Object.assign(S.theme, { look: 'new', catHead: 'off', catBus: 'off', catStyle: 'ink', stack: 'free', dtabs: 'top', dsplit: .5, rail: 'full', hold: 'med', strum: 'on', rsnap: '1', lpauto: 'auto', hap: 'light', lim: 'on' });   // v253.4: the owner's picks, no longer in SET
-if ((S.theme.v || 0) < 4) { S.theme.tc = 'off'; S.theme.v = 4; }   // v253.4: track colour now starts OFF, once; it is still a choice
+if (!['scanline', 'microdot'].includes(S.theme.gfin)) S.theme.gfin = 'scanline';
+if ((S.theme.v || 0) < 5) { S.theme.tc = 'all'; S.theme.v = 5; }   // v253.4: track colour starts on ALL, once; it is still a choice
 applyTheme();
 renderAll();
 requestAnimationFrame(frame);
@@ -14141,7 +14154,7 @@ function mcKeyLabel(k) {
   const nm = kind === 'v' ? labelOf(name.split(':').pop()) : kind === 'f' ? { cut: 'CUTOFF', res: 'RESO', env: 'FILTER ENV', gain: 'FILTER GAIN', drive: 'FILTER DRIVE' }[name] || name
     : kind === 'a' ? 'AMP ' + name.toUpperCase() : kind === 'e' ? 'FILT ENV ' + name.toUpperCase() : kind === 'm' ? name.toUpperCase()
     : kind[0] === 'x' ? (() => { const e = t.chain.find(q => 'x' + q.id === kind); return e ? `${FXTYPES[e.type].label} ${name}` : name; })() : name;
-  return `T${n + 1} ${String(nm).toUpperCase()}`;
+  return `T${trkNum(n)} ${String(nm).toUpperCase()}`;
 }
 const mcPct = (k, v) => /\|md\|$/.test(k) ? Math.round(v * 200) + '%' : Math.round(v * 100);
 
@@ -14166,12 +14179,12 @@ function mcTargetHtml(ax, x, q) {   // the parameter big, where it lives small; 
 }
 function mcPickList(all, bus) {   // by default: the macros of the tracks on this pad's bus. ALL: every track's level, pan, sound, filter and effects, every bus
   if (!all) return tracks.map((t, i) => [t, i]).filter(([t]) => (t.mix.out || 0) === bus + 1)
-    .map(([t, i]) => [`T${i + 1} ${t.name}`, paramList(t).filter(p => !/^BUS /.test(p.k)).slice(0, 8).map(p => [`p:t${i}:${p.k}`, labelOf(p.k).toUpperCase()])]);
+    .map(([t, i]) => [`T${trkNum(i)} ${t.name}`, paramList(t).filter(p => !/^BUS /.test(p.k)).slice(0, 8).map(p => [`p:t${i}:${p.k}`, labelOf(p.k).toUpperCase()])]);
   const groups = [], fxItems = (chain, pre) => (chain || []).flatMap(e => FXTYPES[e.type].p.filter(([pn]) => pn !== 'In filt').map(([pn]) => [`${pre}|x${e.id}|${pn}`, `${FXTYPES[e.type].label} ${pn}`.toUpperCase()]));
   tracks.forEach((t, i) => {
     const own = paramList(t).filter(p => !/^BUS /.test(p.k)).map(p => [`p:t${i}:${p.k}`, labelOf(p.k).toUpperCase()]);
     const flt = own.some(([, l]) => l === 'CUTOFF') ? [] : [[`t${i}|f|cut`, 'CUTOFF'], [`t${i}|f|res`, 'RESO']];
-    groups.push([`T${i + 1} ${t.name}`, [[`p:t${i}#vol`, 'VOLUME'], [`p:t${i}#pan`, 'PAN'], ...flt, ...own, ...fxItems(t.chain, `t${i}`)]]);
+    groups.push([`T${trkNum(i)} ${t.name}`, [[`p:t${i}#vol`, 'VOLUME'], [`p:t${i}#pan`, 'PAN'], ...flt, ...own, ...fxItems(t.chain, `t${i}`)]]);
   });
   S.buses.forEach((b, i) => groups.push([`BUS ${b.name} ${BUS_ROLE[i]}`, [[`b${i}|vol|`, 'VOLUME'], ...fxItems(b.chain, `b${i}`)]]));
   return groups;
@@ -15437,10 +15450,10 @@ function catLoop() {
 setTimeout(catLoop, 1500);
 
 /* SET > CATS */
-function catsSetHtml(opt, pick, seg) {   // the two cat settings left, at the foot of LOOK
+function catsSetHtml(opt, pick, seg) {   // SET > LOOK > CATS
   const T = S.theme, o = (k, v, l) => opt(`cats:${k}:${v}`, l, (T[k] || 'off') === v);
-  return `${seg('Cat rain screen', o('catRain', 'off', 'OFF') + o('catRain', '30', '30 S') + o('catRain', '60', '1 MIN') + o('catRain', '120', '2 MIN'))}
-${pick('Cat peeks', o('catPeek', 'off', 'OFF') + o('catPeek', 'on', 'ON'))}
+  return `<div class="kv-b">${seg('Rain screen', o('catRain', 'off', 'OFF') + o('catRain', '30', '30 S') + o('catRain', '60', '1 MIN') + o('catRain', '120', '2 MIN'))}
+${pick('Peeks', o('catPeek', 'off', 'OFF') + o('catPeek', 'on', 'ON'))}
 </div><div class="rowline" style="margin-top:8px"><button class="btn sm grow" data-act="cats:try:rain">SHOW THE RAIN SCREEN NOW</button></div>`;
 }
 function catsAct(k, v) {
