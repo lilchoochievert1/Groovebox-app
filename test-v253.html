@@ -1818,11 +1818,14 @@ html body.look2 .sess .th small { font-size: 8px !important; letter-spacing: -.0
 /* four sequencer names never fit one row of a phone: two and two */
 .chips:has(> [data-act^="gx_add"]) { flex-wrap: wrap; } .chips > .btn[data-act^="gx_add"] { flex: 1 1 40% !important; }
 html body #sheet .gdraw-grid .btn.long { font-size: 9px !important; letter-spacing: -.07em !important; }
-/* the settings sheet is also ".top", the header's class, which centred it: hold it under the header so BACK and CLOSE stay put */
-html body .sheet.top { align-items: flex-start !important; }
+/* SET and PROJECTS keep one height, so BACK and CLOSE do not move between pages */
+html body .sheet.set > div { height: min(560px, calc(100% - 56px)); max-height: none; }
 html body .kv-tog .btn { padding-left: 8px !important; padding-right: 8px !important; }
 .pjs .pjwhen, .pjs .pjsaved { white-space: nowrap; }
 body #sheet .pjs .pjmeta { gap: 5px; } body #sheet .pjs .btn.sm.pjver-btn { letter-spacing: 0 !important; padding: 0 6px !important; }
+/* Storage's two prune buttons: a label that does not fit beside the other takes its own line */
+html body #sheet.set .bwact { display: flex !important; flex-wrap: wrap; }
+html body #sheet.set .bwact .btn { flex: 1 1 auto; white-space: nowrap; padding-left: 8px; padding-right: 8px; }
 </style>
 
 <div id="app">
@@ -4782,10 +4785,10 @@ function sheetBar(sd) {   // the sheets that rise from the bottom
   const lead = (sd.kind === 'sample' || sd.kind === 'breaks') && typeof bwHeadHtml === 'function' ? bwHeadHtml() : `<div class="shcrumb">${sheetCrumb(sd)}</div>`;
   return `<div class="shhead">${back ? `<button class="btn sm" data-act="${back}">‹ BACK</button>` : ''}${lead}<button class="btn sm shx" data-act="sheet:close">CLOSE</button></div>`;
 }
-function sheetHead(sd) {   // SETTINGS and PROJECTS, which hang from the top
+function sheetHead(sd) {   // SETTINGS and PROJECTS: bottom sheets of one height, so BACK and CLOSE stay put
   const proj = sd.kind === 'proj', sec = S.setSec;
-  const back = proj ? (typeof PJ === 'object' && PJ.view === 'ver' ? 'pj-back' : 'sheet:settings') : sec ? 'setsec:' + (sec === 'cats' ? 'look' : '') : '';
-  const crumb = proj ? '<span>SET //</span><b>PROJECTS</b>' : sec ? `<span>SET //</span><b>${sec.toUpperCase()}</b>` : '<b>SETTINGS</b>';
+  const back = proj ? (typeof PJ === 'object' && PJ.view === 'ver' ? 'pj-back' : 'sheet:settings') : sec ? 'setsec:' + ({ cats: 'look', midi: 'audio', diag: 'about' }[sec] || '') : '';
+  const crumb = proj ? '<span>SET //</span><b>PROJECTS</b>' : sec ? `<span>SET //</span><b>${sec === 'audio' ? 'AUDIO &amp; MIDI' : sec.toUpperCase()}</b>` : '<b>SETTINGS</b>';
   return `<div class="shhead">${back ? `<button class="btn sm" data-act="${back}">‹ BACK</button>` : ''}<div class="shcrumb">${crumb}</div><button class="btn sm shx" data-act="sheet:close">CLOSE</button></div>`;
 }
 function renderSheet() {
@@ -4922,46 +4925,32 @@ function settingsSheet() {   // the SETTINGS list, or one section of it
   const T = S.theme, opt = (act, label, on) => `<button class="btn sm ${on ? 'on' : ''}" data-act="${act}">${label}</button>`, sec = S.setSec || '';
   const kv = (label, btns) => `<div class="kv-row"><label>${label}</label><div class="kv-tog">${btns}</div></div>`;
   const seg = (label, btns, cls) => `<div class="kv-row stack"><label>${label}</label><div class="seg-rail ${cls || ''}">${btns}</div></div>`;
-  const SECS = [["look","LOOK","STYLE, SCREEN, COLOURS, CATS", (T.gfin || 'scanline').toUpperCase()],["layout","LAYOUT","TOOLS, SOURCE PAGE, TRACK RAIL", T.stack === 'paired' ? 'PAIRED' : 'FREE'],["haptics","HAPTICS","STRENGTH AND TICK", (T.hap || 'strong').toUpperCase()],["nav","NAVIGATION","TRACKS, UNDO, DRAG",""],["perf","PERFORMANCE","SCENES, KNOBS, XY, TONNETZ",""],["seq","SEQUENCER","RECORD SNAP", T.rsnap === '2' ? '1/8' : T.rsnap === '4' ? '1/4' : '1/16'],["midi","MIDI CONTROLLER","MAP KNOBS, PADS AND BUTTONS",""],["audio","AUDIO","OUTPUT, CPU", T.lim === 'off' ? 'CLIP' : 'LIMIT'],["storage","STORAGE","CAPTURES, STEMS, QUOTA & CLEANUP", typeof stBadgeText === 'function' ? stBadgeText() : ''],["experiments","EXPERIMENTS","BREAKS ENGINE & BETA WORKFLOWS", T.brkui === 'chop' ? 'CHOP' : 'GEN'],["about","ABOUT","CREDITS AND LICENCES",""],["diag","DIAGNOSTICS","UNDO LOG, PAGE STALLS",""]];
+  const SECS = [['look', 'LOOK', (T.skin || 'green').toUpperCase()], ['layout', 'LAYOUT', T.stack === 'paired' ? 'PAIRED' : 'FREE'], ['play', 'PLAY', ''], ['audio', 'AUDIO & MIDI', T.lim === 'off' ? 'CLIP' : 'LIMIT'], ["storage","STORAGE", ''], ['about', 'ABOUT', '']];
   const steps = (id, opts, cur) => `<div class="gstep" data-gs="${id}"><div class="gsc" style="--n:${opts.length}">${opts.map((o, q) => `<b class="${q === cur ? 'on' : ''}" data-q="${q}">${o}</b>`).join('')}</div></div>`;   // a row you tap or slide across
   const BODY = {
-    experiments: `<div class="lbl" style="margin-top:0">BREAKS ENGINE WORKFLOW</div><div class="kv-b">
-${seg('Breaks UI', opt('ab:brkui:gen', 'BREAKBEAT GEN', !T.brkui || T.brkui === 'gen') + opt('ab:brkui:chop', 'CLASSIC CHOP', T.brkui === 'chop'))}
-</div><div class="hint" style="margin:0 0 10px">GEN BUILDS BEATS FROM A SEED. CHOP SLICES BY HAND.</div>
-<div class="lbl">AWAKE SEQUENCER UI</div><div class="kv-b">
-${seg('Awake OLED', opt('ab:awui:orbits', 'ORBITS', !T.awui || T.awui === 'orbits') + opt('ab:awui:norns', 'NORNS OG', T.awui === 'norns'))}
-</div><div class="hint" style="margin:0 0 10px">TWO LOOKS FOR THE AWAKE SCREEN.</div>
-<div class="lbl">LOOPER SAMPLE LOAD</div><div class="kv-b">
-${seg('Auto-snap', opt('ab:lpauto:auto', 'AUTO SYNC', T.lpauto !== 'raw') + opt('ab:lpauto:raw', 'RAW', T.lpauto === 'raw'))}
-</div><div class="hint" style="margin:0">AUTO SYNC FINDS THE BARS. RAW LEAVES THEM TO YOU.</div>`,
-    look: `<div class="lbl">THEME &amp; DISPLAY</div><div class="kv-b">
+    play: `<div class="lbl" style="margin-top:0">TRACKS &amp; CLIPS</div><div class="kv-b">
+${kv('Switching tracks', opt('jump:stay', 'STAY', T.jump === 'stay') + opt('jump:source', 'SOURCE', T.jump === 'source'))}
+<div class="kv-row stack"><label>Hold clip or scene to drag</label>${steps('hold', ['QUICK', 'MEDIUM', 'SLOW'], ['quick', 'med', 'slow'].indexOf(T.hold || 'med'))}</div>
+${kv('Launching scene', opt('ab:slaunch:only', 'ONLY SCENE', T.slaunch !== 'keep') + opt('ab:slaunch:keep', 'KEEP OTHERS', T.slaunch === 'keep'))}
+${kv('Knob edits', opt('ab:scn:scene', 'THIS CLIP', T.scn !== 'all') + opt('ab:scn:all', 'EVERY CLIP', T.scn === 'all'))}
+${seg('XY hold ramp (Z)', opt('zramp:3', '3 SEC', T.zramp === '3') + opt('zramp:6', '6 SEC', T.zramp === '6' || !T.zramp) + opt('zramp:10', '10 SEC', T.zramp === '10'))}
+${kv('Tonnetz strum', opt('ab:strum:off', 'HIDE', T.strum === 'off') + opt('ab:strum:on', 'SHOW', T.strum !== 'off'))}
+</div><div class="lbl">SEQUENCER &amp; SAMPLES</div><div class="kv-b">
+${seg('Record snap', opt('rsnap:1', '1/16', !T.rsnap || T.rsnap === '1') + opt('rsnap:2', '1/8', T.rsnap === '2') + opt('rsnap:4', '1/4', T.rsnap === '4'))}
+${seg('Looper sample load', opt('ab:lpauto:auto', 'AUTO SYNC', T.lpauto !== 'raw') + opt('ab:lpauto:raw', 'RAW', T.lpauto === 'raw'))}
+</div><div class="lbl">HAPTICS</div><div class="kv-b">
+${seg('Strength', opt('ab:hap:off', 'OFF', T.hap === 'off') + opt('ab:hap:light', 'LIGHT', T.hap === 'light') + opt('ab:hap:strong', 'STRONG', !T.hap || T.hap === 'strong'))}
+</div>`,
+    look: `<div class="kv-b">
 ${seg('Screen', opt('skin:green', 'GREEN', T.skin === 'green') + opt('skin:amber', 'AMBER', T.skin === 'amber') + opt('skin:paper', 'PAPER', T.skin === 'paper') + opt('skin:steel', 'STEEL', T.skin === 'steel'))}
-${seg('Glyph display', opt('ab:gfin:scanline', 'SCANLINE', !T.gfin || T.gfin === 'scanline') + opt('ab:gfin:microdot', 'MICRO-DOT', T.gfin === 'microdot') + opt('ab:gfin:phosphor', 'PHOSPHOR', T.gfin === 'phosphor') + opt('ab:gfin:vector', 'VECTOR', T.gfin === 'vector'))}
 ${seg('Track colour', opt('tcmode:off', 'OFF', T.tc === 'off') + opt('tcmode:device', 'DEVICE', T.tc === 'device') + opt('tcmode:all', 'ALL', T.tc === 'all'))}
 ${kv('Style', opt('look:new', 'MODERN', T.look !== 'classic') + opt('look:classic', 'LO-FI', T.look === 'classic'))}
-</div><div class="lbl">SHELL &amp; TABS</div><div class="kv-b">
-${seg('Folder tabs', opt('ab:ftstyle:open', 'OPEN', !T.ftstyle || T.ftstyle === 'open') + opt('ab:ftstyle:solid', 'SOLID', T.ftstyle === 'solid') + opt('ab:ftstyle:chamf', 'CHAMFER', T.ftstyle === 'chamf'))}
-${seg('Dock tabs', opt('ab:dtstyle:og', 'OG', !T.dtstyle || T.dtstyle === 'og') + opt('ab:dtstyle:rail', 'RAIL', T.dtstyle === 'rail') + opt('ab:dtstyle:led', 'LED', T.dtstyle === 'led'))}
-${seg('Buttons', ['flat', 'shade', 'keys', 'lit', 'hw'].map((k, q) => opt('bstyle:' + k, ['ORIG', 'SHADE', 'KEYS', 'LIT', 'HW'][q], (T.bs || 'flat') === k)).join(''))}
-</div><div class="lbl">SURFACES</div><div class="kv-b">
-${seg('Seq grid', opt('ab:seqbg:dotted', 'DOTTED', !T.seqbg || T.seqbg === 'dotted') + opt('ab:seqbg:charcoal', 'CHARCOAL', T.seqbg === 'charcoal') + opt('ab:seqbg:slate', 'SLATE', T.seqbg === 'slate'))}
-${kv('Play pads', opt('ab:plstyle:matte', 'MATTE', !T.plstyle || T.plstyle === 'matte') + opt('ab:plstyle:led', 'LED', T.plstyle === 'led'))}
-${kv('Background dots', opt('dots:1', 'DOTS', T.dots) + opt('dots:0', 'NO DOTS', !T.dots))}
-${kv('Tool tints', opt(T.tints ? 'fxopt:tints' : 'noop', 'OFF', !T.tints) + opt(T.tints ? 'noop' : 'fxopt:tints', 'ON', T.tints))}
 </div><button class="opt" data-act="setsec:cats"><div class="opt-top"><b>CATS</b></div></button>`,
     layout: `<div class="kv-b">
 ${kv('Tools', opt('stackmode:free', 'FREE', T.stack === 'free') + opt('stackmode:paired', 'PAIRED', T.stack === 'paired'))}
 ${kv('Tool tabs', opt('dtabs:top', 'TOP', T.dtabs !== 'bottom') + opt('dtabs:bottom', 'BOTTOM', T.dtabs === 'bottom'))}
 <div class="kv-row stack"><div class="kv-hd"><span>MACROS VS TOOLS HEIGHT</span><span id="dsplitv">${Math.round((1 - Math.max(.38, Math.min(.56, +T.dsplit || .5))) * 100)}% / ${Math.round(Math.max(.38, Math.min(.56, +T.dsplit || .5)) * 100)}%</span></div><div class="rowline" style="gap:8px;align-items:center"><span class="hint" style="margin:0">TOOLS</span><input type="range" min="44" max="62" step="1" value="${Math.round((1 - Math.max(.38, Math.min(.56, +T.dsplit || .5))) * 100)}" data-dsplit style="flex:1;accent-color:var(--ink)"><span class="hint" style="margin:0">MACROS</span><button class="btn sm" data-act="ab:dsplit:0.5" style="flex:0 0 auto">50/50</button></div></div>
-${seg('Lanes', opt('ab:lanesAt:tool', 'OWN TOOL', !T.lanesAt || T.lanesAt === 'tool') + opt('ab:lanesAt:seq', 'IN SEQ', T.lanesAt === 'seq') + opt('ab:lanesAt:mod', 'IN MOD', T.lanesAt === 'mod'))}
-${seg('Source page (tools open)', opt('ab:shead:left', 'SCOPE LEFT', !T.shead || T.shead === 'left') + opt('ab:shead:right', 'SCOPE RIGHT', T.shead === 'right') + opt('ab:shead:top', 'NAME TOP', T.shead === 'top'))}
-${seg('Mod page sideways', opt('ab:mxbar:bar', 'SCROLL BAR', !T.mxbar || T.mxbar === 'bar') + opt('ab:mxbar:names', 'NAMES', T.mxbar === 'names') + opt('ab:mxbar:both', 'BOTH', T.mxbar === 'both'))}
 ${kv('Track rail', opt('railmode:full', 'FULL', T.rail === 'full') + opt('railmode:compact', 'COMPACT', T.rail === 'compact'))}
-</div>`,
-    haptics: `<div class="kv-b">
-${seg('Strength', opt('ab:hap:off', 'OFF', T.hap === 'off') + opt('ab:hap:light', 'LIGHT', T.hap === 'light') + opt('ab:hap:strong', 'STRONG', !T.hap || T.hap === 'strong'))}
-<div class="kv-row"><label>Test</label><div class="kv-tog">${opt('sheet:haplab', 'HAPTIC LAB', false)}${T.htick === 'bubble' ? opt('sheet:hlab', 'TUNE BUBBLE', false) : ''}</div></div>
-${seg('Haptic tick', opt('ab:htick:enter', 'ON ENTERING', !T.htick || T.htick === 'enter') + opt('ab:htick:ridge', 'RIDGE', T.htick === 'ridge') + opt('ab:htick:swell', 'SWELL', T.htick === 'swell') + opt('ab:htick:bubble', 'BUBBLE', T.htick === 'bubble'), 'w2')}
 </div>`,
     cats: typeof catsSetHtml === 'function' ? catsSetHtml(opt) : '',
     about: `<div class="hint" style="margin:0 0 6px">GROOVEBOX ${typeof GB_VERSION !== 'undefined' ? GB_VERSION : ''}. BUILT ON THE WORK OF OTHERS, WITH THANKS:</div>
@@ -4973,21 +4962,9 @@ FM chips: ymfm by Aaron Giles (BSD 3-clause), emulating the Yamaha YM2612 and YM
 Drive curves (Warm, Tube, Mojo, Dyno, Fold): Airwindows by Chris Johnson (MIT).<br>
 Wavetables: AKWF Adventure Kid Waveforms by Kristoffer Ekstrand (CC0).${typeof INF_CREDIT !== 'undefined' ? '<br>' + INF_CREDIT : ''}${typeof DS_CREDIT !== 'undefined' ? '<br>' + DS_CREDIT : ''}</div>
 <div class="lbl">Sounds</div><div class="hint" style="margin:0;text-transform:none;line-height:1.5">${typeof GB_BANK !== 'undefined' ? GB_BANK.credits.concat(GB_BANK.breaks || []).map(c => `${c.title || c.name}${c.author ? ' by ' + c.author : ''} (${c.licence})`).join('<br>') : 'Library credits load with the library.'}</div>
-<div class="hint" style="margin:6px 0 0">Product names belong to their owners and are used only to credit the code.</div>`,
-    nav: `<div class="kv-b">
-${kv('Switching tracks', opt('jump:stay', 'STAY', T.jump === 'stay') + opt('jump:source', 'SOURCE', T.jump === 'source'))}
-${kv('Undo / redo', opt('ab:urpos:head', 'TOP BAR', T.urpos !== 'rail') + opt('ab:urpos:rail', 'RAIL', T.urpos === 'rail'))}
-<div class="kv-row stack"><label>Hold clip or scene to drag</label>${steps('hold', ['QUICK', 'MEDIUM', 'SLOW'], ['quick', 'med', 'slow'].indexOf(T.hold || 'med'))}</div>
-</div>`,
-    perf: `<div class="kv-b">
-${kv('Launching scene', opt('ab:slaunch:only', 'ONLY SCENE', T.slaunch !== 'keep') + opt('ab:slaunch:keep', 'KEEP OTHERS', T.slaunch === 'keep'))}
-${kv('Knob edits', opt('ab:scn:scene', 'THIS CLIP', T.scn !== 'all') + opt('ab:scn:all', 'EVERY CLIP', T.scn === 'all'))}
-${seg('XY hold ramp (Z)', opt('zramp:3', '3 SEC', T.zramp === '3') + opt('zramp:6', '6 SEC', T.zramp === '6' || !T.zramp) + opt('zramp:10', '10 SEC', T.zramp === '10'))}
-${kv('Tonnetz strum', opt('ab:strum:off', 'HIDE', T.strum === 'off') + opt('ab:strum:on', 'SHOW', T.strum !== 'off'))}
-</div>`,
-    seq: `<div class="kv-b">${seg('Record snap', opt('rsnap:1', '1/16', !T.rsnap || T.rsnap === '1') + opt('rsnap:2', '1/8', T.rsnap === '2') + opt('rsnap:4', '1/4', T.rsnap === '4'))}</div>`,
+<div class="hint" style="margin:6px 0 0">Product names belong to their owners and are used only to credit the code.</div><button class="opt" data-act="setsec:diag"><div class="opt-top"><b>DIAGNOSTICS</b></div></button>`,
     midi: typeof midiSectionHtml === 'function' ? midiSectionHtml() : '',
-    audio: `<div class="kv-b">${kv('Master output', opt('lim:on', 'LIMITER', T.lim !== 'off') + opt('lim:off', 'SOFT CLIP', T.lim === 'off'))}<div class="kv-row"><label>CPU</label><span class="hint" id="cpuset" style="margin:0;color:var(--ink)">CPU --</span></div></div>`,
+    audio: `<div class="kv-b">${kv('Master output', opt('lim:on', 'LIMITER', T.lim !== 'off') + opt('lim:off', 'SOFT CLIP', T.lim === 'off'))}<div class="kv-row"><label>CPU</label><span class="hint" id="cpuset" style="margin:0;color:var(--ink)">CPU --</span></div></div><button class="opt" data-act="setsec:midi"><div class="opt-top"><b>MIDI CONTROLLER</b></div></button>`,
     storage: typeof storageSectionHtml === 'function' ? storageSectionHtml() : '',
     diag: `<div class="lbl" style="margin-top:0">Undo log</div><div class="hint" style="margin:2px 0">${typeof undoLogText === 'function' ? undoLogText() : ''}</div><div class="lbl">Late notes</div><div class="hint" style="margin:2px 0">${typeof lateText === 'function' ? lateText() : ''}</div><div class="lbl">Page stalls</div><div class="hint" style="margin:2px 0">${typeof lagText === 'function' ? lagText() : ''}</div>`
   };
@@ -4997,6 +4974,7 @@ ${kv('Tonnetz strum', opt('ab:strum:off', 'HIDE', T.strum === 'off') + opt('ab:s
       case 'proj': return svg('<path d="M2 4h6l2 2h10v6H2z"/>');
       case 'look': return svg('<circle cx="11" cy="7" r="4.5"/><circle cx="11" cy="7" r="1.5" fill="currentColor"/>');
       case 'layout': return svg('<rect x="2.5" y="2.5" width="7" height="9"/><rect x="12.5" y="2.5" width="7" height="4"/><rect x="12.5" y="8" width="7" height="3.5"/>');
+      case 'play': return svg('<path d="M7 2.5l9 4.5-9 4.5z"/>');
       case 'haptics': return svg('<path d="M5 4v6M8.5 2.5v9M13.5 2.5v9M17 4v6"/>');
       case 'nav': return svg('<path d="M4 7h14M13 3l5 4-5 4"/>');
       case 'perf': return svg('<rect x="3" y="2.5" width="16" height="9"/><circle cx="13" cy="6" r="1.6" fill="currentColor"/><path d="M3 6h16M13 2.5v9" opacity=".35"/>');
@@ -5013,10 +4991,8 @@ ${kv('Tonnetz strum', opt('ab:strum:off', 'HIDE', T.strum === 'off') + opt('ab:s
   if (!sec || !BODY[sec]) {
     const curPj = typeof pjCurName === 'function' && pjCurName() ? pjCurName().replace(/[<&]/g, '').toUpperCase() : '';
     const pjMeta = `${tracks.length} TRK · ${S.bpm} BPM · ${NOTE[S.root]} ${S.scale.toUpperCase().slice(0, 3)}`;
-    h = `<div class="bwact"><button class="btn sm" data-act="undo">↶ UNDO</button><button class="btn sm" data-act="redo">↷ REDO</button></div>
-      <button class="opt ec" style="--c:var(--ink);margin-top:0;margin-bottom:8px" data-act="sheet:proj"><div class="opt-top">${setTileIcon('proj')}<b>PROJECTS</b>${curPj ? `<span class="opt-pill">${curPj}</span>` : ''}</div><span>${pjMeta}</span></button>
-      <div class="lbl" style="margin-top:4px">SYSTEM &amp; PREFERENCES</div>
-      ${SECS.map(([k, l, d, val]) => `<button class="opt" data-act="setsec:${k}"><div class="opt-top">${setTileIcon(k)}<b>${l}</b>${val ? `<span class="opt-pill">${val}</span>` : ''}</div></button>`).join('')}
+    h = `<button class="opt ec" style="--c:var(--ink);margin-top:0;margin-bottom:8px" data-act="sheet:proj"><div class="opt-top">${setTileIcon('proj')}<b>PROJECTS</b>${curPj ? `<span class="opt-pill">${curPj}</span>` : ''}</div><span>${pjMeta}</span></button>
+            ${SECS.map(([k, l, val]) => `<button class="opt" data-act="setsec:${k}"><div class="opt-top">${setTileIcon(k)}<b>${l.replace('&', '&amp;')}</b>${val ? `<span class="opt-pill">${val}</span>` : ''}</div></button>`).join('')}
       <div class="set-foot" id="gbver"><span>GROOVEBOX</span><b>${typeof GB_VERSION !== 'undefined' ? GB_VERSION.toUpperCase() : 'DEV'}</b></div>`;
   } else h = '<div class="setbody">' + BODY[sec] + '</div>';
   return h;
@@ -5108,14 +5084,14 @@ const SHEETS = {
   smpdrop: sd => typeof smpDropSheet === 'function' ? smpDropSheet(sd) : '',
 };
 function drawSheet() {
-  const sh = $('#sheet'), sd = S.sheet, topKind = !!sd && (sd.kind === 'settings' || sd.kind === 'proj');
-  if (drawSheet.top !== topKind) { drawSheet.top = topKind; applyTheme(); renderTransport(); }
-  sh.hidden = !sd; sh.classList.toggle('top', topKind); sh.style.top = topKind ? Math.round(document.querySelector('.top').getBoundingClientRect().bottom + 1) + 'px' : '';
+  const sh = $('#sheet'), sd = S.sheet, setKind = !!sd && (sd.kind === 'settings' || sd.kind === 'proj');
+  if (drawSheet.set !== setKind) { drawSheet.set = setKind; applyTheme(); renderTransport(); }
+  sh.hidden = !sd; sh.classList.toggle('set', setKind);
   if (!sd) { if (typeof PRE_UI !== 'undefined' && PRE_UI.orig && typeof preRevert === 'function') preRevert(false); if (typeof radStop === 'function') radStop(); return; }
   if (sd.kind === 'proj' && typeof pjTyping === 'function' && pjTyping()) return;
   const h = SHEETS[sd.kind] ? SHEETS[sd.kind](sd) || '' : '';
   const bl = sh.querySelector('#bwlist'), bsc = bl ? bl.scrollTop : 0;   // a list the sheet draws again keeps its place
-  sh.innerHTML = topKind ? `<div>${sheetHead(sd)}${h}</div>` : `<div>${sheetBar(sd)}${h}</div>`;
+  sh.innerHTML = setKind ? `<div>${sheetHead(sd)}${h}</div>` : `<div>${sheetBar(sd)}${h}</div>`;
   const nl = bsc && sh.querySelector('#bwlist'); if (nl) nl.scrollTop = bsc;
   if (sd.kind === 'wtpick' && (typeof PRE_UI === 'undefined' || PRE_UI.tab !== 'presets')) wtPickPaint(true);
   if (typeof gmChipPaint === 'function') gmChipPaint(sh);
@@ -6139,6 +6115,7 @@ document.addEventListener('pointerdown', e => {
 /* ============================ boot ============================ */
 try { const sv = JSON.parse(localStorage.getItem('gb-theme')); if (sv && typeof sv === 'object') S.theme = Object.assign(S.theme, sv, { skin: SKINS[sv.skin] ? sv.skin : 'green', scan: false, rail: sv.rail === 'compact' ? 'compact' : 'full', mval: sv.mval === 'ring' ? 'ring' : 'bar', mlay: sv.mlay === 'stack' ? 'stack' : 'compact', recl: ['free', '1', '2', '4'].includes(sv.recl) ? sv.recl : 'free', xyrel: sv.xyrel === 'snap' ? 'snap' : 'stay', tc: (sv.v || 0) < 3 || sv.skin === 'track' ? 'all' : (['off', 'device', 'all'].includes(sv.tc) ? sv.tc : 'all'), v: 3 }); } catch (e) { /* storage unavailable */ }
 Object.assign(S.theme, { mlay: 'compact', m2: 'four', cpush: 'head', btn: 'bevel', recl: 'free', pfl: 'mac', arm: 'on', rlen: 'on', drag: 'both', fps: '30', glow: false });   // v164.3: settled, so no longer in SET
+Object.assign(S.theme, { gfin: 'scanline', ftstyle: 'open', dtstyle: 'og', bs: 'flat', seqbg: 'dotted', plstyle: 'matte', dots: true, tints: false, lanesAt: 'tool', shead: 'left', mxbar: 'bar', htick: 'enter', urpos: 'head', brkui: 'gen', awui: 'orbits' });   // v253.4: the same for these
 if (S.theme.look === undefined) { S.theme.look = 'new'; S.theme.skinPrev = S.theme.skin; S.theme.skin = 'steel'; S.theme.ink = SKINS.steel; }
 applyTheme();
 renderAll();
@@ -15835,7 +15812,7 @@ document.addEventListener('click', e => {
 }, true);
 
 /* ---- swipe a sheet down to close it ----
-   Any sheet that comes up from the bottom (not SETTINGS or PROJECTS, which hang from the top) follows a finger pulled down from it, as
+   Any sheet that comes up from the bottom (SETTINGS and PROJECTS among them) follows a finger pulled down from it, as
    long as what is under the finger is scrolled to its top. Let go past a third of its height, or flick it, and it closes; otherwise it
    springs back. A drag never counts as a tap on the button it started on. */
 const sw = { st: null };
