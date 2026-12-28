@@ -1787,6 +1787,34 @@ html body #tmenu .btn { letter-spacing: -.06em !important; flex: 0 0 43px !impor
 /* near-equal widths across the bar: REC needs room for its hint, the three words were roomier than they need */
 .tport .btn:not(.ur .btn), .tport .ur .btn, .tport .btn[data-act="play"]:not(.ur .btn), .tport .btn.rec:not(.ur .btn) { width: 35px !important; }
 html body #tmenu .btn { flex: 0 0 39px !important; width: 39px !important; letter-spacing: -.08em !important; }
+/* ---- words stay inside their buttons (found by sweeping every page and menu at 412px) ---- */
+/* grid tiles: a long name takes a second line */
+.gdraw-grid .btn { padding-left: 5px !important; padding-right: 4px !important; letter-spacing: 0 !important; }
+.gdraw-grid .btn .gt-lbl { min-width: 0; max-width: 100%; } .gdraw-grid .btn .gt-lbl b { white-space: normal; min-width: 0; letter-spacing: 0; text-align: left; line-height: 1.2; }
+/* mod matrix: a wider name column that wraps */
+.mmx { grid-template-columns: 68px repeat(var(--n, 5), minmax(46px, 1fr)); }
+body.look2 .mml, .mml { white-space: normal; overflow-wrap: anywhere; line-height: 1.1; letter-spacing: -.05em !important; }
+.mmh { letter-spacing: -.04em !important; padding-left: 0; padding-right: 0; }
+body.look2 .mmh select.msel, .mmh select.msel { width: 100%; padding: 0 12px 0 3px !important; letter-spacing: -.04em !important; }
+.modtabs .btn, .btn[data-act^="gx_add"] { padding-left: 2px !important; padding-right: 2px !important; letter-spacing: -.05em !important; }
+/* narrow fixed buttons */
+.btn[data-act^="srcpick"], .btn[data-act^="bg"], .btn[data-act^="ab:"] { padding-left: 1px !important; padding-right: 1px !important; letter-spacing: -.06em !important; }
+.th[data-act^="track-open"] { padding-left: 0 !important; padding-right: 0 !important; letter-spacing: -.09em !important; }
+.mcpad, .btn[data-act^="busview"] { white-space: normal !important; padding-left: 2px !important; padding-right: 2px !important; letter-spacing: -.04em !important; line-height: 1.2; }
+.dgrid .dl { padding-left: 0 !important; padding-right: 0 !important; letter-spacing: -.08em !important; }
+.page.page.src .srcname .rowline select.presetsel { flex: 1 1 74px !important; max-width: 100% !important; }
+.bg-bcell b, .bg-bcell span { font-family: var(--vt) !important; font-size: 12px !important; letter-spacing: 0 !important; }
+.btn[data-bg^="style:"], .btn[data-bg^="chunk:"] { padding-left: 0 !important; padding-right: 0 !important; letter-spacing: -.09em !important; }
+body.look2 .sess .th small { font-size: 9px; letter-spacing: -.1em; }
+.mcpad b { white-space: normal; letter-spacing: -.04em; line-height: 1.2; text-align: left; } .mcpad { gap: 2px; padding-left: 3px; padding-right: 3px; }
+.page .rowline > .btn[data-act="kits"], .page .rowline > .btn[data-act^="srcpick"] { flex: 0 0 auto !important; min-width: 42px; }
+.klbl, .knob label { letter-spacing: -.04em; }
+html body.look2 .bg-bcell b, html body.look2 .bg-bcell span { font-family: "VT323", monospace !important; font-size: 13px !important; letter-spacing: 0 !important; }
+html body .btn[data-bg^="style:"] { font-size: 9px !important; letter-spacing: -.1em !important; }
+html body .knob .kl, html body .kl { letter-spacing: -.06em !important; }
+html body select[data-xy] { padding-left: 3px !important; padding-right: 13px !important; letter-spacing: -.07em !important; }
+html body.look2 .sess .th small { font-family: "VT323", monospace !important; font-size: 13px !important; letter-spacing: 0 !important; }
+html body .pfh.mch > .mcpad b { font-size: 10px !important; letter-spacing: -.09em !important; }
 </style>
 
 <div id="app">
@@ -3870,7 +3898,7 @@ function pageMod(t) {
   const scope = srcs => `<div class="mscope"><canvas id="mscope" data-srcs="${srcs.join(',')}" aria-label="${srcs.map(k => SRCS[k]).join(', ')}, live"></canvas><div class="mlegend">${srcs.map(k => `<button class="mleg ${(S.modHide || {})[k] ? 'off' : ''}" data-act="mshide:${k}" style="--mc:${MOD_COL[k]}" aria-label="Show or hide ${SRCS[k]} in the scope">${SRCS[k]}</button>`).join('')}</div></div>`;
   const tabs = `<div class="chips2 modtabs">${[['route', 'ROUTING'], ...added.map(k => [k, XMODS[k].label]), ['src', 'LFO/ENV']].concat(lanesAt() === 'mod' ? [['lanes', 'LANES']] : []).map(([k, l]) => `<button class="btn sm ${view === k ? 'on' : ''}" data-act="modpg:${k}">${l}</button>`).join('')}${canAdd.length ? `<button class="btn sm ${view === 'add' ? 'on' : ''}" data-act="modpg:add" aria-label="Add a modulator">+</button>` : ''}</div>`;
   if (view === 'lanes') return tabs + `<div class="modlanes">${lanesHtml(t)}</div>`;
-  if (view === 'add') return tabs + `<div class="lbl" style="margin-top:4px">Add a modulator</div>` + canAdd.map(k => `<button class="opt" data-act="modadd:${k}"><b>${XMODS[k].label}</b><span>${XMODS[k].desc}</span></button>`).join('');
+  if (view === 'add') return tabs + `<div class="lbl" style="margin-top:4px">Add a modulator</div>` + canAdd.map(k => `<button class="opt" data-act="modadd:${k}" title="${XMODS[k].desc}"><b>${XMODS[k].label}</b></button>`).join('');
   const xpanel = v => {
     const T = v === 'tides', c = modCfgOf(t, T ? 'tides' : 'marb');
     // one icon per idea, in the sequencer page's style: Marbles uses the very same set as the Marbles sequencer
@@ -4840,7 +4868,7 @@ function engineListSheet(sd) {
     const col = engPreview(k);
     const on = sd.kind === 'engine' && curEng === k;
     const sure = sd.sure === k;
-    const right = sure ? 'SURE?' : on ? 'NOW' : (TAGS[k] || '');
+    const right = sure ? 'SURE?' : (TAGS[k] || '');
     const st = `--gc:${col};border-left:3px solid ${col} !important${sure ? ';border-color:' + col + ' !important' : ''}`;
     return `<button class="btn sm ${on ? 'on' : ''}" style="${st}" data-act="pick:${sd.kind}:${k}"><span class="gt-lbl">${engTileIcon(k)}<b>${E.label.toUpperCase()}</b></span>${right ? `<small>${right}</small>` : ''}</button>`;
   };
@@ -4862,7 +4890,7 @@ function keySheet(sd) {
   const roots = NOTE.map((n, i) => `<button class="btn sm ${BLACK.includes(i) ? 'blk' : ''} ${S.root === i ? 'on' : ''}" data-act="root:${i}">${n}</button>`).join('');
   const scales = Object.keys(SCALES).map(n => {
     const on = S.scale === n, cnt = SCALES[n].length;
-    return `<button class="btn sm ${on ? 'on' : ''}" data-act="scale:${n}"><span class="gt-lbl"><b>${n.toUpperCase()}</b></span><small>${on ? 'NOW' : cnt + 'N'}</small></button>`;
+    return `<button class="btn sm ${on ? 'on' : ''}" data-act="scale:${n}"><span class="gt-lbl"><b>${n.toUpperCase()}</b></span><small>${cnt + 'N'}</small></button>`;
   }).join('');
   return `<div class="set-foot" style="margin:0 0 10px"><span>ACTIVE KEY</span><b>${NOTE[S.root]} ${S.scale.toUpperCase()}</b></div><div class="lbl" style="margin-top:0">ROOT NOTE</div><div class="key-roots">${roots}</div><div class="lbl">SCALE</div><div class="gdraw-grid">${scales}</div>`;
 }
@@ -5004,7 +5032,7 @@ function sendToSheet(sd) {
   return `<div class="gdraw-grid">${['MASTER', 'BUS A', 'BUS B', 'BUS C', 'BUS D'].map((nm, b) => {
     const col = b ? BUS_COL[b - 1] : 'var(--ink)';
     const nFx = b ? S.buses[b - 1].chain.length : 0;
-    const sub = b === cur ? 'NOW' : b ? (nFx ? nFx + ' FX' : 'DRY') : 'MAIN';
+    const sub = b ? (nFx ? nFx + ' FX' : 'DRY') : 'MAIN';
     return `<button class="btn sm ${b === cur ? 'on' : ''}" style="--gc:${col};border-left:3px solid ${col} !important" data-act="setout:${sd.i}:${b}"><span class="gt-lbl">${ico(b)}<b>${nm}</b></span><small>${sub}</small></button>`;
   }).join('')}</div>`;
 }
@@ -7823,7 +7851,7 @@ function srcPickSheet() {
   const t = tr(), E = ENGINES[t.engine];
   if (isFmAny(t) || t.engine === 'infekt' || !E || !E.pick) return prePanelHtml();
   const cur = selIdx(t, E.pick[0]), ico = n => typeof gmTileIcon === 'function' ? gmTileIcon(E.label, n) : '';
-  const grid = `<div class="gdraw-grid">${E.pick[1].map((n, i) => `<button class="btn sm ${cur === i ? 'on' : ''}" data-act="srcpick-set:${i}"><span class="gt-lbl">${ico(n)}<b>${smpEscK(n.toUpperCase())}</b></span>${cur === i ? '<small>NOW</small>' : ''}</button>`).join('')}</div>`;
+  const grid = `<div class="gdraw-grid">${E.pick[1].map((n, i) => `<button class="btn sm ${cur === i ? 'on' : ''}" data-act="srcpick-set:${i}"><span class="gt-lbl">${ico(n)}<b>${smpEscK(n.toUpperCase())}</b></span></button>`).join('')}</div>`;
   const lbl = E.pick[0].toUpperCase() + (E.pick[0].endsWith('h') ? 'ES' : 'S');
   return srcTabWrap(lbl, grid);
 }
@@ -15516,7 +15544,7 @@ function gmenuOpen(s) {
   const popRow = o => {
     const on = o.selected || 'cur' in o.dataset;
     const ico = gmTileIcon(name, o.textContent);
-    return `<button class="btn sm ${on ? 'on' : ''}" data-gm="${o.index}" ${o.disabled ? 'disabled' : ''}><span class="gt-lbl">${ico}<b>${o.textContent}</b></span>${on ? '<small>NOW</small>' : ''}</button>`;
+    return `<button class="btn sm ${on ? 'on' : ''}" data-gm="${o.index}" ${o.disabled ? 'disabled' : ''}><span class="gt-lbl">${ico}<b>${o.textContent}</b></span></button>`;
   };
   const chip = o => `<button class="btn ${o.selected || 'cur' in o.dataset ? 'on' : ''}" data-gm="${o.index}" ${o.disabled ? 'disabled' : ''}>${o.textContent}</button>`;
   let body = '', loose = [];
@@ -15984,11 +16012,11 @@ function kitsHtml(t) {
   const ico = '<svg class="gt-ico" viewBox="0 0 22 14" aria-hidden="true"><rect x="3" y="2.5" width="6.5" height="4"/><rect x="12.5" y="2.5" width="6.5" height="4"/><rect x="3" y="8" width="6.5" height="4"/><rect x="12.5" y="8" width="6.5" height="4"/></svg>';
   const own = E.pick[1].map((n, i) => {
     const on = !cur && selIdx(t, 'Kit') === i;
-    return `<button class="btn sm ${on ? 'on' : ''}" data-act="kituse:@${i}"><span class="gt-lbl">${ico}<b>${n.toUpperCase()}</b></span>${on ? '<small>NOW</small>' : ''}</button>`;
+    return `<button class="btn sm ${on ? 'on' : ''}" data-act="kituse:@${i}"><span class="gt-lbl">${ico}<b>${n.toUpperCase()}</b></span></button>`;
   }).join('');
   const mine = KITS.list.map(k => {
     const on = cur === k.id;
-    return `<button class="btn sm ${on ? 'on' : ''}" data-act="kituse:${k.id}" title="${smpEscK(k.from)}"><span class="gt-lbl">${ico}<b>${smpEscK(k.name.toUpperCase())}</b></span>${on ? '<small>NOW</small>' : ''}</button>`;
+    return `<button class="btn sm ${on ? 'on' : ''}" data-act="kituse:${k.id}" title="${smpEscK(k.from)}"><span class="gt-lbl">${ico}<b>${smpEscK(k.name.toUpperCase())}</b></span></button>`;
   }).join('');
   return `<div class="bwact"><button class="btn sm" ${cur ? '' : 'style="grid-column:1/-1"'} data-act="kitfile">+ OPEN KIT FILE</button>${cur ? `<button class="btn sm on" data-act="kitdel">DELETE KIT</button>` : ''}</div><div class="lbl" style="margin-top:0">FACTORY KITS</div><div class="gdraw-grid">${own}</div>${mine ? `<div class="lbl">YOUR KITS</div><div class="gdraw-grid">${mine}</div>` : ''}`;
 }
