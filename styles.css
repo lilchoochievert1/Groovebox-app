@@ -1794,3 +1794,6 @@ html body.look2 #sheet.set .seg-rail { --cut: 6px; clip-path: var(--chamf); back
 html body.look2 #sheet.set .seg-rail .btn { clip-path: none !important; background-image: none !important; border-width: 0 1px 0 0 !important; }
 html body.look2 #sheet.set .seg-rail .btn:last-child { border-right-width: 0 !important; }
 html body.look2 #sheet.set .seg-rail .btn:not(.on) { background-color: transparent !important; }
+/* a step with a parameter lock: a white corner square with a dark edge, readable on a lit step of any track colour */
+html body .cell.lk::after, html body .dc.lk::after { right: 0; top: 0; width: 5px; height: 5px; background: #fff; border-left: 1px solid #000; border-bottom: 1px solid #000; }
+html body .sp.lk::after { content: ''; position: absolute; left: 50%; bottom: 2px; width: 5px; height: 5px; margin-left: -2.5px; background: #fff; box-shadow: 0 0 0 1px #000; }

@@ -1378,7 +1378,7 @@ function ottDown(ev, c) {
   const set = y => { e.v[n] = clamp01((G.bot - (y - r.top)) / (G.bot - G.top)); document.querySelectorAll('#page .knob').forEach(k => refreshKnob(k, true)); };
   set(ev.clientY);
   const move = q => { if (q.pointerId === id) set(q.clientY); };
-  const up = q => { if (q.pointerId !== id) return; gActive = ''; if (typeof histPush === 'function') histPush(); removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); };
+  const up = q => { if (q.pointerId !== id) return; gActive = ''; document.querySelectorAll('#page .knob').forEach(k => refreshKnob(k, false)); if (typeof histPush === 'function') histPush(); removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); };
   addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', up);
 }
 function drawEqGraph(c) {
@@ -1578,7 +1578,7 @@ let frameN = 0;
 function knobTick(el) {   // redraw a macro only when what it shows has changed
   const r = kreg[el.dataset.id]; if (!r) return; const t = tr();
   let sig = kget(r); if (r.key && t.slots && t.slots.length && t.slots.some(sl => sl.dst === r.key)) sig += modOf(t, r.key, performance.now() / 1000) * 1000;
-  if (el._sig === sig) return; el._sig = sig; refreshKnob(el, true);
+  if (el._sig === sig) return; el._sig = sig; refreshKnob(el, false);   // not "being turned": that would open its value box and leave it open
 }
 /* ============================ perform page ============================
    Four XY pads, each pointing at any two parameters (and a third, Z, that ramps while you hold): a track's sound, its volume or pan,
@@ -4285,7 +4285,7 @@ requestAnimationFrame(frame);
 </script>
 <script src="gb-wasm.js"></script>
 <script>
-const GB_VERSION = "v253.5";
+const GB_VERSION = "v253.6";
 /* ============================ real sound: Plaits + drum kit compiled to WebAssembly ============================
    The same C++ as the Android app's engine (Mutable Instruments Plaits, MIT) runs here in an AudioWorklet.
    Keys, the sequencer, and every knob on the screen drive it. The old oscillator blip stays as a fallback. */
