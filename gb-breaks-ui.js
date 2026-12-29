@@ -10,9 +10,23 @@ function gmenuLabel(s) {
   const l = s.closest('label'); if (!l) return '';
   return [...l.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join(' ').trim();
 }
+const ADD_ICONS = {
+  SIN: '<path d="M2 7q4.5-9 9 0t9 0"/>', TRI: '<path d="M2 7l4.5-5 9 10 4.5-5"/>', SAW: '<path d="M2 12l9-10v10l9-10v10"/>', SQR: '<path d="M2 12V2h9v10h9V2"/>', 'S&H': '<path d="M2 9h4V3h4v9h4V6h4v3h2"/>',
+  PACHINKO: '<circle cx="11" cy="2.5" r="1.3" fill="currentColor"/><circle cx="7" cy="7" r="1.3" fill="currentColor"/><circle cx="15" cy="7" r="1.3" fill="currentColor"/><circle cx="4" cy="11.5" r="1.3"/><circle cx="11" cy="11.5" r="1.3"/><circle cx="18" cy="11.5" r="1.3"/>',
+  SWELL: '<path d="M2 12L8 2q2 9 12 10"/><line x1="2" y1="12" x2="20" y2="12" opacity=".35"/>',
+  CHAOS: '<path d="M11 7C8 1 2 2 3 7s6 5 8 0 7-7 8-1-5 8-8 1"/>',
+  EXPR: '<path d="M11 2v10M8 5l3-3 3 3M8 9l3 3 3-3"/><circle cx="11" cy="7" r="1.6" fill="currentColor"/>',
+  CARTESIAN: '<path d="M4 2h14M4 7h14M4 12h14M4 2v10M11 2v10M18 2v10" opacity=".55"/><circle cx="11" cy="7" r="2" fill="currentColor"/>',
+  AWAKE: '<path d="M2 4h3M7 4h3M12 4h3M17 4h3M2 10h4M9 10h4M16 10h4"/>',
+  VOICE: '<rect x="8.5" y="1" width="5" height="8" rx="2.5"/><path d="M6 7c0 6 10 6 10 0M11 11.5V13"/>',
+  BEATBOX: '<rect x="8.5" y="1" width="5" height="8" rx="2.5"/><path d="M6 7c0 6 10 6 10 0M11 11.5V13"/>',
+  GROOVE: '<path d="M3 12V3M8 12V8M13 12V5M18 12V9"/>',
+  GRIDS: '<path d="M4 2h14v10H4zM4 7h14M11 2v10"/>' };
 function gmTileIcon(ctx, raw) {
   const s = (raw || '').toUpperCase(), c = (ctx || '').toUpperCase();
   const svg = d => `<svg class="gt-ico" viewBox="0 0 22 14" aria-hidden="true">${d}</svg>`;
+  // modulator shapes, then the modulators and generators that can be added
+  if (ADD_ICONS[s]) return /SHAPE/.test(c) ? svg(ADD_ICONS[s]).replace('gt-ico', 'gt-ico gt-wave') : svg(ADD_ICONS[s]);
   // Drums (Kick, Snare, Clap, Hats, Tom, Rim, Cym)
   if (/KICK|BASS DRUM|\bBD\b/.test(s)) return svg('<circle cx="11" cy="7" r="5"/><circle cx="11" cy="7" r="1.6" fill="currentColor"/><line x1="11" y1="12" x2="11" y2="14"/>');
   if (/SNARE|\bSD\b/.test(s)) return svg('<rect x="4" y="3" width="14" height="8" rx="1.5"/><line x1="4" y1="6.5" x2="18" y2="6.5"/><line x1="7" y1="11" x2="15" y2="13"/>');

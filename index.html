@@ -2071,15 +2071,20 @@ function mxBarDown(e, bar) {   // drag the window, or touch anywhere on the bar 
   addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', up);
   to(e.clientX);
 }
+/* CHAOS NUDGE: a square you press, like Pachinko's die, showing the two loops of the attractor it kicks */
+const NUDGE_ART = (() => {
+  let dots = '';
+  for (let i = 0; i < 44; i++) { const a = i / 44 * 2 * Math.PI; dots += `<circle cx="${(24 + 15 * Math.sin(a)).toFixed(1)}" cy="${(24 + 9 * Math.sin(2 * a)).toFixed(1)}" r="1" opacity="${(.35 + .65 * i / 43).toFixed(2)}"/>`; }
+  return `<svg class="gnudge" viewBox="0 0 48 48" aria-hidden="true"><rect x="2" y="2" width="44" height="44" fill="none" stroke="currentColor" opacity=".55"/><g fill="currentColor">${dots}<circle cx="24" cy="24" r="3.2"/></g></svg>`;
+})();
 function pageMod(t) {
   const added = xmodsOf(t), canAdd = Object.keys(XMODS).filter(k => !added.includes(k));
-  let view = ['src', 'add'].includes(S.modView) || XMODS[S.modView] || (S.modView === 'lanes' && lanesAt() === 'mod') ? S.modView : 'route';
-  if (XMODS[view] && !added.includes(view)) view = 'route'; if (view === 'add' && !canAdd.length) view = 'route';
+  let view = S.modView === 'src' || XMODS[S.modView] || (S.modView === 'lanes' && lanesAt() === 'mod') ? S.modView : 'route';
+  if (XMODS[view] && !added.includes(view)) view = 'route';
   // a live scope on each source page (not on the matrix): Tides' four outputs, Marbles' four, CHAOS's three, EXPR, or the LFOs and envelopes together
   const scope = srcs => `<div class="mscope"><canvas id="mscope" data-srcs="${srcs.join(',')}" aria-label="${srcs.map(k => SRCS[k]).join(', ')}, live"></canvas><div class="mlegend">${srcs.map(k => `<button class="mleg ${(S.modHide || {})[k] ? 'off' : ''}" data-act="mshide:${k}" style="--mc:${MOD_COL[k]}" aria-label="Show or hide ${SRCS[k]} in the scope">${SRCS[k]}</button>`).join('')}</div></div>`;
-  const tabs = `<div class="chips2 modtabs">${[['route', 'ROUTING'], ...added.map(k => [k, XMODS[k].label]), ['src', 'LFO/ENV']].concat(lanesAt() === 'mod' ? [['lanes', 'LANES']] : []).map(([k, l]) => `<button class="btn sm ${view === k ? 'on' : ''}" data-act="modpg:${k}">${l}</button>`).join('')}${canAdd.length ? `<button class="btn sm ${view === 'add' ? 'on' : ''}" data-act="modpg:add" aria-label="Add a modulator">+</button>` : ''}</div>`;
+  const tabs = `<div class="chips2 modtabs">${[['route', 'ROUTING'], ...added.map(k => [k, XMODS[k].label]), ['src', 'LFO/ENV']].concat(lanesAt() === 'mod' ? [['lanes', 'LANES']] : []).map(([k, l]) => `<button class="btn sm ${view === k ? 'on' : ''}" data-act="modpg:${k}">${l}</button>`).join('')}${canAdd.length ? `<button class="btn sm modplus" data-act="modpg:add" aria-label="Add a modulator">+</button><select data-addmod aria-label="Add a modulator" hidden><option value="" selected hidden></option>${canAdd.map(k => `<option value="${k}">${XMODS[k].label}</option>`).join('')}</select>` : ''}</div>`;
   if (view === 'lanes') return tabs + `<div class="modlanes">${lanesHtml(t)}</div>`;
-  if (view === 'add') return tabs + `<div class="lbl" style="margin-top:4px">Add a modulator</div>` + canAdd.map(k => `<button class="opt" data-act="modadd:${k}" title="${XMODS[k].desc}"><b>${XMODS[k].label}</b></button>`).join('');
   const xpanel = v => {
     const T = v === 'tides', c = modCfgOf(t, T ? 'tides' : 'marb');
     // one icon per idea, in the sequencer page's style: Marbles uses the very same set as the Marbles sequencer
@@ -2098,9 +2103,9 @@ function pageMod(t) {
     const c = chaosCfgOf(t), sz = compact ? 44 : 48;
     const K = (label, key, glyph, def, fmt) => knob(label, () => c[key] ?? def, v => { c[key] = v; }, { def, key: null, size: sz, glyph, fmt });
     const rail = `<div class="seg-rail" style="margin:2px 0 4px">${CHAOS_MODELS.map((nm, i) => `<button class="btn sm ${(c.model || 0) === i ? 'on' : ''}" data-act="chaos_m:${i}">${nm}</button>`).join('')}</div>`;
-    const acts = `<div class="rowline" style="margin:2px 0 4px;gap:6px"><button class="btn sm" data-act="chaos_nudge">⚡ NUDGE</button><span class="grow"></span>${compact ? '' : '<button class="btn sm" data-act="modrm:chaos" aria-label="Remove CHAOS from this track">REMOVE</button>'}</div>`;
-    const kn = `<div class="knobs ${compact ? 'mk' : ''}">${K('Rate', 'rate', 'T:swRate', .48, v => (.06 * Math.pow(80, v)).toFixed(2) + 'x')}${K('Chaos', 'chaos', 'T:paJit', .58)}${K('Smooth', 'smooth', 'T:swSmooth', .22)}${K('Spread', 'spread', 'T:paSpr', .85)}${K('Bias', 'bias', 'T:paBias', .5, v => (v >= .5 ? '+' : '') + Math.round((v - .5) * 100))}</div>`;
-    return rail + acts + kn;
+    const acts = `<div class="rowline" style="margin:2px 0 4px;gap:6px"><span class="grow"></span>${compact ? '' : '<button class="btn sm" data-act="modrm:chaos" aria-label="Remove CHAOS from this track">REMOVE</button>'}</div>`;
+    const kn = `<div class="knobs ${compact ? 'mk' : ''}">${K('Rate', 'rate', 'T:swRate', .48, v => (.06 * Math.pow(80, v)).toFixed(2) + 'x')}${K('Chaos', 'chaos', 'T:paJit', .58)}${K('Smooth', 'smooth', 'T:swSmooth', .22)}${K('Spread', 'spread', 'T:paSpr', .85)}${K('Bias', 'bias', 'T:paBias', .5, v => (v >= .5 ? '+' : '') + Math.round((v - .5) * 100))}<div class="knob gdicew"><span class="kl">NUDGE</span><button class="gdice" data-act="chaos_nudge" aria-label="Nudge the attractor">${NUDGE_ART}</button></div></div>`;
+    return rail + (compact ? '' : acts) + kn;
   };
   if (view === 'chaos') return tabs + `<div class="chscopes">${scope(XMODS.chaos.srcs)}<canvas id="chphase" class="chphase" aria-label="Strange attractor 2D phase portrait"></canvas></div>` + chaosPanel(false);
   const exprPanel = compact => {
@@ -2347,7 +2352,7 @@ function drawPage(anim) {
   const pa = $('#page'); if (!pa) return;
   const keep = $('#pagearea').scrollTop; kid = 0; kreg = {}; sid = 0; sreg = {};
   pa.innerHTML = [pageSrc, pageFilt, pageAmp, pageMod, pageFx, t => typeof pageGen === 'function' ? pageGen(t) : ''][S.page](tr());
-  pa.className = 'page' + (isDrum(tr()) ? ' drum' : '') + (anim ? ' ' + anim : ''); pa.style.transform = ''; pa.style.opacity = '';
+  pa.className = 'page' + (isDrum(tr()) ? ' drum' : '') + (S.page ? ' inset' : '') + (anim ? ' ' + anim : ''); pa.style.transform = ''; pa.style.opacity = '';
   drawAllKnobs(); $('#pagearea').scrollTop = keep;
 }
 
@@ -3667,6 +3672,7 @@ document.addEventListener('click', e => {
   if (act.startsWith('vc_') && typeof voiceAct === 'function') { voiceAct(act, x); return; }
   if (act.startsWith('mm_')) { midiAct(act, x, y); return; }
   if ((act.startsWith('mc_') || /^pf_(lay|edit|xyswap|platch|pbus|pset|ptgt|prst)$/.test(act)) && typeof macAct === 'function') { macAct(act, x, y); return; }
+  if (act === 'modpg' && x === 'add') { const s = document.querySelector('#page select[data-addmod]'); if (s) gmenuOpen(s); return; }   // + opens the pick menu; the page stays
   switch (act) {
     case 'play': if (typeof preAudStop === 'function') preAudStop(); togglePlay(); if (!S.playing && typeof GB_BNC !== 'undefined' && GB_BNC.on && GB_BNC.mode === 'live') gbBounceStop(); return;
     case 'capture': capStart(); return;
@@ -3819,14 +3825,14 @@ document.addEventListener('click', e => {
     case 'recl': S.theme.recl = x; applyTheme(); renderSheet(); return;
     case 'xyrel': S.theme.xyrel = x; applyTheme(); renderSheet(); return;
     case 'modpg': S.modView = (['src', 'add', 'lanes'].includes(x) || !!XMODS[x]) ? x : 'route'; renderPage(''); return;
-    case 'modadd': { const a = xmodsOf(t); if (XMODS[x] && !a.includes(x)) a.unshift(x); S.modView = x; renderPage(''); return; }   // newest first, ahead of the rest
+    case 'modadd': { gmenuClose(); const a = xmodsOf(t); if (XMODS[x] && !a.includes(x)) a.unshift(x); S.modView = x; renderPage(''); return; }   // newest first, ahead of the rest
     case 'modrm': { t.xmods = xmodsOf(t).filter(k => k !== x); if (XMODS[x]) t.slots.forEach(sl => { if (XMODS[x].srcs.includes(sl.src)) { sl.dst = '-'; sl.amt = 0; } }); S.modView = 'route'; renderPage(''); return; }
     case 'mxsel': S.modSel = x; renderPage(''); return;
     case 'exprcfg': { const c = exprCfgOf(t); c[x] = y; if (x === 'rel' && y === 'spring') { const st = exprStateOf(S.track); st.held = false; st.val = 0; st.relVal = 0; } renderPage(''); renderDock(); return; }
     case 'tape_tog': { const tp = tapeOf(); tp.on = !tp.on; renderPage(''); return; }
     case 'tape_pre': { const tp = tapeOf(), pr = TAPE_PRESETS[x]; if (pr) Object.assign(tp, pr, { on: true, pre: x }); renderPage(''); return; }
     case 'chaos_m': { const c = chaosCfgOf(t); c.model = Math.max(0, Math.min(3, +x || 0)); chaosReset(S.track, c.model, false); renderPage(''); return; }
-    case 'chaos_nudge': { const c = chaosCfgOf(t); chaosReset(S.track, c.model, true); return; }
+    case 'chaos_nudge': { const c = chaosCfgOf(t); chaosReset(S.track, c.model, true); const b = document.querySelector('#page [data-act="chaos_nudge"]'); if (b) { b.classList.remove('roll'); void b.offsetWidth; b.classList.add('roll'); } return; }
     case 'mxjump': S.modSel = x; S.mxX = Math.max(0, modSrcsShown(t).indexOf(x)) * 57; renderPage(''); return;   // 57: a column and its gap
     case 'mshide': { S.modHide = S.modHide || {}; S.modHide[x] = !S.modHide[x]; renderPage(''); return; }
     case 'xyhold': t.xyhold = t.xyhold === false; renderDock(); return;
@@ -3945,6 +3951,8 @@ document.addEventListener('change', e => {
   if (el.dataset.pmode !== undefined) { S.pm = el.value; renderDock(); return; }
   if (el.dataset.laneshape !== undefined) { const t = tr(), nm = t.lanes.includes(S.laneSel) ? S.laneSel : t.lanes[0]; if (nm && el.value) laneShape(t, nm, el.value); renderDock(); return; }
   if (el.dataset.modcfg !== undefined) { const [o, k] = el.dataset.modcfg.split('.'); modCfgOf(tr(), o)[k] = +el.value; return; }
+  if (el.dataset.genpick !== undefined) { const v = el.value; if (v) fire(v === 'del' ? 'gx_del' : (genOf(tr()) ? 'gx_type:' : 'gx_add:') + v); return; }
+  if (el.dataset.addmod !== undefined) { if (el.value) fire('modadd:' + el.value); return; }
   if (el.dataset.modaddrow !== undefined) { const t = tr(); if (el.value) { (t.modRows || (t.modRows = [])).push(el.value); } renderPage(''); return; }
   if (el.dataset.trkdiv !== undefined) { tr().div = +el.value; renderDock(); return; }
   if (el.dataset.lanerate !== undefined) { const t = tr(), clip = clipOf(t, curClipIdx(t), true), nm = t.lanes.includes(S.laneSel) ? S.laneSel : t.lanes[0]; if (nm) (clip.arate || (clip.arate = {}))[nm] = +el.value; return; }
@@ -4285,7 +4293,7 @@ requestAnimationFrame(frame);
 </script>
 <script src="gb-wasm.js"></script>
 <script>
-const GB_VERSION = "v253.6";
+const GB_VERSION = "v253.7";
 /* ============================ real sound: Plaits + drum kit compiled to WebAssembly ============================
    The same C++ as the Android app's engine (Mutable Instruments Plaits, MIT) runs here in an AudioWorklet.
    Keys, the sequencer, and every knob on the screen drive it. The old oscillator blip stays as a fallback. */
