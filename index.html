@@ -327,7 +327,7 @@ const isWub = t => t.engine === 'wub';
 const isF4 = t => t.engine === 'fm4';
 const isRg = t => t.engine === 'resonator';
 // Filter key tracking: only where a note is a pitch going through the track filter (not drums, Breaks, Wub or an outside engine)
-const keyTrkOk = t => { const E = ENGINES[t.engine]; return !E.drum && !E.ext && t.engine !== 'breaks' && t.engine !== 'wub' && t.engine !== 'infekt'; };
+const keyTrkOk = t => { const E = ENGINES[t.engine]; return !E.drum && !E.ext && t.engine !== 'breaks' && t.engine !== 'wub' && t.engine !== 'infekt' && t.engine !== 'looper'; };
 // its sweet spots: off, half (a filter that opens gently up the keyboard) and full (an octave per octave, so it sounds the same everywhere)
 const ktSnap = v => [0, .5, 1].reduce((a, s) => Math.abs(v - s) < .04 ? s : a, v);
 // Wub's filter is the one on the FILT page: its cutoff (the page's 0..1, 50 Hz at .12, an octave per .1) maps onto Wub's own (30 Hz at 0, 8 octaves)
@@ -1777,12 +1777,15 @@ function railAlign() {   // the track tabs start level with the page box
   r.style.marginTop = Math.max(0, $('#pagearea').getBoundingClientRect().top - p.getBoundingClientRect().top) + 'px';
 }
 window.addEventListener('resize', () => railAlign());
-const noAmp = t => isDrum(t) || t.engine === 'breaks' || t.engine === 'mangle' || t.engine === 'resonator';   // these engines have no amp envelope page: drums have one per pad, breaks play whole slices, Mangle shapes windows, Resonator decays via Damping
+const noAmp = t => isDrum(t) || t.engine === 'breaks' || t.engine === 'mangle' || t.engine === 'resonator' || t.engine === 'looper';   // these engines have no amp envelope page
+const noGen = t => t.engine === 'looper';   // phase-locked loopers do not take note generators
+const noPlaySeq = t => t.engine === 'looper';   // phase-locked loopers do not use PLAY keys or SEQ piano roll
+const visiblePanes = () => { const t = tracks[S.track], np = t && noPlaySeq(t); return (S.order || []).filter(k => !(np && (k === 'play' || k === 'seq'))); };
 function renderStrip() {   // GEN sits first when the track has a sequencer; otherwise a small + adds one
-  const s = $('#pstrip'), t = tr(), dr = noAmp(t); if (!s) return;
-  const hasGen = typeof genAny === 'function' && genAny(t), ord = hasGen ? [5, 0, 1, 2, 3, 4] : [0, 1, 2, 3, 4], shown = ord.filter(i => !(dr && i === 2));
-  s.style.gridTemplateColumns = `repeat(${shown.length},1fr)` + (hasGen ? '' : ' 34px');
-  s.innerHTML = shown.map(i => `<button class="pt ${S.page === i ? 'on' : ''}" data-act="page:${i}">${PAGES[i]}</button>`).join('') + (hasGen ? '' : '<button class="pt" data-act="gx_menu" aria-label="Add a sequencer">+</button>');
+  const s = $('#pstrip'), t = tr(), dr = noAmp(t), ng = noGen(t); if (!s) return;
+  const hasGen = !ng && typeof genAny === 'function' && genAny(t), ord = hasGen ? [5, 0, 1, 2, 3, 4] : [0, 1, 2, 3, 4], shown = ord.filter(i => !(dr && i === 2));
+  s.style.gridTemplateColumns = `repeat(${shown.length},1fr)` + (hasGen || ng ? '' : ' 34px');
+  s.innerHTML = shown.map(i => `<button class="pt ${S.page === i ? 'on' : ''}" data-act="page:${i}">${PAGES[i]}</button>`).join('') + (hasGen || ng ? '' : '<button class="pt" data-act="gx_menu" aria-label="Add a sequencer">+</button>');
 }   // drum kits have no AMP page: every pad has its own envelope
 
 /* ============================ device pages ============================ */
@@ -1811,7 +1814,7 @@ function presetSel(t, E) {
   }
   return '';
 }
-const twoTools = () => !!S.dockOpen && S.order.length >= 2;
+const twoTools = () => !!S.dockOpen && visiblePanes().length >= 2;
 function wtChipMix(v) {   // the A and B table buttons brighten and dim with MIX, so the louder table stands out
   const a = document.querySelector('#page .wtchip[data-act="wtpick:A"]'), b = document.querySelector('#page .wtchip[data-act="wtpick:B"]');
   if (a) a.style.opacity = (.4 + .6 * Math.min(1, 2 * (1 - v))).toFixed(2); if (b) b.style.opacity = (.4 + .6 * Math.min(1, 2 * v)).toFixed(2);
@@ -2893,13 +2896,15 @@ function drawDock() {
   if (['vel', 'chance', 'oct', 'lanes'].includes(S.lens)) { const k = { vel: '@v', chance: '@c', oct: '@o' }[S.lens]; S.lens = 'note'; if (k) S.laneSel = k; if (lanesAt() === 'seq') { S.seqLanes = true; if (!S.panes.seq) { S.order = (S.order || []).concat('seq'); S.panes.seq = true; S.dockOpen = true; } } else if (lanesAt() === 'mod') { /* the MOD page's LANES tab */ } else if (!S.panes.auto) { S.order = (S.order || []).filter(x => x !== 'auto').concat('auto'); S.panes.auto = true; S.dockOpen = true; } }
   const any = S.panes.play || S.panes.seq || S.panes.auto;
   if (S.view === 'sess' || S.view === 'perf' || S.view === 'bus') return;
-  const t = tr(), drum = isDrum(t);
+  const t = tr(), drum = isDrum(t), np = noPlaySeq(t);
   const tab = ([k, l]) => `<button class="btn tab t-${k} ${S.panes[k] && S.dockOpen ? 'on' : ''}" data-act="dockmode:${k}">${l}<span class="map">${STACK.map(o => `<i class="${o === k ? 'lit' : ''}"></i>`).join('')}</span></button>`;
-  const r1 = `<div class="tg">${[['play', 'PLAY'], ['xy', 'XYZ']].map(tab).join('')}</div><i class="tsep"></i><div class="tg">${[['seq', 'SEQ']].concat(lanesAt() === 'tool' ? [['auto', 'LANES']] : []).map(tab).join('')}</div>` ;
+  const gL = (np ? [['xy', 'XYZ']] : [['play', 'PLAY'], ['xy', 'XYZ']]);
+  const gR = (np ? [] : [['seq', 'SEQ']]).concat(lanesAt() === 'tool' ? [['auto', 'LANES']] : []);
+  const r1 = `<div class="tg">${gL.map(tab).join('')}</div>` + (gR.length ? `<i class="tsep"></i><div class="tg">${gR.map(tab).join('')}</div>` : '');
   const made = {};
   const pane = (key, r2, body, scroll, tray) => { made[key] = `<div class="pane p-${key}"><div class="pbody">${r2 ? `<div class="dr2">${r2}</div>` : ''}${tray || ''}<div class="dockbody${scroll || ''}">${body}</div></div></div>`; };
   if (S.dockOpen) {
-    if (S.panes.play) {
+    if (S.panes.play && !np) {
       if (S.pm === 'xy') S.pm = 'grid';
       const padlike = drum || isBrk(t), opts = padlike ? [['keys', 'PADS']] : [['grid', 'GRID'], ['keys', 'KEYS'], ['chord', 'CHORD'], ['tonnetz', 'TONNETZ'], ['hex', 'HEX']];
       pane('play', (padlike ? '' : `<select class="vsel" data-pmode aria-label="Play mode">${opts.map(([k, l]) => `<option value="${k}" ${S.pm === k || padlike ? 'selected' : ''}>${l}</option>`).join('')}</select>`) + (padlike ? (drum ? bankChips(t) : '') : `<span class="oct">OCT <button class="btn sm" data-act="oct:-1" aria-label="Octave down">-</button>${S.octave}<button class="btn sm" data-act="oct:1" aria-label="Octave up">+</button><button class="btn sm" data-act="sheet:scale">${NOTE[S.root]} ${S.scale.toUpperCase().slice(0, 5)}</button>${S.pm === 'tonnetz' ? `<button class="btn sm ${S.theme.strum !== 'off' ? 'on' : ''}" data-act="ab:strum:${S.theme.strum !== 'off' ? 'off' : 'on'}" aria-label="Strum strip above the lattice (shown while PLAY is the only pane open); off gives the lattice the room">STRUM</button><button class="btn sm ${S.theme.tzpath === 'on' ? 'on' : ''}" data-act="tz_path" aria-label="Path: a slide becomes a chord loop that keeps playing, with a melody from the note that moves">PATH</button>` : ''}${S.pm === 'hex' ? segBtn('hlay', ['HARM', 'WICKI'], S.theme.hlay === 'wicki' ? 1 : 0, 'Hex layout: Harmonic Table (5ths/3rds) or Wicki-Hayden (whole tones across, 4ths/5ths up)') : ''}${S.pm === 'grid' || S.pm === 'hex' ? segBtn('glay', ['SCALE', 'ALL'], S.theme.glay === 'chrom' ? 1 : 0, 'Show scale notes active only, or all chromatic notes playable') : ''}</span>`), hapWrap(keysBody(t)));
@@ -2908,7 +2913,7 @@ function drawDock() {
       const a = axes(t);
       pane('xy', ['x', 'y', 'z'].map(ax => `<select data-xy="${ax}" aria-label="${ax.toUpperCase()} axis">${a.list.map(p => `<option value="${p.k}" ${p.k === a[ax].k ? 'selected' : ''}>${ax.toUpperCase()} ${labelOf(p.k)}</option>`).join('')}</select>`).join('') + `<button class="btn sm ${t.xyhold === false ? '' : 'on'}" data-act="xyhold" aria-label="Hold: the pad stays where you let go">HOLD</button><button class="btn sm" data-act="xyreset" aria-label="Reset the three axes to their defaults">RESET</button>`, `<div class="pp xyp"><canvas class="xy" id="xy"></canvas></div>`);   // the same panel as a perform pad
     }
-    if (S.panes.seq) {
+    if (S.panes.seq && !np) {
       const clip = clipOf(t, curClipIdx(t), false), L = clipLen(clip), pg = pageOf(t), pgs = Math.max(1, Math.ceil(L / 16));
       const opts = drum ? [['pad', 'ONE PAD'], ['matrix', 'ALL PADS']] : [['roll', 'ROLL'], ['step', 'STEP']];
       const cur = S.lens !== 'note' ? S.lens : drum ? S.dm : S.sm;
@@ -3360,7 +3365,7 @@ function renderAll() {
   if (HAS.recall) clipRecall();   // a clip that has just become current puts its knobs back
   if (fits()) fitLayout.hold = 1;   // a full redraw lays out once, at the end, not once per part
   try {
-    tracks.forEach(syncTrackColor); if (S.page === 2 && tracks[S.track] && noAmp(tracks[S.track])) S.page = 1; if (S.theme.tc !== 'off') { applyTheme(); }
+    tracks.forEach(syncTrackColor); if (S.page === 2 && tracks[S.track] && noAmp(tracks[S.track])) S.page = 1; if (S.page === 5 && tracks[S.track] && noGen(tracks[S.track])) S.page = 0; if (S.theme.tc !== 'off') { applyTheme(); }
     renderHeader(); renderTransport(); renderMain(); renderDock(); renderSheet();
   } finally { if (fits()) fitLayout.hold = 0; }
   if (fits()) { fitLayout(); drawAllKnobs(); }
@@ -3694,7 +3699,7 @@ document.addEventListener('click', e => {
     case 'view': S.view = S.view === 'track' ? 'sess' : S.view === 'sess' ? 'track' : 'sess'; if (S.view !== 'track' && S.sheet && (S.sheet.kind === 'settings' || S.sheet.kind === 'proj')) S.sheet = null; renderAll(); return;
     case 'bpm': S.bpm = Math.min(300, Math.max(30, S.bpm + +x)); startTimer(); renderHeader(); return;
     case 'dock': S.dockOpen = !S.dockOpen; if (S.dockOpen && !S.order.length) setPanes(['play']); renderDock(); return;
-    case 'dockmode': togglePane(x); renderDock(); if (S.view === 'track' && S.page === GEN_PAGE) renderPage(''); return;
+    case 'dockmode': if (noPlaySeq(t) && (x === 'play' || x === 'seq')) return; togglePane(x); renderDock(); if (S.view === 'track' && S.page === GEN_PAGE) renderPage(''); return;
     case 'maxpanes': S.maxPanes = S.maxPanes === 'auto' ? '2' : S.maxPanes === '2' ? '3' : 'auto'; while (S.order.length > maxPanes()) S.order.shift(); setPanes(S.order); renderSheet(); renderDock(); return;
     case 'pm': S.pm = x; renderDock(); return;
     case 'sm': S.lens = 'note';  S.sm = x; renderDock(); return;
@@ -4298,7 +4303,7 @@ requestAnimationFrame(frame);
 </script>
 <script src="gb-wasm.js"></script>
 <script>
-const GB_VERSION = "v253.10";
+const GB_VERSION = "v253.11";
 /* ============================ real sound: Plaits + drum kit compiled to WebAssembly ============================
    The same C++ as the Android app's engine (Mutable Instruments Plaits, MIT) runs here in an AudioWorklet.
    Keys, the sequencer, and every knob on the screen drive it. The old oscillator blip stays as a fallback. */
@@ -7242,7 +7247,7 @@ const lateText = () => { const o = lateRead(); return o.n ? 'LATE: ' + o.n + '<b
    line, the scope under them. With a tool open there are three arrangements (SET > LOOK AND FEEL > SOURCE PAGE): the scope on the
    left with the name over the picker on the right, its mirror image, or the line over the scope. Beside the scope, the name and
    picker take the width the name needs and the scope gets the rest. Macros share out all the height that is left. */
-const srcState = () => (!S.dockOpen ? 'none' : twoTools() ? 'two' : 'one');
+const srcState = () => (!S.dockOpen || !visiblePanes().length ? 'none' : twoTools() ? 'two' : 'one');
 const SRC_TITLE = { none: 44, one: 32, two: 22 }, SRC_TITLE_SMP = { none: 44, one: 34, two: 30 };
 
 // lay out the source page if it is one with a scope or a waveform; false leaves the page to the usual ladder (ui2.js)
