@@ -1,0 +1,627 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Groovebox — Roadmap Kanban</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Doto:wght@700;900&family=Michroma&display=swap">
+<style>
+/* Michroma (SIL OFL) embedded for offline/sandboxed preview */
+@font-face {
+  font-family: 'Michroma';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(data:font/woff2;base64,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) format('woff2');
+}
+:root {
+  --bg: #050505; --panel: #0a0a09; --card: #0f0f0d; --line: #262522;
+  --ink: #f3f0e8; --ink2: #b2aea4; --ink3: #6c6860;
+  --wide: 'Michroma', 'Arial', system-ui, sans-serif;
+  --doto: 'Doto', monospace;
+  --c-eng: #7fa8c8; --c-smp: #b87f9b; --c-seq: #b8b56a; --c-mix: #c97b6a; --c-ui: #6fa5a3; --c-plat: #9a8fc0;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); font-family: var(--wide); font-size: 11px; overflow: hidden; }
+.app { height: 100%; display: flex; flex-direction: column; }
+
+/* top bar */
+.top { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-bottom: 1px solid var(--line); background: #000; flex-wrap: wrap; }
+.brand { font: 900 20px/1 var(--doto); letter-spacing: .04em; color: var(--ink); margin-right: 6px; }
+.vsw { display: inline-flex; border: 1px solid var(--ink3); }
+.vsw button { height: 30px; padding: 0 11px; background: transparent; border: 0; border-left: 1px solid var(--line); color: var(--ink2); font: 10px var(--wide); letter-spacing: .05em; cursor: pointer; }
+.vsw button:first-child { border-left: 0; }
+.vsw button.on { background: var(--ink); color: #000; }
+.filters { display: flex; gap: 5px; flex-wrap: wrap; align-items: center; }
+.chip { height: 28px; padding: 0 9px; background: #0b0b0a; border: 1px solid var(--line); color: var(--ink2); font: 10px var(--wide); letter-spacing: .04em; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+.chip i { width: 7px; height: 7px; background: var(--c, var(--ink2)); display: inline-block; }
+.chip.on { border-color: var(--c, var(--ink)); color: var(--ink); background: color-mix(in srgb, var(--c, var(--ink)) 18%, #000); }
+.topr { margin-left: auto; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.btn { height: 30px; padding: 0 11px; background: #0b0b0a; border: 1px solid var(--ink3); color: var(--ink); font: 10px var(--wide); letter-spacing: .04em; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; text-decoration: none; }
+.btn.pri { background: var(--ink); color: #000; border-color: var(--ink); }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+.q { height: 30px; width: 170px; background: #070706; border: 1px solid var(--line); color: var(--ink); font: 10px var(--wide); padding: 0 9px; }
+.q::placeholder { color: var(--ink3); }
+
+/* gate / empty state */
+.gate { flex: 1; display: flex; align-items: center; justify-content: center; padding: 20px; }
+.gate-box { width: 100%; max-width: 480px; background: var(--panel); border: 1px solid var(--ink3); padding: 20px; display: flex; flex-direction: column; gap: 12px; }
+.gate-box h2 { margin: 0; font-size: 13px; font-weight: 400; letter-spacing: .06em; }
+.gate-box p { margin: 0; font-size: 10.5px; color: var(--ink2); line-height: 1.65; }
+
+/* kanban board */
+.board { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: repeat(5, minmax(275px, 1fr)); gap: 10px; padding: 12px 14px; overflow-x: auto; overflow-y: hidden; }
+.col { display: flex; flex-direction: column; min-height: 0; background: var(--panel); border: 1px solid var(--line); }
+.col.over { border-color: var(--ink); background: #121210; }
+.colh { display: flex; align-items: center; gap: 6px; padding: 10px 12px; border-bottom: 1px solid var(--line); background: #060605; }
+.colh b { font-size: 11px; font-weight: 400; letter-spacing: .06em; color: var(--ink); }
+.colh span { margin-left: auto; font: 11px var(--wide); color: var(--ink2); }
+.colh.now { border-top: 2px solid #b8b56a; }
+.colh.next { border-top: 2px solid #7fa8c8; }
+.colh.back { border-top: 2px solid var(--ink3); }
+.colh.tabled { border-top: 2px solid #b87f9b; }
+.colh.done { border-top: 2px solid #6fa5a3; }
+.cards { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 9px; display: flex; flex-direction: column; gap: 9px; }
+
+/* card */
+.card { background: var(--card); border: 1px solid var(--line); border-left: 3px solid var(--c, var(--ink3)); padding: 10px 11px; cursor: grab; display: flex; flex-direction: column; gap: 6px; transition: border-color .12s; }
+.card:hover { border-color: var(--ink3); border-left-color: var(--c, var(--ink)); }
+.card.drag { opacity: .4; }
+.ctop { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+.ctag { font-size: 10px; letter-spacing: .04em; color: var(--c, var(--ink2)); }
+.csz { margin-left: auto; font: 10px var(--wide); color: var(--ink2); border: 1px solid var(--line); padding: 1px 5px; }
+.ccyc { font-size: 10px; color: #000; background: var(--c, var(--ink)); padding: 1px 5px; letter-spacing: .03em; }
+.ctitle { font-size: 12px; color: var(--ink); line-height: 1.4; }
+.cdesc { font-size: 10.5px; color: var(--ink2); line-height: 1.55; }
+.cacts { display: flex; gap: 8px; padding-top: 6px; border-top: 1px solid #ffffff12; margin-top: 2px; opacity: .88; flex-wrap: wrap; align-items: center; }
+.card:hover .cacts { opacity: 1; }
+.clink { background: none; border: 0; color: var(--ink2); font: 10px var(--wide); letter-spacing: .04em; padding: 2px 0; cursor: pointer; text-decoration: none; }
+.clink:hover { color: var(--ink); }
+.clink.r { margin-left: auto; }
+
+/* tree & cycles views */
+.tree { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 14px; display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 12px; align-content: start; }
+.branch { background: var(--panel); border: 1px solid var(--line); border-top: 3px solid var(--c, var(--ink)); display: flex; flex-direction: column; }
+.bh { display: flex; align-items: center; justify-content: space-between; padding: 11px 12px; border-bottom: 1px solid var(--line); }
+.bh b { font-size: 11px; font-weight: 400; letter-spacing: .06em; color: var(--c, var(--ink)); }
+.bh small { font-size: 10px; color: var(--ink2); }
+.blist { padding: 9px 10px; display: flex; flex-direction: column; gap: 7px; }
+.bitem { display: flex; align-items: flex-start; gap: 8px; padding: 8px 9px; background: #0c0c0b; border: 1px solid #ffffff0e; cursor: pointer; }
+.bitem:hover { border-color: var(--ink3); }
+.bstat { flex: 0 0 auto; font-size: 10px; padding: 2px 6px; border: 1px solid var(--line); color: var(--ink2); letter-spacing: .04em; margin-top: 1px; }
+.bstat.now { border-color: #b8b56a; color: #b8b56a; }
+.bstat.next { border-color: #7fa8c8; color: #7fa8c8; }
+.bstat.tabled { border-color: #b87f9b; color: #b87f9b; }
+.bstat.done { border-color: #6fa5a3; color: #6fa5a3; }
+.binfo { flex: 1 1 auto; min-width: 0; }
+.binfo b { display: block; font-size: 11px; font-weight: 400; color: var(--ink); line-height: 1.4; }
+.binfo small { display: block; font-size: 10px; color: var(--ink2); margin-top: 3px; line-height: 1.5; }
+.cycles { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 14px; display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; align-content: start; }
+
+/* modals */
+.modal { position: fixed; inset: 0; background: rgba(0,0,0,.84); display: none; align-items: center; justify-content: center; z-index: 50; padding: 14px; }
+.modal.on { display: flex; }
+.mbox { width: 100%; max-width: 520px; max-height: 90vh; overflow-y: auto; background: #090908; border: 1px solid var(--ink3); padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+.mbox h3 { margin: 0; font-size: 12px; font-weight: 400; letter-spacing: .06em; }
+.field { display: flex; flex-direction: column; gap: 5px; }
+.field label { font-size: 10px; color: var(--ink2); letter-spacing: .05em; }
+.field input, .field textarea, .field select { background: #000; border: 1px solid var(--line); color: var(--ink); font: 11px var(--wide); padding: 8px 9px; }
+.field textarea { min-height: 70px; resize: vertical; line-height: 1.5; }
+.mrow { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+.mfoot { display: flex; gap: 6px; justify-content: flex-end; margin-top: 4px; flex-wrap: wrap; }
+.toast { position: fixed; right: 14px; bottom: 14px; background: var(--ink); color: #000; font: 10px var(--wide); padding: 8px 13px; letter-spacing: .05em; opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 60; }
+.toast.on { opacity: 1; }
+
+/* comments & github status */
+.ccmt-badge { font: 10px var(--wide); color: var(--ink2); border: 1px solid var(--line); padding: 1px 5px; letter-spacing: .03em; }
+.cmts { border-top: 1px solid var(--line); padding-top: 10px; display: flex; flex-direction: column; gap: 8px; }
+.cmts-h { font-size: 10px; color: var(--ink2); letter-spacing: .05em; display: flex; align-items: center; justify-content: space-between; }
+.cmt-list { display: flex; flex-direction: column; gap: 6px; max-height: 200px; overflow-y: auto; }
+.cmt { background: #040404; border: 1px solid var(--line); border-left: 2px solid var(--ink3); padding: 8px 9px; display: flex; flex-direction: column; gap: 4px; }
+.cmt-meta { display: flex; align-items: center; gap: 6px; font-size: 10px; color: var(--ink2); letter-spacing: .04em; }
+.cmt-meta b { color: var(--ink); font-weight: 400; text-transform: uppercase; }
+.cmt-txt { font-size: 10.5px; color: var(--ink); line-height: 1.5; white-space: pre-wrap; word-break: break-word; }
+.cmt-add { display: flex; gap: 6px; }
+.cmt-add input { flex: 1; background: #000; border: 1px solid var(--line); color: var(--ink); font: 10.5px var(--wide); padding: 7px 9px; }
+.ghdot { width: 7px; height: 7px; background: var(--ink3); display: inline-block; }
+.ghdot.ok { background: #6fa5a3; }
+.ghdot.busy { background: #b8b56a; }
+.ghdot.err { background: #e06b50; }
+.ghhint { font-size: 10px; color: var(--ink2); line-height: 1.6; background: #050504; border: 1px solid var(--line); padding: 9px; }
+.ghhint code { color: var(--ink); }
+@media (max-width: 640px) {
+  .top { padding: 8px 10px; gap: 6px; }
+  .q { width: 130px; }
+  .board { padding: 8px; gap: 8px; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="top">
+    <span class="brand">Groovebox</span>
+    <div class="vsw" id="views">
+      <button class="on" data-v="kanban">KANBAN</button>
+      <button data-v="tree">FEATURE TREE</button>
+      <button data-v="cycles">CYCLES</button>
+    </div>
+    <div class="filters" id="filters"></div>
+    <div class="topr">
+      <input class="q" id="q" type="search" placeholder="FILTER...">
+      <button class="btn pri" id="addbtn">+ FEATURE</button>
+      <button class="btn" id="refbtn">REFRESH</button>
+      <button class="btn" id="ghbtn"><i class="ghdot" id="ghdot"></i><span id="ghlbl">CONNECT</span></button>
+    </div>
+  </div>
+  <div id="main" style="flex:1;min-height:0;display:flex"></div>
+</div>
+
+<div class="modal" id="modal">
+  <div class="mbox">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+      <h3 id="mtitle">NEW FEATURE</h3>
+      <a class="btn" id="missue" href="#" target="_blank" rel="noopener" style="display:none">OPEN ON GITHUB ↗</a>
+    </div>
+    <div class="field"><label>TITLE</label><input id="ftitle" placeholder="Short imperative feature name"></div>
+    <div class="field"><label>DETAILS</label><textarea id="fdesc" placeholder="What it does, open questions, or design notes"></textarea></div>
+    <div class="field"><label>REFERENCE NOTE (OPTIONAL)</label><input id="fnotes" placeholder="e.g. See docs/mocks/..."></div>
+    <div class="mrow">
+      <div class="field"><label>AREA</label><select id="farea"></select></div>
+      <div class="field"><label>COLUMN</label><select id="fcol"></select></div>
+      <div class="field"><label>SIZE</label><select id="fsize"><option>S</option><option>M</option><option>L</option></select></div>
+    </div>
+    <div class="field"><label>MILESTONE / CYCLE</label><select id="fcyc"></select></div>
+    <div class="cmts" id="cmts-sec">
+      <div class="cmts-h"><span>GITHUB COMMENTS</span><span id="cmt-cnt">0</span></div>
+      <div class="cmt-list" id="cmt-list"></div>
+      <div class="cmt-add">
+        <input id="cmt-in" placeholder="Post a comment directly to GitHub...">
+        <button class="btn" id="cmt-post" type="button">POST</button>
+      </div>
+    </div>
+    <div class="mfoot">
+      <button class="btn" id="mcancel">CLOSE</button>
+      <button class="btn pri" id="msave">SAVE TO GITHUB</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="ghmodal">
+  <div class="mbox">
+    <h3>CONNECT PRIVATE REPO</h3>
+    <div class="ghhint">
+      This page contains <b>zero</b> roadmap data. Enter your private repository and a GitHub <b>Fine-grained token</b> with <b>Issues: Read and write</b> and <b>Contents: Read</b>. Your token stays in this browser's localStorage only.
+    </div>
+    <div class="field"><label>PRIVATE REPO (OWNER/NAME)</label><input id="gh-repo" placeholder="owner/repo"></div>
+    <div class="field"><label>GITHUB TOKEN (LOCAL ONLY)</label><input id="gh-token" type="password" placeholder="github_pat_..."></div>
+    <div class="ghhint" id="gh-status">Not connected.</div>
+    <div class="mfoot">
+      <button class="btn" id="gh-disc" style="margin-right:auto;color:#e06b50;border-color:#5a2a20">DISCONNECT</button>
+      <button class="btn" id="gh-close">CLOSE</button>
+      <button class="btn pri" id="gh-save">CONNECT &amp; LOAD</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const AREAS = {
+  eng:  { name: 'ENGINES',    col: 'var(--c-eng)',  label: 'area:engines' },
+  smp:  { name: 'SAMPLING',   col: 'var(--c-smp)',  label: 'area:sampling' },
+  seq:  { name: 'PLAY & SEQ', col: 'var(--c-seq)',  label: 'area:play-seq' },
+  mix:  { name: 'MIX & FX',   col: 'var(--c-mix)',  label: 'area:mix-fx' },
+  ui:   { name: 'UI & PERF',  col: 'var(--c-ui)',   label: 'area:ui-perf' },
+  plat: { name: 'PLATFORMS',  col: 'var(--c-plat)', label: 'area:platforms' },
+};
+const COLS = [
+  { id: 'now',    name: 'NOW (ACTIVE)', label: 'now' },
+  { id: 'next',   name: 'UP NEXT',      label: 'next' },
+  { id: 'back',   name: 'BACKLOG',      label: 'backlog' },
+  { id: 'tabled', name: 'TABLED',       label: 'tabled' },
+  { id: 'done',   name: 'SHIPPED',      label: '' },
+];
+const LABEL_TO_AREA = Object.fromEntries(Object.entries(AREAS).map(([k, v]) => [v.label, k]));
+const LABEL_TO_COL = { now: 'now', next: 'next', backlog: 'back', tabled: 'tabled' };
+const LABEL_TO_SZ = { 'size:S': 'S', 'size:M': 'M', 'size:L': 'L' };
+const GH_KEY = 'gb-kanban-web-gh';
+
+function loadCfg() {
+  try { return { repo: '', token: '', ...JSON.parse(localStorage.getItem(GH_KEY) || '{}') }; }
+  catch (e) { return { repo: '', token: '' }; }
+}
+function saveCfg(c) { try { localStorage.setItem(GH_KEY, JSON.stringify(c)); } catch (e) {} }
+
+let cfg = loadCfg();
+let items = [], milestones = [], view = 'kanban', areaFilter = 'all', q = '', dragId = null, editItem = null;
+let busy = false, errMsg = '';
+
+function toast(msg) { const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(t._t); t._t = setTimeout(() => t.classList.remove('on'), 2400); }
+function esc(s) { return String(s || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+function fromB64(b64) {
+  const bin = atob(b64.replace(/\s+/g, ''));
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new TextDecoder().decode(bytes);
+}
+
+function setStatus(txt) {
+  const dot = document.getElementById('ghdot');
+  const lbl = document.getElementById('ghlbl');
+  const st = document.getElementById('gh-status');
+  const conn = !!(cfg.repo && cfg.token);
+  dot.className = 'ghdot' + (errMsg ? ' err' : busy ? ' busy' : conn ? ' ok' : '');
+  lbl.textContent = busy ? 'SYNCING...' : errMsg ? 'ERR' : conn ? 'LIVE' : 'CONNECT';
+  if (st) st.textContent = txt || (errMsg ? 'Error: ' + errMsg : conn ? 'Connected to ' + cfg.repo : 'Not connected.');
+}
+
+async function ghReq(path, opts = {}) {
+  const sep = path.includes('?') ? '&' : '?';
+  const url = `https://api.github.com/repos/${cfg.repo}/${path.replace(/^\//, '')}${!opts.method || opts.method === 'GET' ? sep + '_t=' + Date.now() : ''}`;
+  const headers = { Authorization: 'Bearer ' + cfg.token, Accept: 'application/vnd.github+json' };
+  if (opts.body) headers['Content-Type'] = 'application/json';
+  const res = await fetch(url, { method: opts.method || 'GET', headers, body: opts.body ? JSON.stringify(opts.body) : undefined });
+  if (!res.ok) {
+    const t = await res.text().catch(() => '');
+    throw new Error(`HTTP ${res.status} ${t.slice(0, 120)}`);
+  }
+  return res.json();
+}
+
+function parseBody(body) {
+  let b = (body || '').replace(/\r\n/g, '\n');
+  let rid = null;
+  const m = b.match(/<!--\s*roadmap-id:\s*([a-zA-Z0-9_-]+)\s*-->/);
+  if (m) { rid = m[1]; b = b.slice(0, m.index) + b.slice(m.index + m[0].length); }
+  const notes = [], desc = [];
+  for (const line of b.split('\n')) {
+    const nm = line.match(/^\s*\*\*Note:\*\*\s*(.+)$/);
+    if (nm) notes.push(nm[1].trim());
+    else desc.push(line);
+  }
+  return { rid, desc: desc.join('\n').trim(), notes: notes.join(' ').trim() };
+}
+
+function buildBody(desc, notes, rid) {
+  const parts = [];
+  if (desc) parts.push(desc.trim());
+  if (notes) parts.push('\n**Note:** ' + notes.trim());
+  if (rid) parts.push(`\n<!-- roadmap-id: ${rid} -->`);
+  return parts.join('\n').trim();
+}
+
+async function loadFromGitHub(silent = false) {
+  if (!cfg.repo || !cfg.token) { render(); setStatus(); return; }
+  busy = true; errMsg = ''; setStatus('Loading issues from ' + cfg.repo + '...');
+  try {
+    const [issList, cmtList, msList] = await Promise.all([
+      ghReq('issues?state=all&per_page=100&direction=asc'),
+      ghReq('issues/comments?per_page=100&direction=asc'),
+      ghReq('milestones?state=all&per_page=100').catch(() => [])
+    ]);
+    milestones = Array.isArray(msList) ? msList : [];
+
+    // Also pull historical shipped items (pre-Issues) from docs/roadmap.json if readable
+    let historical = [];
+    try {
+      const cj = await ghReq('contents/docs/roadmap.json?ref=main');
+      const parsed = JSON.parse(fromB64(cj.content));
+      if (Array.isArray(parsed.items)) {
+        historical = parsed.items.filter(x => x.col === 'done' && !x.issue);
+      }
+    } catch (e) {}
+
+    const cmtsByIssue = new Map();
+    for (const c of (Array.isArray(cmtList) ? cmtList : [])) {
+      const m = (c.issue_url || '').match(/\/issues\/(\d+)$/);
+      if (!m) continue;
+      const num = Number(m[1]);
+      if (!cmtsByIssue.has(num)) cmtsByIssue.set(num, []);
+      cmtsByIssue.get(num).push({
+        by: (c.user && c.user.login) || 'owner',
+        date: (c.created_at || '').slice(0, 10),
+        text: (c.body || '').trim()
+      });
+    }
+
+    const out = [];
+    for (const iss of (Array.isArray(issList) ? issList : [])) {
+      if (iss.pull_request) continue;
+      if (iss.state === 'closed' && iss.state_reason === 'not_planned') continue;
+      const lbs = (iss.labels || []).map(l => l.name);
+      let col = iss.state === 'closed' ? 'done' : 'back';
+      if (iss.state !== 'closed') {
+        for (const l of lbs) if (LABEL_TO_COL[l]) { col = LABEL_TO_COL[l]; break; }
+      }
+      let area = 'ui';
+      for (const l of lbs) if (LABEL_TO_AREA[l]) { area = LABEL_TO_AREA[l]; break; }
+      let sz = 'M';
+      for (const l of lbs) if (LABEL_TO_SZ[l]) { sz = LABEL_TO_SZ[l]; break; }
+      const { rid, desc, notes } = parseBody(iss.body);
+      out.push({
+        id: rid || ('gh-' + iss.number),
+        rid,
+        issue: iss.number,
+        url: iss.html_url,
+        area, col, sz,
+        cyc: (iss.milestone && iss.milestone.title) || '',
+        msNum: (iss.milestone && iss.milestone.number) || null,
+        title: (iss.title || '').trim(),
+        desc, notes,
+        comments: cmtsByIssue.get(iss.number) || []
+      });
+    }
+    items = out.concat(historical);
+    render();
+    if (!silent) toast('LOADED ' + out.length + ' LIVE ISSUES');
+    setStatus(`Connected · ${out.length} issues + ${historical.length} shipped`);
+  } catch (e) {
+    errMsg = e.message || String(e);
+    setStatus();
+    if (!silent) toast('LOAD FAILED: ' + errMsg);
+  } finally {
+    busy = false; setStatus();
+  }
+}
+
+function labelsFor(area, col, sz) {
+  const out = [];
+  if (col !== 'done') {
+    const c = COLS.find(x => x.id === col);
+    if (c && c.label) out.push(c.label);
+  }
+  if (AREAS[area]) out.push(AREAS[area].label);
+  if (sz && ['S', 'M', 'L'].includes(sz)) out.push('size:' + sz);
+  return out;
+}
+
+async function moveIssue(it, toCol) {
+  if (!it.issue) { toast('HISTORICAL ITEM (READ-ONLY)'); return; }
+  const prev = it.col;
+  it.col = toCol; render();
+  busy = true; setStatus('Updating #' + it.issue + '...');
+  try {
+    await ghReq(`issues/${it.issue}`, {
+      method: 'PATCH',
+      body: {
+        state: toCol === 'done' ? 'closed' : 'open',
+        labels: labelsFor(it.area, toCol, it.sz)
+      }
+    });
+    toast(`#${it.issue} → ${toCol.toUpperCase()}`);
+  } catch (e) {
+    it.col = prev; render();
+    errMsg = e.message || String(e);
+    toast('UPDATE FAILED: ' + errMsg);
+  } finally {
+    busy = false; setStatus();
+  }
+}
+
+function filtered() {
+  const s = q.trim().toLowerCase();
+  return items.filter(it => {
+    if (areaFilter !== 'all' && it.area !== areaFilter) return false;
+    if (!s) return true;
+    const cmts = (it.comments || []).map(c => c.text + ' ' + c.by).join(' ');
+    return (it.title + ' ' + (it.desc || '') + ' ' + (it.notes || '') + ' ' + (it.cyc || '') + ' ' + cmts + ' #' + (it.issue || '')).toLowerCase().includes(s);
+  });
+}
+
+function renderFilters() {
+  const f = document.getElementById('filters');
+  f.innerHTML = `<button class="chip ${areaFilter === 'all' ? 'on' : ''}" data-ar="all">ALL</button>` +
+    Object.entries(AREAS).map(([k, a]) => `<button class="chip ${areaFilter === k ? 'on' : ''}" style="--c:${a.col}" data-ar="${k}"><i></i>${a.name}</button>`).join('');
+}
+
+function cardHtml(it) {
+  const a = AREAS[it.area] || AREAS.eng;
+  const ccnt = (it.comments && it.comments.length) || 0;
+  const ghLink = it.url ? `<a class="clink" href="${esc(it.url)}" target="_blank" rel="noopener" style="color:var(--c)">GH #${it.issue} ↗</a>` : '';
+  const quick = !it.issue ? '' : it.col === 'tabled'
+    ? `<button class="clink" data-mv="${it.id}:next">↑ UNTABLE</button>`
+    : it.col !== 'done' ? `<button class="clink" data-mv="${it.id}:tabled">TABLE</button>` : '';
+  const promote = !it.issue ? '' : it.col === 'back' ? `<button class="clink" data-mv="${it.id}:next">→ NEXT</button>` : it.col === 'next' ? `<button class="clink" data-mv="${it.id}:now">→ NOW</button>` : it.col === 'now' ? `<button class="clink" data-mv="${it.id}:done">✓ SHIP</button>` : '';
+  return `<div class="card" draggable="${it.issue ? 'true' : 'false'}" data-id="${it.id}" style="--c:${a.col}">
+    <div class="ctop"><span class="ctag">${a.name}</span>${it.issue ? `<span class="ccmt-badge">#${it.issue}</span>` : ''}${it.cyc ? `<span class="ccyc">${esc(it.cyc)}</span>` : ''}${ccnt ? `<span class="ccmt-badge">${ccnt} CMT</span>` : ''}<span class="csz">${esc(it.sz || 'M')}</span></div>
+    <div class="ctitle">${esc(it.title)}</div>
+    ${it.desc ? `<div class="cdesc">${esc(it.desc)}</div>` : ''}
+    ${it.notes ? `<div class="cdesc" style="color:var(--ink);opacity:.85;border-left:2px solid var(--c);padding-left:6px;margin-top:4px">${esc(it.notes)}</div>` : ''}
+    <div class="cacts">${ghLink}${promote}${quick}${it.issue ? `<button class="clink r" data-ed="${it.id}">${ccnt ? 'EDIT / CMTS' : 'EDIT'}</button>` : ''}</div>
+  </div>`;
+}
+
+function render() {
+  renderFilters();
+  document.querySelectorAll('#views button').forEach(b => b.classList.toggle('on', b.dataset.v === view));
+  const main = document.getElementById('main');
+  if (!cfg.repo || !cfg.token) {
+    main.innerHTML = `<div class="gate"><div class="gate-box">
+      <h2>PRIVATE ROADMAP KANBAN</h2>
+      <p>This page is an empty public shell — zero roadmap data is stored here. Connect your private GitHub repository with a Fine-grained token (Issues: Read &amp; write, Contents: Read) to load, drag, add features, and comment live.</p>
+      <div class="mfoot"><button class="btn pri" id="gate-connect">CONNECT GITHUB</button></div>
+    </div></div>`;
+    document.getElementById('gate-connect').addEventListener('click', openGhModal);
+    return;
+  }
+  const list = filtered();
+  if (view === 'kanban') {
+    main.innerHTML = `<div class="board">${COLS.map(c => {
+      const ci = list.filter(x => x.col === c.id);
+      return `<div class="col" data-col="${c.id}"><div class="colh ${c.id}"><b>${c.name}</b><span>${ci.length}</span></div><div class="cards">${ci.map(cardHtml).join('')}</div></div>`;
+    }).join('')}</div>`;
+  } else if (view === 'tree') {
+    main.innerHTML = `<div class="tree">${Object.entries(AREAS).map(([k, a]) => {
+      const ci = list.filter(x => x.area === k);
+      if (!ci.length && areaFilter !== 'all') return '';
+      const ord = { now: 0, next: 1, back: 2, tabled: 3, done: 4 };
+      ci.sort((x, y) => ord[x.col] - ord[y.col]);
+      return `<div class="branch" style="--c:${a.col}"><div class="bh"><b>${a.name}</b><small>${ci.filter(x => x.col !== 'done').length} OPEN / ${ci.filter(x => x.col === 'done').length} SHIPPED</small></div><div class="blist">${ci.map(it => `<div class="bitem" ${it.issue ? `data-ed="${it.id}"` : ''}><span class="bstat ${it.col}">${it.col.toUpperCase()}</span><div class="binfo"><b>${it.issue ? `<span style="opacity:.55">#${it.issue}</span> ` : ''}${esc(it.title)} <span style="opacity:.5">[${it.sz}]${(it.comments && it.comments.length) ? ' · ' + it.comments.length + ' CMT' : ''}</span></b>${it.desc ? `<small>${esc(it.desc)}</small>` : ''}</div></div>`).join('')}</div></div>`;
+    }).join('')}</div>`;
+  } else {
+    const groups = new Map();
+    list.filter(x => x.col !== 'done').forEach(it => {
+      const k = (it.cyc || 'UNASSIGNED').toUpperCase();
+      if (!groups.has(k)) groups.set(k, []);
+      groups.get(k).push(it);
+    });
+    const keys = [...groups.keys()].sort((a, b) => a === 'UNASSIGNED' ? 1 : b === 'UNASSIGNED' ? -1 : a.localeCompare(b));
+    main.innerHTML = `<div class="cycles">${keys.map(k => {
+      const ci = groups.get(k);
+      return `<div class="col"><div class="colh ${k === 'CYCLE 1' ? 'now' : k === 'SAMPLING' ? 'tabled' : 'next'}"><b>${esc(k)}</b><span>${ci.length}</span></div><div class="cards">${ci.map(cardHtml).join('')}</div></div>`;
+    }).join('')}</div>`;
+  }
+}
+
+function renderComments(cmts) {
+  const el = document.getElementById('cmt-list');
+  document.getElementById('cmt-cnt').textContent = String(cmts.length);
+  if (!cmts.length) { el.innerHTML = '<div class="cdesc" style="opacity:.6">No comments yet.</div>'; return; }
+  el.innerHTML = cmts.map(c => `<div class="cmt"><div class="cmt-meta"><b>${esc(c.by)}</b><span>${esc(c.date)}</span></div><div class="cmt-txt">${esc(c.text)}</div></div>`).join('');
+  el.scrollTop = el.scrollHeight;
+}
+
+function openModal(it) {
+  if (!cfg.repo || !cfg.token) { openGhModal(); return; }
+  editItem = it || null;
+  const cur = it || { title: '', desc: '', notes: '', area: areaFilter === 'all' ? 'eng' : areaFilter, col: 'next', sz: 'M', msNum: null, comments: [] };
+  document.getElementById('mtitle').textContent = it ? `ISSUE #${it.issue}` : 'NEW GITHUB ISSUE';
+  const mi = document.getElementById('missue');
+  if (it && it.url) { mi.href = it.url; mi.textContent = `OPEN #${it.issue} ↗`; mi.style.display = 'inline-flex'; }
+  else mi.style.display = 'none';
+  document.getElementById('ftitle').value = cur.title;
+  document.getElementById('fdesc').value = cur.desc || '';
+  document.getElementById('fnotes').value = cur.notes || '';
+  document.getElementById('farea').innerHTML = Object.entries(AREAS).map(([k, a]) => `<option value="${k}" ${k === cur.area ? 'selected' : ''}>${a.name}</option>`).join('');
+  document.getElementById('fcol').innerHTML = COLS.map(c => `<option value="${c.id}" ${c.id === cur.col ? 'selected' : ''}>${c.name}</option>`).join('');
+  document.getElementById('fsize').value = cur.sz || 'M';
+  document.getElementById('fcyc').innerHTML = `<option value="">(None)</option>` + milestones.map(m => `<option value="${m.number}" ${m.number === cur.msNum ? 'selected' : ''}>${esc(m.title)}</option>`).join('');
+  document.getElementById('cmts-sec').style.display = it ? '' : 'none';
+  document.getElementById('cmt-in').value = '';
+  renderComments(cur.comments || []);
+  document.getElementById('modal').classList.add('on');
+  document.getElementById('ftitle').focus();
+}
+
+function openGhModal() {
+  document.getElementById('gh-repo').value = cfg.repo || '';
+  document.getElementById('gh-token').value = cfg.token || '';
+  setStatus();
+  document.getElementById('ghmodal').classList.add('on');
+}
+
+document.getElementById('views').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (b) { view = b.dataset.v; render(); } });
+document.getElementById('filters').addEventListener('click', e => { const b = e.target.closest('[data-ar]'); if (b) { areaFilter = b.dataset.ar; render(); } });
+document.getElementById('q').addEventListener('input', e => { q = e.target.value; render(); });
+document.getElementById('addbtn').addEventListener('click', () => openModal(null));
+document.getElementById('refbtn').addEventListener('click', () => loadFromGitHub(false));
+document.getElementById('ghbtn').addEventListener('click', openGhModal);
+document.getElementById('mcancel').addEventListener('click', () => document.getElementById('modal').classList.remove('on'));
+document.getElementById('gh-close').addEventListener('click', () => document.getElementById('ghmodal').classList.remove('on'));
+
+document.getElementById('gh-disc').addEventListener('click', () => {
+  cfg = { repo: '', token: '' }; saveCfg(cfg); items = []; errMsg = '';
+  document.getElementById('gh-repo').value = ''; document.getElementById('gh-token').value = '';
+  setStatus('Disconnected.'); render(); toast('DISCONNECTED');
+});
+
+document.getElementById('gh-save').addEventListener('click', async () => {
+  const repo = document.getElementById('gh-repo').value.trim().replace(/^https?:\/\/github\.com\//i, '').replace(/\.git$/, '').replace(/\/+$/, '');
+  const tok = document.getElementById('gh-token').value.replace(/[\s\u200B-\u200D\uFEFF]+/g, '');
+  if (!repo || !repo.includes('/')) { errMsg = 'Enter repo as owner/name'; setStatus(); return; }
+  if (!tok || /[^\x21-\x7E]/.test(tok)) { errMsg = 'Token has invalid characters — copy the raw github_pat_ token'; setStatus(); return; }
+  cfg = { repo, token: tok }; saveCfg(cfg);
+  document.getElementById('ghmodal').classList.remove('on');
+  await loadFromGitHub(false);
+});
+
+async function postComment() {
+  if (!editItem || !editItem.issue) return;
+  const inp = document.getElementById('cmt-in');
+  const text = inp.value.trim();
+  if (!text) return;
+  const btn = document.getElementById('cmt-post');
+  btn.disabled = true; busy = true; setStatus('Posting comment...');
+  try {
+    const out = await ghReq(`issues/${editItem.issue}/comments`, { method: 'POST', body: { body: text } });
+    editItem.comments = editItem.comments || [];
+    editItem.comments.push({ by: (out.user && out.user.login) || 'owner', date: (out.created_at || '').slice(0, 10), text });
+    inp.value = '';
+    renderComments(editItem.comments);
+    render();
+    toast('COMMENT POSTED TO #' + editItem.issue);
+  } catch (e) {
+    errMsg = e.message || String(e);
+    toast('COMMENT FAILED: ' + errMsg);
+  } finally {
+    btn.disabled = false; busy = false; setStatus();
+  }
+}
+document.getElementById('cmt-post').addEventListener('click', postComment);
+document.getElementById('cmt-in').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); postComment(); } });
+
+document.getElementById('msave').addEventListener('click', async () => {
+  const title = document.getElementById('ftitle').value.trim();
+  if (!title) return;
+  const area = document.getElementById('farea').value;
+  const col = document.getElementById('fcol').value;
+  const sz = document.getElementById('fsize').value;
+  const msVal = document.getElementById('fcyc').value;
+  const body = buildBody(document.getElementById('fdesc').value, document.getElementById('fnotes').value, editItem && editItem.rid);
+  const payload = {
+    title, body,
+    labels: labelsFor(area, col, sz),
+    milestone: msVal ? Number(msVal) : null
+  };
+  const btn = document.getElementById('msave');
+  btn.disabled = true; busy = true; setStatus('Saving to GitHub...');
+  try {
+    if (editItem && editItem.issue) {
+      payload.state = col === 'done' ? 'closed' : 'open';
+      await ghReq(`issues/${editItem.issue}`, { method: 'PATCH', body: payload });
+      toast('UPDATED #' + editItem.issue);
+    } else {
+      const created = await ghReq('issues', { method: 'POST', body: payload });
+      toast('CREATED #' + created.number);
+    }
+    document.getElementById('modal').classList.remove('on');
+    await loadFromGitHub(true);
+  } catch (e) {
+    errMsg = e.message || String(e);
+    toast('SAVE FAILED: ' + errMsg);
+  } finally {
+    btn.disabled = false; busy = false; setStatus();
+  }
+});
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    document.getElementById('modal').classList.remove('on');
+    document.getElementById('ghmodal').classList.remove('on');
+  }
+});
+
+const mainEl = document.getElementById('main');
+mainEl.addEventListener('click', e => {
+  const mv = e.target.closest('[data-mv]');
+  if (mv) { const [id, to] = mv.dataset.mv.split(':'); const it = items.find(x => x.id === id); if (it) moveIssue(it, to); return; }
+  const ed = e.target.closest('[data-ed]');
+  if (ed) { const it = items.find(x => x.id === ed.dataset.ed); if (it) openModal(it); }
+});
+mainEl.addEventListener('dragstart', e => { const c = e.target.closest('.card[draggable="true"]'); if (!c) return; dragId = c.dataset.id; c.classList.add('drag'); });
+mainEl.addEventListener('dragend', e => { const c = e.target.closest('.card'); if (c) c.classList.remove('drag'); dragId = null; document.querySelectorAll('.col.over').forEach(x => x.classList.remove('over')); });
+mainEl.addEventListener('dragover', e => { const col = e.target.closest('.col[data-col]'); if (!col || !dragId) return; e.preventDefault(); col.classList.add('over'); });
+mainEl.addEventListener('dragleave', e => { const col = e.target.closest('.col[data-col]'); if (col) col.classList.remove('over'); });
+mainEl.addEventListener('drop', e => {
+  const col = e.target.closest('.col[data-col]'); if (!col || !dragId) return; e.preventDefault(); col.classList.remove('over');
+  const it = items.find(x => x.id === dragId); if (it && it.col !== col.dataset.col) moveIssue(it, col.dataset.col);
+});
+
+render();
+setStatus();
+if (cfg.repo && cfg.token) loadFromGitHub(true);
+</script>
+</body>
+</html>
