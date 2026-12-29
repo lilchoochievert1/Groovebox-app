@@ -132,10 +132,28 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); 
 .ghdot.err { background: #e06b50; }
 .ghhint { font-size: 10px; color: var(--ink2); line-height: 1.6; background: #050504; border: 1px solid var(--line); padding: 9px; }
 .ghhint code { color: var(--ink); }
-@media (max-width: 640px) {
+.kwrap { flex: 1 1 auto; min-height: 0; width: 100%; display: flex; flex-direction: column; }
+.coltabs { display: none; }
+@media (max-width: 720px) {
   .top { padding: 8px 10px; gap: 6px; }
-  .q { width: 130px; }
-  .board { padding: 8px; gap: 8px; }
+  .brand { font-size: 16px; }
+  .vsw button { height: 28px; padding: 0 8px; font-size: 9.5px; }
+  .filters { width: 100%; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+  .filters::-webkit-scrollbar { display: none; }
+  .chip { flex: 0 0 auto; height: 26px; padding: 0 8px; }
+  .topr { width: 100%; margin-left: 0; }
+  .q { flex: 1 1 90px; width: auto; min-width: 0; height: 28px; }
+  .btn { height: 28px; padding: 0 9px; font-size: 9.5px; }
+  .coltabs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; padding: 8px 8px 0; flex: 0 0 auto; }
+  .coltab { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 6px 2px; background: #0a0a09; border: 1px solid var(--line); border-top: 2px solid var(--c, var(--ink3)); color: var(--ink2); font: 9.5px var(--wide); letter-spacing: .03em; cursor: pointer; }
+  .coltab span { font-size: 9px; opacity: .75; }
+  .coltab.on { background: color-mix(in srgb, var(--c, var(--ink)) 18%, #0a0a09); border-color: var(--c, var(--ink)); color: var(--ink); }
+  .board { display: block; padding: 8px; overflow-x: hidden; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+  .board .col { display: none; }
+  .board .col.active { display: flex; }
+  .board .col .colh { display: none; }
+  .board .cards { overflow: visible; padding: 8px; }
+  .tree, .cycles { grid-template-columns: 1fr; padding: 8px; gap: 8px; }
 }
 </style>
 </head>
@@ -217,11 +235,11 @@ const AREAS = {
   plat: { name: 'PLATFORMS',  col: 'var(--c-plat)', label: 'area:platforms' },
 };
 const COLS = [
-  { id: 'now',    name: 'NOW (ACTIVE)', label: 'now' },
-  { id: 'next',   name: 'UP NEXT',      label: 'next' },
-  { id: 'back',   name: 'BACKLOG',      label: 'backlog' },
-  { id: 'tabled', name: 'TABLED',       label: 'tabled' },
-  { id: 'done',   name: 'SHIPPED',      label: '' },
+  { id: 'now',    name: 'NOW (ACTIVE)', short: 'NOW',  col: '#b8b56a', label: 'now' },
+  { id: 'next',   name: 'UP NEXT',      short: 'NEXT', col: '#7fa8c8', label: 'next' },
+  { id: 'back',   name: 'BACKLOG',      short: 'BACK', col: '#6c6860', label: 'backlog' },
+  { id: 'tabled', name: 'TABLED',       short: 'TBL',  col: '#b87f9b', label: 'tabled' },
+  { id: 'done',   name: 'SHIPPED',      short: 'DONE', col: '#6fa5a3', label: '' },
 ];
 const LABEL_TO_AREA = Object.fromEntries(Object.entries(AREAS).map(([k, v]) => [v.label, k]));
 const LABEL_TO_COL = { now: 'now', next: 'next', backlog: 'back', tabled: 'tabled' };
@@ -235,7 +253,7 @@ function loadCfg() {
 function saveCfg(c) { try { localStorage.setItem(GH_KEY, JSON.stringify(c)); } catch (e) {} }
 
 let cfg = loadCfg();
-let items = [], milestones = [], view = 'kanban', areaFilter = 'all', q = '', dragId = null, editItem = null;
+let items = [], milestones = [], view = 'kanban', activeCol = 'now', areaFilter = 'all', q = '', dragId = null, editItem = null;
 let busy = false, errMsg = '';
 
 function toast(msg) { const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(t._t); t._t = setTimeout(() => t.classList.remove('on'), 2400); }
@@ -448,10 +466,12 @@ function render() {
   }
   const list = filtered();
   if (view === 'kanban') {
-    main.innerHTML = `<div class="board">${COLS.map(c => {
-      const ci = list.filter(x => x.col === c.id);
-      return `<div class="col" data-col="${c.id}"><div class="colh ${c.id}"><b>${c.name}</b><span>${ci.length}</span></div><div class="cards">${ci.map(cardHtml).join('')}</div></div>`;
-    }).join('')}</div>`;
+    const counts = Object.fromEntries(COLS.map(c => [c.id, list.filter(x => x.col === c.id)]));
+    const tabs = `<div class="coltabs">${COLS.map(c => `<button class="coltab ${activeCol === c.id ? 'on' : ''}" style="--c:${c.col}" data-coltab="${c.id}"><b>${c.short}</b><span>${counts[c.id].length}</span></button>`).join('')}</div>`;
+    main.innerHTML = `<div class="kwrap">${tabs}<div class="board">${COLS.map(c => {
+      const ci = counts[c.id];
+      return `<div class="col ${activeCol === c.id ? 'active' : ''}" data-col="${c.id}"><div class="colh ${c.id}"><b>${c.name}</b><span>${ci.length}</span></div><div class="cards">${ci.map(cardHtml).join('')}</div></div>`;
+    }).join('')}</div></div>`;
   } else if (view === 'tree') {
     main.innerHTML = `<div class="tree">${Object.entries(AREAS).map(([k, a]) => {
       const ci = list.filter(x => x.area === k);
@@ -605,6 +625,8 @@ document.addEventListener('keydown', e => {
 
 const mainEl = document.getElementById('main');
 mainEl.addEventListener('click', e => {
+  const ct = e.target.closest('[data-coltab]');
+  if (ct) { activeCol = ct.dataset.coltab; render(); return; }
   const mv = e.target.closest('[data-mv]');
   if (mv) { const [id, to] = mv.dataset.mv.split(':'); const it = items.find(x => x.id === id); if (it) moveIssue(it, to); return; }
   const ed = e.target.closest('[data-ed]');
