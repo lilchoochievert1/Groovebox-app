@@ -53,8 +53,8 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); 
 .gate-box p { margin: 0; font-size: 10.5px; color: var(--ink2); line-height: 1.65; }
 
 /* kanban board */
-.board { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; padding: 12px 14px; overflow: hidden; }
-.col { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--panel); border: 1px solid var(--line); }
+.board { flex: 1 1 auto; min-height: 0; width: 100%; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; padding: 12px 14px; overflow-x: hidden; overflow-y: hidden; }
+.col { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--panel); border: 1px solid var(--line); overflow: hidden; }
 .col.over { border-color: var(--ink); background: #121210; }
 .colh { display: flex; align-items: center; gap: 6px; padding: 10px 12px; border-bottom: 1px solid var(--line); background: #060605; }
 .colh b { font-size: 11px; font-weight: 400; letter-spacing: .06em; color: var(--ink); }
@@ -64,13 +64,13 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); 
 .colh.back { border-top: 2px solid var(--ink3); }
 .colh.tabled { border-top: 2px solid #b87f9b; }
 .colh.done { border-top: 2px solid #6fa5a3; }
-.cards { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 9px; display: flex; flex-direction: column; gap: 9px; }
+.cards { flex: 1 1 auto; min-height: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior-x: none; padding: 9px; display: flex; flex-direction: column; gap: 9px; }
 
 /* card */
-.card { background: var(--card); border: 1px solid var(--line); border-left: 3px solid var(--c, var(--ink3)); padding: 10px 11px; cursor: grab; display: flex; flex-direction: column; gap: 6px; transition: border-color .12s; min-width: 0; }
+.card { background: var(--card); border: 1px solid var(--line); border-left: 3px solid var(--c, var(--ink3)); padding: 10px 11px; cursor: grab; display: flex; flex-direction: column; gap: 6px; transition: border-color .12s; min-width: 0; max-width: 100%; }
 .card:hover { border-color: var(--ink3); border-left-color: var(--c, var(--ink)); }
 .card.drag { opacity: .4; }
-.ctop { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+.ctop { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; min-width: 0; }
 .ctag { font-size: 10px; letter-spacing: .04em; color: var(--c, var(--ink2)); }
 .csz { margin-left: auto; font: 10px var(--wide); color: var(--ink2); border: 1px solid var(--line); padding: 1px 5px; }
 .ccyc { font-size: 10px; color: #000; background: var(--c, var(--ink)); padding: 1px 5px; letter-spacing: .03em; }
@@ -132,9 +132,11 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); 
 .ghdot.err { background: #e06b50; }
 .ghhint { font-size: 10px; color: var(--ink2); line-height: 1.6; background: #050504; border: 1px solid var(--line); padding: 9px; }
 .ghhint code { color: var(--ink); }
-.kwrap { flex: 1 1 auto; min-height: 0; width: 100%; display: flex; flex-direction: column; }
-.coltabs { display: none; }
 @media (max-width: 960px) {
+  .board { grid-template-columns: repeat(5, 86vw); overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scroll-padding-inline: 10px; padding: 8px 10px; gap: 10px; -webkit-overflow-scrolling: touch; }
+  .col { scroll-snap-align: start; scroll-snap-stop: always; }
+}
+@media (max-width: 720px) {
   .top { padding: 8px 10px; gap: 6px; }
   .brand { font-size: 16px; }
   .vsw button { height: 28px; padding: 0 8px; font-size: 9.5px; }
@@ -144,15 +146,6 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); 
   .topr { width: 100%; margin-left: 0; }
   .q { flex: 1 1 90px; width: auto; min-width: 0; height: 28px; }
   .btn { height: 28px; padding: 0 9px; font-size: 9.5px; }
-  .coltabs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; padding: 8px 8px 0; flex: 0 0 auto; }
-  .coltab { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 6px 2px; background: #0a0a09; border: 1px solid var(--line); border-top: 2px solid var(--c, var(--ink3)); color: var(--ink2); font: 9.5px var(--wide); letter-spacing: .03em; cursor: pointer; }
-  .coltab span { font-size: 9px; opacity: .75; }
-  .coltab.on { background: color-mix(in srgb, var(--c, var(--ink)) 18%, #0a0a09); border-color: var(--c, var(--ink)); color: var(--ink); }
-  .board { display: block; padding: 8px; overflow-x: hidden; overflow-y: auto; -webkit-overflow-scrolling: touch; }
-  .board .col { display: none; }
-  .board .col.active { display: flex; }
-  .board .col .colh { display: none; }
-  .board .cards { overflow: visible; padding: 8px; }
   .tree, .cycles { grid-template-columns: 1fr; padding: 8px; gap: 8px; }
 }
 </style>
@@ -466,12 +459,10 @@ function render() {
   }
   const list = filtered();
   if (view === 'kanban') {
-    const counts = Object.fromEntries(COLS.map(c => [c.id, list.filter(x => x.col === c.id)]));
-    const tabs = `<div class="coltabs">${COLS.map(c => `<button class="coltab ${activeCol === c.id ? 'on' : ''}" style="--c:${c.col}" data-coltab="${c.id}"><b>${c.short}</b><span>${counts[c.id].length}</span></button>`).join('')}</div>`;
-    main.innerHTML = `<div class="kwrap">${tabs}<div class="board">${COLS.map(c => {
-      const ci = counts[c.id];
-      return `<div class="col ${activeCol === c.id ? 'active' : ''}" data-col="${c.id}"><div class="colh ${c.id}"><b>${c.name}</b><span>${ci.length}</span></div><div class="cards">${ci.map(cardHtml).join('')}</div></div>`;
-    }).join('')}</div></div>`;
+    main.innerHTML = `<div class="board">${COLS.map(c => {
+      const ci = list.filter(x => x.col === c.id);
+      return `<div class="col" data-col="${c.id}"><div class="colh ${c.id}"><b>${c.name}</b><span>${ci.length}</span></div><div class="cards">${ci.map(cardHtml).join('')}</div></div>`;
+    }).join('')}</div>`;
   } else if (view === 'tree') {
     main.innerHTML = `<div class="tree">${Object.entries(AREAS).map(([k, a]) => {
       const ci = list.filter(x => x.area === k);
