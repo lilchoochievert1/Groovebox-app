@@ -1774,9 +1774,7 @@ html body .knob .kl, html body .kl { letter-spacing: -.06em !important; }
 html body select[data-xy] { padding-left: 3px !important; padding-right: 13px !important; letter-spacing: -.07em !important; }
 html body .pfh.mch > .mcpad b { font-size: 10px !important; letter-spacing: -.09em !important; }
 html body.look2 .bg-bcell b, html body.look2 .bg-bcell span { font-size: 9px !important; letter-spacing: -.1em !important; }
-html body.look2 .sess .th { container-type: inline-size; overflow: hidden; min-width: 0; padding: 2px 2px !important; }
-html body.look2 .sess .th small { font-size: clamp(6.5px, 19cqi, 9px) !important; letter-spacing: -.06em !important; max-width: 100%; overflow: hidden; }
-html body.look2 .sess .th small.long { font-size: clamp(6px, 16cqi, 8.5px) !important; letter-spacing: -.08em !important; }
+html body.look2 .sess .th small { font-size: 8px !important; letter-spacing: -.08em !important; }
 .btn[data-act^="pmode"] { padding-left: 8px !important; padding-right: 2px !important; letter-spacing: -.07em !important; }
 /* four sequencer names never fit one row of a phone: two and two */
 .chips:has(> [data-act^="gx_add"]) { flex-wrap: wrap; } .chips > .btn[data-act^="gx_add"] { flex: 1 1 40% !important; }
@@ -1987,7 +1985,7 @@ const ENGINES = {
     extra: ['Scan', 'Bright', 'Snap', 'Length', 'Hold', 'Depth'],   // the auto-scan and the morph envelope: on the MOD, lane and macro lists, off (neutral) until used
     defs: { 'Pos A': .3, 'Pos B': .6, Mix: .5, FM: 0, Detune: .56, Semi: .5, Formant: 0, Unison: 0, Sub: 0, Noise: 0, Fold: 0, Drift: .1, Scan: 0, Bright: 1, Snap: .6, Length: .45, Hold: 0, Depth: .5 },
     pick: ['Table A', WT_ALL] },
-  plaits: { label: NM.osc, tag: NMU('osc'), desc: 'Macro oscillator: 24 models in three colours, from analogue and FM to chords, speech, strings and drums', drum: false, params: ['Harmonics', 'Timbre', 'Morph', 'Decay', 'Env>Timbre', 'Env>Morph', 'LPG', 'Env>Pitch'] },
+  plaits: { label: NM.osc, tag: 'MACR', desc: 'Macro oscillator: 24 models in three colours, from analogue and FM to chords, speech, strings and drums', drum: false, params: ['Harmonics', 'Timbre', 'Morph', 'Decay', 'Env>Timbre', 'Env>Morph', 'LPG', 'Env>Pitch'] },
   fmchip: { label: 'FM', tag: 'FM', desc: 'Yamaha FM chips: the Mega Drive YM2612 (GEN) and the arcade YM2151 (ARC)', drum: false, params: ['Algo', 'Feedback', 'Ratio', 'Index', 'Snap', 'Length', 'Hold', 'Spread'],
     pick: ['Patch', ['GEN E-Piano', 'GEN Slap Bass', 'GEN Brass', 'GEN Synth Lead', 'GEN Bell', 'GEN Organ', 'GEN Pluck', 'GEN Pad', 'GEN Growl Bass', 'ARC Brass', 'ARC Marimba', 'ARC Glass Pad', 'ARC Synth Bass', 'ARC Chorus Lead', 'ARC Vibraphone', 'ARC Strings', 'ARC Zap']] },
   fm4: { label: 'FM', tag: 'FM', desc: 'Four-operator FM played from twelve macros (algorithm, harmonics, brightness, motion, formant, bite, detune, transient, body, vibrato, movement, warp), plus the Genesis and arcade chip patches', drum: false,
@@ -1998,7 +1996,7 @@ const ENGINES = {
     defs: { Start: 0, End: 1, Slice: 0, Tune: .5, 'Slice atk': 0, 'Slice dec': 1, Stutter: 0, Level: .95, Pan: .5, Filter: .5, Reverse: 0 } },
   looper: { label: 'Looper', tag: 'LOOP', smp: true, desc: 'Phase-locked long loops & vocals', drum: false, params: ['Start', 'Length', 'Nudge', 'Pitch', 'Tone', 'Level'], extra: ['End', 'Window', 'Fade'],
     defs: { Start: 0, Length: .6, Nudge: .5, Pitch: .5, Tone: .5, Level: .95, End: 1, Window: .4, Fade: .15 } },
-  drums: { label: 'Drum Sampler', tag: 'DRUMS', desc: '8 pads, each with its own sample', drum: true, params: ['Tune', 'Decay', 'Tone', 'Drive'],
+  drums: { label: 'Drum Sampler', tag: 'DRUM', desc: '8 pads, each with its own sample', drum: true, params: ['Tune', 'Decay', 'Tone', 'Drive'],
     pick: ['Kit', ['Tape 808', 'Dusty 909', 'Rim & wood', 'Lo-fi break']] },
   breaks: { label: 'Breaks', tag: 'BRKS', brk: true, desc: 'Drum breaks cut into slices: each octave (or two) is a different break, and the notes are the slices', drum: false, params: ['Tune', 'Tail', 'Nudge'],
     defs: { Tune: .5, Tail: 0, Nudge: .5 } },
@@ -4078,9 +4076,9 @@ function pageMaster() {
   const grm = id => `<div class="mgr"><span>GR</span><div class="hrow2"><i data-mgr="${id}"></i></div><b data-mgrv="${id}">0.0</b></div>`;
   const limOn = S.theme.lim !== 'off';
   const tapePres = [['reel', 'REEL'], ['cassette', 'CASS'], ['vhs', 'VHS'], ['sp303', 'SP-303']].map(([id, lbl]) => `<button class="btn sm ${tp.on && tp.pre === id ? 'on' : ''}" data-act="tape_pre:${id}">${lbl}</button>`).join('');
-  const tapeCard = (tp.added || tp.on)
-    ? `<div class="fxc ${tp.on ? 'open' : 'off'}" style="--c:${MST_COL}"><div class="fxh"><span class="fxn">6</span><b>TAPE MACHINE</b><span class="grow"></span><button class="btn sm ${tp.on ? 'on' : ''}" data-act="tape_tog">${tp.on ? 'ON' : 'OFF'}</button><button class="btn sm" data-act="tape_rem" aria-label="Remove Tape Machine">×</button></div><div style="padding:6px 8px 0"><div class="seg-rail">${tapePres}</div></div><div class="knobs k8">${tk('sat', 'Sat', 'T:driveCurve', .48)}${tk('wow', 'Wow', 'T:chorusDetune', .32)}${tk('flut', 'Flutter', 'T:chorusRate', .22)}${tk('tone', 'Tone', 'T:hfRoll', .62, v => fmtHz(1800 * Math.pow(10, v)))}${tk('chew', 'Chew', 'T:grainSwarm', .18)}${tk('mix', 'Mix', 'T:lensMix', 1)}</div></div>`
-    : `<div class="rowline" style="padding:6px 0 2px"><button class="btn" style="width:100%" data-act="tape_add">+ TAPE MACHINE</button></div>`;
+  const tapeCard = tp.on
+    ? `<div class="fxc open" style="--c:${MST_COL}"><div class="fxh"><span class="fxn">6</span><b>TAPE MACHINE</b><span class="grow"></span><button class="btn sm on" data-act="tape_tog">ON</button><button class="btn sm" data-act="tape_rem" aria-label="Remove Tape Machine">×</button></div><div style="padding:6px 8px 0"><div class="seg-rail">${tapePres}</div></div><div class="knobs k8">${tk('sat', 'Sat', 'T:driveCurve', .48)}${tk('wow', 'Wow', 'T:chorusDetune', .32)}${tk('flut', 'Flutter', 'T:chorusRate', .22)}${tk('tone', 'Tone', 'T:hfRoll', .62, v => fmtHz(1800 * Math.pow(10, v)))}${tk('chew', 'Chew', 'T:grainSwarm', .18)}${tk('mix', 'Mix', 'T:lensMix', 1)}</div></div>`
+    : '';
   return `<div class="fxc mmeters"><canvas class="mspec" id="mspec" aria-label="Spectrum of the whole mix"></canvas><div class="mrow"><span>MOMENTARY</span><b data-mlufs="4">--</b><span>SHORT-TERM</span><b data-mlufs="5">--</b><span>LUFS</span></div><div class="mrow"><span>PEAK</span><b data-mpk>--</b><span>CORRELATION</span><div class="hb corr"><i data-mcorr></i></div><b data-mcorrv>--</b></div></div>`
     + (typeof gbBounceHtml === 'function' ? gbBounceHtml() : '')
     + card(1, 'GAIN', `<div class="knobs">${k('gain', 'Gain', 'T:gainMeter', .5)}</div>`)
@@ -4293,7 +4291,7 @@ function drawSession() {
   const N = tracks.length, dense = N > 5, cols = `22px repeat(${N}, minmax(0, 54px))${N < 8 ? ' 24px' : ''}`;
   let h = `<div></div>`;
   const ord = sessOrder();
-  ord.forEach((i, pos) => { const t = tracks[i], tg = ENGINES[t.engine].tag; h += `<button class="th ${i === S.track ? 'on' : ''}" style="--c:${t.color}" data-act="track-open:${i}">${pos + 1}<small${tg.length >= 5 ? ' class="long"' : ''}>${tg}</small></button>`; });
+  ord.forEach((i, pos) => { const t = tracks[i]; h += `<button class="th ${i === S.track ? 'on' : ''}" style="--c:${t.color}" data-act="track-open:${i}">${pos + 1}<small>${ENGINES[t.engine].tag}</small></button>`; });
   if (N < 8) h += `<button class="addtrk" data-act="addtrack" aria-label="Add track">+</button>`;
   const cc = S.clipCopy && tracks[S.clipCopy.i] && tracks[S.clipCopy.i].clips[S.clipCopy.s] ? S.clipCopy : (S.clipCopy = null);
   const cpBar = cc ? `<div class="cpbar" style="--c:${tracks[cc.i].color}"><b>COPY T${trkNum(cc.i)} S${cc.s + 1} — TAP SLOTS</b><button class="btn sm ${cc.to.length ? 'on' : ''}" data-act="clippaste" ${cc.to.length ? '' : 'disabled'}>PASTE${cc.to.length ? ' (' + cc.to.length + ')' : ''}</button><button class="btn sm" data-act="clipcancel">CANCEL</button></div>` : '';
