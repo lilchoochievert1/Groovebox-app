@@ -1806,13 +1806,20 @@ html body .sp.lk::after { content: ''; position: absolute; left: 50%; bottom: 2p
 /* mod page: tabs with room around their words, a full-size +, and drawn shapes in the LFO shape menu */
 html body .modtabs .btn { padding-left: 9px !important; padding-right: 9px !important; letter-spacing: 0 !important; }
 html body .modtabs .btn.modplus { min-width: 38px; font-size: 16px; }
-html body .gdraw-grid .btn:not(:has(small)) { justify-content: center !important; }   /* drawing and name sit together in the middle, clear of the edge */
+/* the nudge square: same size and jolt as the die */
+.gdice .gnudge { display: block; width: 100%; height: auto; aspect-ratio: 1 / 1; }
+/* a tile with a drawing: left aligned, with room between the drawing and the button's side */
+html body .gdraw-grid .btn:has(.gt-ico) { padding-left: 18px !important; }
+html body .opt:has(> .opt-top > svg) { padding-left: 16px; }
 html body .gdraw-grid .btn .gt-ico.gt-wave { width: 44px; height: 28px; stroke-width: 1; }
 /* every page but SRC (which has its own margins) keeps its buttons off the screen's frame and corner brackets */
 html body .page.inset { box-sizing: border-box; padding-left: 7px; padding-right: 7px; }
 /* the four chaos model names fit whole: each as wide as its name */
 html body .seg-rail:has([data-act^="chaos_m"]) { display: flex !important; }
 html body .seg-rail .btn[data-act^="chaos_m"] { flex: 1 1 auto !important; width: auto !important; padding-left: 1px !important; padding-right: 1px !important; letter-spacing: -.05em !important; }
+/* WRITE and PHRASE keep their whole word; the bar boxes between them give way */
+html body .gph > .btn { padding-left: 8px !important; padding-right: 8px !important; }
+html body .gph > .gbars { min-width: 0; }
 </style>
 
 <div id="app">
@@ -3888,6 +3895,12 @@ function mxBarDown(e, bar) {   // drag the window, or touch anywhere on the bar 
   addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', up);
   to(e.clientX);
 }
+/* CHAOS NUDGE: a square you press, like Pachinko's die, showing the two loops of the attractor it kicks */
+const NUDGE_ART = (() => {
+  let dots = '';
+  for (let i = 0; i < 44; i++) { const a = i / 44 * 2 * Math.PI; dots += `<circle cx="${(24 + 15 * Math.sin(a)).toFixed(1)}" cy="${(24 + 9 * Math.sin(2 * a)).toFixed(1)}" r="1" opacity="${(.35 + .65 * i / 43).toFixed(2)}"/>`; }
+  return `<svg class="gnudge" viewBox="0 0 48 48" aria-hidden="true"><rect x="2" y="2" width="44" height="44" fill="none" stroke="currentColor" opacity=".55"/><g fill="currentColor">${dots}<circle cx="24" cy="24" r="3.2"/></g></svg>`;
+})();
 function pageMod(t) {
   const added = xmodsOf(t), canAdd = Object.keys(XMODS).filter(k => !added.includes(k));
   let view = S.modView === 'src' || XMODS[S.modView] || (S.modView === 'lanes' && lanesAt() === 'mod') ? S.modView : 'route';
@@ -3915,7 +3928,7 @@ function pageMod(t) {
     const K = (label, key, glyph, def, fmt) => knob(label, () => c[key] ?? def, v => { c[key] = v; }, { def, key: null, size: sz, glyph, fmt });
     const rail = `<div class="seg-rail" style="margin:2px 0 4px">${CHAOS_MODELS.map((nm, i) => `<button class="btn sm ${(c.model || 0) === i ? 'on' : ''}" data-act="chaos_m:${i}">${nm}</button>`).join('')}</div>`;
     const acts = `<div class="rowline" style="margin:2px 0 4px;gap:6px"><span class="grow"></span>${compact ? '' : '<button class="btn sm" data-act="modrm:chaos" aria-label="Remove CHAOS from this track">REMOVE</button>'}</div>`;
-    const kn = `<div class="knobs ${compact ? 'mk' : ''}">${K('Rate', 'rate', 'T:swRate', .48, v => (.06 * Math.pow(80, v)).toFixed(2) + 'x')}${K('Chaos', 'chaos', 'T:paJit', .58)}${K('Smooth', 'smooth', 'T:swSmooth', .22)}${K('Spread', 'spread', 'T:paSpr', .85)}${K('Bias', 'bias', 'T:paBias', .5, v => (v >= .5 ? '+' : '') + Math.round((v - .5) * 100))}<div class="knob gdicew"><span class="kl">NUDGE</span><button class="gdice" data-act="chaos_nudge" aria-label="Nudge the attractor"><canvas class="gdice-cv" width="48" height="48" data-die="${S.chaosDie || 0}"></canvas></button></div></div>`;
+    const kn = `<div class="knobs ${compact ? 'mk' : ''}">${K('Rate', 'rate', 'T:swRate', .48, v => (.06 * Math.pow(80, v)).toFixed(2) + 'x')}${K('Chaos', 'chaos', 'T:paJit', .58)}${K('Smooth', 'smooth', 'T:swSmooth', .22)}${K('Spread', 'spread', 'T:paSpr', .85)}${K('Bias', 'bias', 'T:paBias', .5, v => (v >= .5 ? '+' : '') + Math.round((v - .5) * 100))}<div class="knob gdicew"><span class="kl">NUDGE</span><button class="gdice" data-act="chaos_nudge" aria-label="Nudge the attractor">${NUDGE_ART}</button></div></div>`;
     return rail + (compact ? '' : acts) + kn;
   };
   if (view === 'chaos') return tabs + `<div class="chscopes">${scope(XMODS.chaos.srcs)}<canvas id="chphase" class="chphase" aria-label="Strange attractor 2D phase portrait"></canvas></div>` + chaosPanel(false);
@@ -5643,7 +5656,7 @@ document.addEventListener('click', e => {
     case 'tape_tog': { const tp = tapeOf(); tp.on = !tp.on; renderPage(''); return; }
     case 'tape_pre': { const tp = tapeOf(), pr = TAPE_PRESETS[x]; if (pr) Object.assign(tp, pr, { on: true, pre: x }); renderPage(''); return; }
     case 'chaos_m': { const c = chaosCfgOf(t); c.model = Math.max(0, Math.min(3, +x || 0)); chaosReset(S.track, c.model, false); renderPage(''); return; }
-    case 'chaos_nudge': { const c = chaosCfgOf(t); chaosReset(S.track, c.model, true); S.chaosDie = ((S.chaosDie || 0) + 1) % 6; if (typeof rollDie === 'function') rollDie(); return; }
+    case 'chaos_nudge': { const c = chaosCfgOf(t); chaosReset(S.track, c.model, true); const b = document.querySelector('#page [data-act="chaos_nudge"]'); if (b) { b.classList.remove('roll'); void b.offsetWidth; b.classList.add('roll'); } return; }
     case 'mxjump': S.modSel = x; S.mxX = Math.max(0, modSrcsShown(t).indexOf(x)) * 57; renderPage(''); return;   // 57: a column and its gap
     case 'mshide': { S.modHide = S.modHide || {}; S.modHide[x] = !S.modHide[x]; renderPage(''); return; }
     case 'xyhold': t.xyhold = t.xyhold === false; renderDock(); return;
@@ -12810,7 +12823,7 @@ function notePageGen(t) {
     const c = genShown(g), cb = g.cart, b = cb.bars || [], ed = cb.edit >= 0 && b[cb.edit] ? cb.edit : -1;
     const mini = x => `<i class="gm">${x.cells.map(q => `<u class="${q.g ? 'on' : ''}"></u>`).join('')}</i>`;
     const wr = !!S.gWrite;
-    const strip = `<div class="gph ${wr ? 'wr' : ''}" id="gph">${chip('gx_write', 'WRITE', wr, '0 0 54px')}<div class="gbars">${[0, 1, 2, 3].map(n => `<div class="gbs ${b[n] ? '' : 'nil'} ${ed === n ? 'ed' : ''}" data-bar="${n}"><b>${n + 1}</b>${b[n] ? mini(b[n]) : ''}</div>`).join('')}</div>${chip('gx_phrase:' + (cb.phrase ? 0 : 1), 'PHRASE', !!cb.phrase, '0 0 58px')}</div>`;
+    const strip = `<div class="gph ${wr ? 'wr' : ''}" id="gph">${chip('gx_write', 'WRITE', wr, '0 0 auto')}<div class="gbars">${[0, 1, 2, 3].map(n => `<div class="gbs ${b[n] ? '' : 'nil'} ${ed === n ? 'ed' : ''}" data-bar="${n}"><b>${n + 1}</b>${b[n] ? mini(b[n]) : ''}</div>`).join('')}</div>${chip('gx_phrase:' + (cb.phrase ? 0 : 1), 'PHRASE', !!cb.phrase, '0 0 auto')}</div>`;
     const cExtra = step('xd', 'X CLOCK', GEN_DIRS_S, c.xd) + step('yd', 'Y CLOCK', GEN_DIRS_S, c.yd) + step('ye', 'Y MOVES', ['WRAP', '1', '2', '4', '8'], c.yevery === 0 ? 0 : c.yevery === 1 ? 1 : c.yevery === 2 ? 2 : c.yevery === 4 ? 3 : 4, true);
     return head + strip + `<div class="cart ${ed >= 0 ? 'ed' : ''}" id="cart">${c.cells.map((cell, i) => genCell(cell, i, false)).join('')}</div>` + foot(cExtra);
   }
@@ -12835,8 +12848,13 @@ function genAct(act, x, y) {
   const t = tr(), k = genEditIdx(t); let g = genOf(t);
   const play = () => { if (t.play !== k) t.queue = k; };   // a generator clip sounds while it plays: launch it (on the next bar)
   switch (act) {
-    case 'gx_menu': S.page = GEN_PAGE; renderHeader(); renderStrip(); renderPage(''); if (!g) genMenu(); return;   // + goes straight to the choices
-    case 'gx_add': { const ng = genAttach(t, genNew(x), k); if (x === 'voice') { ng.on = false; if (typeof VC !== 'undefined') { VC.userMode = false; VC.msg = ''; } } else { genRestart(ng); play(); } S.page = GEN_PAGE; renderStrip(); renderPage(''); if (isDrum(t) && S.panes && S.panes.seq && typeof paintDgrid === 'function') paintDgrid(); return; }
+    case 'gx_menu': {   // + with nothing there yet: the choices come up over the screen you are on; only picking one takes you to its page
+      if (g) { S.page = GEN_PAGE; renderHeader(); renderStrip(); renderPage(''); return; }
+      document.querySelectorAll('body > select[data-genpick]').forEach(el => el.remove());
+      const types = isDrum(t) ? [...Object.keys(DRUMGEN).map(ty => [ty, DRUMGEN[ty].name.toUpperCase()]), ['voice', 'BEATBOX']] : genTypes();
+      document.body.insertAdjacentHTML('beforeend', genPick(isDrum(t) ? 'Drummer' : 'Sequencer', types, '', ''));
+      gmenuOpen(document.body.lastElementChild); return; }
+    case 'gx_add': { const ng = genAttach(t, genNew(x), k); if (x === 'voice') { ng.on = false; if (typeof VC !== 'undefined') { VC.userMode = false; VC.msg = ''; } } else { genRestart(ng); play(); } S.page = GEN_PAGE; renderHeader(); renderStrip(); renderPage(''); if (isDrum(t) && S.panes && S.panes.seq && typeof paintDgrid === 'function') paintDgrid(); return; }
     case 'gx_type': S.gClip = false; if (g && g.type !== x) { g.type = x; if (x === 'voice') { g.on = false; if (typeof VC !== 'undefined') VC.userMode = false; } else { if (typeof DRUMGEN !== 'undefined' && DRUMGEN[x]) g.m = Object.assign({}, DRUMGEN[x].defs, g.m); genRestart(g); } } renderPage(''); if (isDrum(t) && S.panes && S.panes.seq && typeof paintDgrid === 'function') paintDgrid(); return;
     case 'gx_on': if (g) { g.on = x === '1'; if (g.on) { genRestart(g); play(); } } renderPage(''); if (isDrum(t) && S.panes && S.panes.seq && typeof paintDgrid === 'function') paintDgrid(); return;
     case 'gx_del': S.gClip = false; if (g) { genDetach(t, k); if (!genAny(t)) S.page = 0; renderStrip(); renderPage(''); if (isDrum(t) && S.panes && S.panes.seq && typeof paintDgrid === 'function') paintDgrid(); } return;
