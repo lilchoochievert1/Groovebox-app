@@ -76,16 +76,19 @@ function gmenuOpen(s) {
   const isFlat = !s.matches(GM_PARAM) && !gm2(s) && !s.querySelector('optgroup');
   const flatOpts = isFlat ? [...s.children].filter(c => c.tagName === 'OPTION' && !c.hidden) : [];
   const name = (gmenuLabel(s) || 'SELECT').toUpperCase();
+  const hasDesc = flatOpts.some(o => o.dataset && o.dataset.desc);
   const popRow = o => {
     const on = o.selected || 'cur' in o.dataset;
     const ico = gmTileIcon(name, o.textContent);
-    return `<button class="btn sm ${on ? 'on' : ''}" data-gm="${o.index}" ${o.disabled ? 'disabled' : ''}><span class="gt-lbl">${ico}<b>${o.textContent}</b></span></button>`;
+    const d = o.dataset && o.dataset.desc ? `<small>${o.dataset.desc}</small>` : '';
+    const inner = hasDesc ? `<span class="gt-txt"><b>${o.textContent}</b>${d}</span>` : `<b>${o.textContent}</b>`;
+    return `<button class="btn sm ${on ? 'on' : ''}" data-gm="${o.index}" ${o.disabled ? 'disabled' : ''}><span class="gt-lbl">${ico}${inner}</span></button>`;
   };
   const chip = o => `<button class="btn ${o.selected || 'cur' in o.dataset ? 'on' : ''}" data-gm="${o.index}" ${o.disabled ? 'disabled' : ''}>${o.textContent}</button>`;
   let body = '', loose = [];
   const flush = () => { if (loose.length) { body += `<div class="gmgrid">${loose.map(chip).join('')}</div>`; loose = []; } };
   if (isFlat) {
-    body = `<div class="gdraw-grid">${flatOpts.map(popRow).join('')}</div>`;
+    body = `<div class="gdraw-grid${hasDesc ? ' single' : ''}">${flatOpts.map(popRow).join('')}</div>`;
   } else {
     [...s.children].forEach(c => {
       if (c.tagName === 'OPTGROUP') { flush(); body += `<div class="lbl">${c.label}</div><div class="gmgrid">${[...c.children].map(chip).join('')}</div>`; }
@@ -1231,7 +1234,8 @@ function brkGenHtml(t) {
       const sl = o.slots[i], nm = sl ? String(sl.name || ('BRK ' + (i + 1))).replace(/\.[^.]+$/, '').toUpperCase().slice(0, 9) : 'EMPTY ' + (i + 1);
       return slbar('w:' + i, nm, G.weights[i], BG_COLS[i], !sl, true);
     }).join('');
-    const styles = BG_STYLES.map(st => `<button class="btn ${G.style === st ? 'on' : ''}" data-bg="style:${st}">${st}</button>`).join('');
+    const BG_STYLE_SH = { STRAIGHT: 'STRT', JUNGLE: 'JNGL', '2-STEP': '2-STP', HALFTIME: 'HALF', BRKCORE: 'CORE' };
+    const styles = BG_STYLES.map(st => `<button class="btn ${G.style === st ? 'on' : ''}" data-bg="style:${st}">${BG_STYLE_SH[st] || st}</button>`).join('');
     const chunks = BG_CHUNKS.map(([k, l]) => `<button class="btn ${G.chunk === k ? 'on' : ''}" data-bg="chunk:${k}">${l}</button>`).join('');
     const cads = [2, 4].map(n => `<button class="btn ${G.fillCadence === n ? 'on' : ''}" data-bg="cad:${n}">${n}B</button>`).join('');
     body = `<div class="bg-panel">

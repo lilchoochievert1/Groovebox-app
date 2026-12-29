@@ -664,7 +664,7 @@ function smpDropSheet(sd) {
     ].map(([k, l, s]) => `<button class="btn sm ${mode === k ? 'on' : ''}" data-act="smpswap:${k}"><span>${l}</span><small>${s}</small></button>`).join('')}</div>`;
   }
   if (sd.pop === 'bars') {
-    return `<div class="gdraw-grid" style="margin-bottom:6px"><button class="btn sm" data-act="smpautosync"><span>AUTO SYNC</span><small>FIND BEAT 1</small></button><button class="btn sm" data-act="smplpauto"><span>FIT BARS</span><small>MATCH SPAN</small></button><button class="btn sm" data-act="smplpmul:0.5"><span>÷2 HALF</span><small>DOUBLE TIME</small></button><button class="btn sm" data-act="smplpmul:2"><span>×2 DOUBLE</span><small>HALF TIME</small></button></div><div class="lbl">BARS</div><div class="gdraw-grid">${[0.5, 1, 2, 4, 8, 16].map(b => `<button class="btn sm ${Math.abs(lpBars - b) < .01 ? 'on' : ''}" data-act="smplpbars:${b}"><span>${b < 1 ? '1/2' : b} BAR${b > 1 ? 'S' : ''}</span></button>`).join('')}</div>`;
+    return `<div class="gdraw-grid single" style="margin-bottom:6px"><button class="btn sm" data-act="smpautosync"><span>AUTO SYNC</span><small>FIND BEAT 1</small></button><button class="btn sm" data-act="smplpauto"><span>FIT BARS</span><small>MATCH SPAN</small></button><button class="btn sm" data-act="smplpmul:0.5"><span>÷2 HALF</span><small>DOUBLE TIME</small></button><button class="btn sm" data-act="smplpmul:2"><span>×2 DOUBLE</span><small>HALF TIME</small></button></div><div class="lbl">BARS</div><div class="gdraw-grid">${[0.5, 1, 2, 4, 8, 16].map(b => `<button class="btn sm ${Math.abs(lpBars - b) < .01 ? 'on' : ''}" data-act="smplpbars:${b}"><span>${b < 1 ? '1/2' : b} BAR${b > 1 ? 'S' : ''}</span></button>`).join('')}</div>`;
   }
   if (sd.pop === 'scene') {
     const r = REELS.get(o.id), clipBpm = r ? Math.round(smpClipBpm(o, r)) : Math.round(S.bpm || 120);
@@ -984,18 +984,18 @@ function bwHeadHtml() {
 }
 const bwSetRow = (label, btns) => `<div class="bwrow"><span>${label}</span><div class="bwsg">${btns.map(([act, text, on]) => `<button class="btn sm ${on ? 'on' : ''}" data-act="${act}">${text}</button>`).join('')}</div></div>`;
 const RAD_CURATED = [
-  { name: 'NTS 1', sub: 'GB · UNDERGROUND · CLUB · EXP', url: 'https://stream-relay-geo.ntslive.net/stream', recOk: true },
-  { name: 'NTS 2', sub: 'GB · AMBIENT · LEFTFIELD · DUB', url: 'https://stream-relay-geo.ntslive.net/stream2', recOk: true },
-  { name: 'FIP RADIO', sub: 'FR · ECLECTIC · JAZZ · SOUL', url: 'https://icecast.radiofrance.fr/fip-midfi.mp3', recOk: true },
-  { name: 'FIP GROOVE', sub: 'FR · FUNK · SOUL · R&B', url: 'https://icecast.radiofrance.fr/fipgroove-midfi.mp3', recOk: true },
-  { name: 'FIP JAZZ', sub: 'FR · JAZZ · CLASSIC · MODERN', url: 'https://icecast.radiofrance.fr/fipjazz-midfi.mp3', recOk: true },
-  { name: 'FIP WORLD', sub: 'FR · WORLD · AFRO · LATIN', url: 'https://icecast.radiofrance.fr/fipworld-midfi.mp3', recOk: true },
-  { name: 'FIP ELECTRO', sub: 'FR · ELECTRO · HOUSE · BEATS', url: 'https://icecast.radiofrance.fr/fipelectro-midfi.mp3', recOk: true },
-  { name: 'FIP HIP-HOP', sub: 'FR · HIP-HOP · BEATS · RAP', url: 'https://icecast.radiofrance.fr/fiphiphop-midfi.mp3', recOk: true },
-  { name: 'FRANCE CULTURE', sub: 'FR · SPOKEN WORD · RADIO DOCS', url: 'https://icecast.radiofrance.fr/franceculture-midfi.mp3', recOk: true },
-  { name: 'RADIO PARADISE', sub: 'US · ECLECTIC · WORLD · ROCK', url: 'https://stream.radioparadise.com/mp3-128', recOk: true },
-  { name: 'UK BASS RADIO', sub: 'GB · DUB · GARAGE · BASS', url: 'https://www.ukbassradio.com/stream', recOk: true },
-  { name: 'YOJOSUKNAM LOFI', sub: 'KR · LOFI · CHILL BEATS', url: 'https://stream.yojosuknam.com/live.mp3', recOk: true },
+  { name: 'NTS 1', sub: 'GB · UNDERGROUND', url: 'https://stream-relay-geo.ntslive.net/stream', recOk: true },
+  { name: 'NTS 2', sub: 'GB · AMBIENT', url: 'https://stream-relay-geo.ntslive.net/stream2', recOk: true },
+  { name: 'FIP RADIO', sub: 'FR · ECLECTIC', url: 'https://icecast.radiofrance.fr/fip-midfi.mp3', recOk: true },
+  { name: 'FIP GROOVE', sub: 'FR · FUNK / SOUL', url: 'https://icecast.radiofrance.fr/fipgroove-midfi.mp3', recOk: true },
+  { name: 'FIP JAZZ', sub: 'FR · JAZZ', url: 'https://icecast.radiofrance.fr/fipjazz-midfi.mp3', recOk: true },
+  { name: 'FIP WORLD', sub: 'FR · WORLD', url: 'https://icecast.radiofrance.fr/fipworld-midfi.mp3', recOk: true },
+  { name: 'FIP ELECTRO', sub: 'FR · ELECTRO', url: 'https://icecast.radiofrance.fr/fipelectro-midfi.mp3', recOk: true },
+  { name: 'FIP HIP-HOP', sub: 'FR · HIP-HOP', url: 'https://icecast.radiofrance.fr/fiphiphop-midfi.mp3', recOk: true },
+  { name: 'FRANCE CULTURE', sub: 'FR · SPOKEN', url: 'https://icecast.radiofrance.fr/franceculture-midfi.mp3', recOk: true },
+  { name: 'RADIO PARADISE', sub: 'US · ECLECTIC', url: 'https://stream.radioparadise.com/mp3-128', recOk: true },
+  { name: 'UK BASS RADIO', sub: 'GB · DUB / BASS', url: 'https://www.ukbassradio.com/stream', recOk: true },
+  { name: 'YOJOSUKNAM LOFI', sub: 'KR · LOFI', url: 'https://stream.yojosuknam.com/live.mp3', recOk: true },
 ];
 const RAD_TAGS = ['CURATED', 'JAZZ', 'SOUL', 'DUB', 'TALK', 'WORLD', 'AMBIENT', 'ELECTRO'];
 const RAD_MAX_SECS = 90, RAD_MAX_BYTES = 12000000;
@@ -1153,7 +1153,7 @@ function radPlay(st) {
         const gb = document.getElementById('radgrab');
         if (gb && RAD_LIVE.skip) {
           const s = Math.floor(radSkipSecs(RAD_LIVE.skip));
-          gb.textContent = s >= 2 ? `⏪ GRAB ${s}S` : '⏪ BUFFERING…';
+          gb.textContent = s >= 2 ? `« GRAB ${s}S` : '« BUFFERING…';
           gb.disabled = s < 2;
         }
       }, 250);
@@ -1340,7 +1340,7 @@ async function radSearch(tag, q) {
     if (seq !== RAD_LIVE.searchSeq) return;
     const rawList = https.slice(0, 26).map(s => ({
       name: (s.name || 'UNKNOWN').trim().slice(0, 32).toUpperCase(),
-      sub: [s.countrycode, s.bitrate ? s.bitrate + 'K' : '', (s.tags || '').split(',')[0].trim().slice(0, 14).toUpperCase()].filter(Boolean).join(' · ') || 'LIVE STREAM',
+      sub: [s.countrycode, (s.tags || '').split(',')[0].trim().slice(0, 14).toUpperCase()].filter(Boolean).join(' · ') || 'LIVE STREAM',
       url: s.url_resolved,
       recOk: null,
     }));
@@ -1408,7 +1408,7 @@ function radSheetHtml() {
   const skipSecs = Math.floor(radSkipSecs(RAD_LIVE.skip));
   const grabBtn = st === 'rec'
     ? `<button class="btn sm on" data-act="smpradrec">■ STOP &amp; LOAD</button>`
-    : `<button class="btn sm ${skipSecs >= 2 ? 'on' : ''}" id="radgrab" data-act="smpradgrab" ${skipSecs < 2 ? 'disabled' : ''}>${st === 'live' ? (skipSecs >= 2 ? `⏪ GRAB ${skipSecs}S` : '⏪ BUFFERING…') : '⏪ SKIP-BACK 30S'}</button>`;
+    : `<button class="btn sm ${skipSecs >= 2 ? 'on' : ''}" id="radgrab" data-act="smpradgrab" ${skipSecs < 2 ? 'disabled' : ''}>${st === 'live' ? (skipSecs >= 2 ? `« GRAB ${skipSecs}S` : '« BUFFERING…') : '« SKIP-BACK 30S'}</button>`;
   const recBtn = st === 'rec'
     ? ''
     : `<button class="btn sm" data-act="smpradrec">● REC</button>`;
@@ -1416,14 +1416,14 @@ function radSheetHtml() {
     <div class="rad-top">
       <div style="min-width:0">
         <div class="rad-name">${cur ? smpEsc(cur.name) : 'WORLD RADIO SAMPLER'}</div>
-        <div class="rad-sub">${cur ? smpEsc(cur.sub) : 'LISTEN FREELY · TAP ⏪ GRAB AFTER YOU HEAR SOMETHING GOOD'}</div>
+        ${cur ? `<div class="rad-sub">${smpEsc(cur.sub)}</div>` : ''}
       </div>
       <div class="rad-stat ${statCls}" id="radstat">${statTxt}</div>
     </div>
-    <div class="bwact" style="margin-bottom:0 !important">${grabBtn}<div style="display:grid;grid-template-columns:${recBtn ? '1fr 1fr 1fr' : '1fr 1fr'};gap:6px">${recBtn}${playBtn}<button class="btn sm" data-act="smpradrand">🎲 RANDOM</button></div></div>
+    <div class="bwact">${recBtn ? grabBtn + recBtn : grabBtn.replace('<button ', '<button style="grid-column:1/-1" ')}${playBtn}<button class="btn sm" data-act="smpradrand">↻ RANDOM</button></div>
   </div>`;
   const tags = `<div class="rad-tags"><button class="btn sm ${RAD_LIVE.recOnly ? 'on' : ''}" data-act="smpradreconly">● REC ONLY</button>${RAD_TAGS.map(t => `<button class="btn sm ${RAD_LIVE.tag === t && !RAD_LIVE.q ? 'on' : ''}" data-act="smpradtag:${t}">${t}</button>`).join('')}</div>`;
-  const search = `<div class="bwfind"><input class="bwq" id="radq" type="search" placeholder="SEARCH STATIONS OR PASTE STREAM URL" value="${smpEsc(RAD_LIVE.q)}" autocomplete="off" autocapitalize="off" aria-label="Search radio stations or paste stream URL"><button class="btn sm bwfav" style="width:44px !important" data-act="smpradgo">GO</button></div>`;
+  const search = `<div class="bwfind"><input class="bwq" id="radq" type="search" placeholder="SEARCH STATIONS OR PASTE STREAM URL" value="${smpEsc(RAD_LIVE.q)}" autocomplete="off" autocapitalize="off" aria-label="Search radio stations or paste stream URL"><button class="btn sm bwfav rad-go" data-act="smpradgo">GO</button></div>`;
   const err = RAD_LIVE.err ? `<div class="hint" style="margin:0 0 6px;color:var(--rec)">${smpEsc(RAD_LIVE.err)}</div>` : '';
   const shown = radVisibleList();
   RAD_LIVE.shown = shown;
@@ -1431,8 +1431,8 @@ function radSheetHtml() {
     ? `<div class="bwlw"><div class="bwlist"><div class="hint" style="padding:14px">CHECKING RECORDABLE STATIONS…</div></div></div>`
     : `<div class="bwlw"><div class="bwlist">${shown.map((s, i) => {
         const on = cur && cur.url === s.url;
-        const badge = s.recOk === true ? `<span class="rad-badge">REC</span>` : s.recOk === false ? `<span class="rad-badge no">LISTEN</span>` : '';
-        return `<div class="bwr ${on ? 'on' : ''}"><button class="bwn" data-act="smpradplay:${i}"><span>${smpEsc(s.name)}</span><small>${smpEsc(s.sub)}</small></button>${badge}</div>`;
+        const badge = !RAD_LIVE.recOnly ? (s.recOk === true ? `<span class="rad-badge">REC</span>` : s.recOk === false ? `<span class="rad-badge no">LISTEN</span>` : '') : '';
+        return `<div class="bwr rad-row ${on ? 'on' : ''}"><button class="bwn" data-act="smpradplay:${i}"><span>${smpEsc(s.name)}</span><small>${smpEsc(s.sub)}</small></button>${badge}</div>`;
       }).join('') || `<div class="hint" style="padding:14px">NO STATIONS</div>`}</div></div>`;
   return deck + tags + search + err + body;
 }

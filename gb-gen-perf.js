@@ -569,8 +569,17 @@ function rollDie() {
   const b = document.querySelector('.gdice'), cv = b && b.querySelector('canvas'); if (b && cv) { b.classList.remove('roll'); void b.offsetWidth; b.classList.add('roll'); let n = 0; const spin = setInterval(() => { genPaintDie(cv, Math.floor(Math.random() * 6)); if (++n > 7) { clearInterval(spin); renderPage(''); } }, 55); } else renderPage('');
 }
 /* the sequencer's choices live in the pick menu, like every other list: a hidden select on the page feeds it */
+const GEN_HINT = {
+  marb: 'Random melodies & rhythms with Deja Vu loop lock',
+  cart: '4x4 X/Y Cartesian note grid with phrase chaining',
+  awake: 'Dual-loop polyrhythmic sequencer (Norns style)',
+  voice: 'Hum or sing a melody straight into the sequencer',
+  groove: 'Genre drum patterns with fills, drops & humanize',
+  grids: '2D topographic drum map blended across 25 grooves',
+  beatbox: 'Beatbox kick, snare & hat into the drum grid',
+};
 function genPick(label, types, cur, back) {
-  return `<select data-genpick aria-label="${label}" hidden><option value="" hidden ${cur ? '' : 'selected'}></option>${types.map(([v, l]) => `<option value="${v}" ${v === cur ? 'selected' : ''}>${l}</option>`).join('')}${back ? `<option value="del">${back}</option>` : ''}</select>`;
+  return `<select data-genpick aria-label="${label}" hidden><option value="" hidden ${cur ? '' : 'selected'}></option>${types.map(([v, l]) => `<option value="${v}" data-desc="${GEN_HINT[v === 'voice' && label === 'Drummer' ? 'beatbox' : v] || ''}" ${v === cur ? 'selected' : ''}>${l}</option>`).join('')}${back ? `<option value="del">${back}</option>` : ''}</select>`;
 }
 const genTypes = () => [['marb', NMU('rnd')], ['cart', 'CARTESIAN'], ['awake', 'AWAKE'], ['voice', 'VOICE']];
 const genAddBtn = label => `<div class="rowline" style="justify-content:center;margin-top:10px"><button class="btn sm" data-act="gx_clip">${label}</button></div>`;

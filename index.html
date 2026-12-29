@@ -440,7 +440,7 @@ function applyThemeNow() {
   const th = S.theme, r = document.documentElement.style;
   r.setProperty('--ink', th.ink); r.setProperty('--ink2', mixHex(th.ink, .66)); r.setProperty('--ink3', mixHex(th.ink, .36));
   r.setProperty('--line', mixHex(th.ink, .2)); r.setProperty('--ledoff', mixHex(th.ink, .11));
-  const hexOk = c => typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c), tcol = S.view === 'bus' && BUS_COL[S.fxBus] ? BUS_COL[S.fxBus] : S.view === 'perf' ? PERF_COL : typeof tracks !== 'undefined' && tracks[S.track] && hexOk(tracks[S.track].color) ? tracks[S.track].color : (SKINS[th.skin] || SKINS.green);
+  const hexOk = c => typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c), tcol = S.view === 'bus' ? (BUS_COL[S.fxBus] || (typeof MST_COL !== 'undefined' ? MST_COL : '#c8c8bd')) : S.view === 'perf' ? PERF_COL : typeof tracks !== 'undefined' && tracks[S.track] && hexOk(tracks[S.track].color) ? tracks[S.track].color : (SKINS[th.skin] || SKINS.green);
   const glob = S.view === 'sess' || (S.sheet && (S.sheet.kind === 'hlab' || S.sheet.kind === 'haplab'));   // pages that are not about one track keep the screen colour
   th.ink = th.tc === 'all' && !glob ? tcol : (SKINS[th.skin] || SKINS.green);
   r.setProperty('--sk', SKINS[th.skin] || SKINS.green); r.setProperty('--sk2', mixHex(SKINS[th.skin] || SKINS.green, .66)); r.setProperty('--sk3', mixHex(SKINS[th.skin] || SKINS.green, .36)); r.setProperty('--skl', mixHex(SKINS[th.skin] || SKINS.green, .2));
@@ -2086,7 +2086,8 @@ function pageMod(t) {
   if (XMODS[view] && !added.includes(view)) view = 'route';
   // a live scope on each source page (not on the matrix): Tides' four outputs, Marbles' four, CHAOS's three, EXPR, or the LFOs and envelopes together
   const scope = srcs => `<div class="mscope"><canvas id="mscope" data-srcs="${srcs.join(',')}" aria-label="${srcs.map(k => SRCS[k]).join(', ')}, live"></canvas><div class="mlegend">${srcs.map(k => `<button class="mleg ${(S.modHide || {})[k] ? 'off' : ''}" data-act="mshide:${k}" style="--mc:${MOD_COL[k]}" aria-label="Show or hide ${SRCS[k]} in the scope">${SRCS[k]}</button>`).join('')}</div></div>`;
-  const tabs = `<div class="chips2 modtabs">${[['route', 'ROUTING'], ...added.map(k => [k, XMODS[k].label]), ['src', 'LFO/ENV']].concat(lanesAt() === 'mod' ? [['lanes', 'LANES']] : []).map(([k, l]) => `<button class="btn sm ${view === k ? 'on' : ''}" data-act="modpg:${k}">${l}</button>`).join('')}${canAdd.length ? `<button class="btn sm modplus" data-act="modpg:add" aria-label="Add a modulator">+</button><select data-addmod aria-label="Add a modulator" hidden><option value="" selected hidden></option>${canAdd.map(k => `<option value="${k}">${XMODS[k].label}</option>`).join('')}</select>` : ''}</div>`;
+  const XMOD_HINT = { chaos: '3D strange attractors · 3 coupled organic outputs', expr: 'Thumb slide expression · Y on Keys/Grid, X on Hex', tides: '4-output slope LFO or note-triggered envelope', marb: 'Random smooth & stepped voltages with Deja Vu loop' };
+  const tabs = `<div class="chips2 modtabs">${[['route', 'ROUTING'], ...added.map(k => [k, XMODS[k].label]), ['src', 'LFO/ENV']].concat(lanesAt() === 'mod' ? [['lanes', 'LANES']] : []).map(([k, l]) => `<button class="btn sm ${view === k ? 'on' : ''}" data-act="modpg:${k}">${l}</button>`).join('')}${canAdd.length ? `<button class="btn sm modplus" data-act="modpg:add" aria-label="Add a modulator">+</button><select data-addmod aria-label="Add a modulator" hidden><option value="" selected hidden></option>${canAdd.map(k => `<option value="${k}" data-desc="${XMOD_HINT[k] || ''}">${XMODS[k].label}</option>`).join('')}</select>` : ''}</div>`;
   if (view === 'lanes') return tabs + `<div class="modlanes">${lanesHtml(t)}</div>`;
   const xpanel = v => {
     const T = v === 'tides', c = modCfgOf(t, T ? 'tides' : 'marb');
@@ -2279,7 +2280,8 @@ function paintMasterMeters() {   // the live numbers on the master page, from th
 function pageFx(t0) {
   const t = fxOwner(), bi = S.buses.indexOf(t), isBus = bi >= 0, n = t.chain.length;
   const pre = isBus ? 'BUS ' + t.name + ' ' : '';
-  const tabs = S.view === 'bus' ? `<div class="rowline fxtgt">${S.buses.map((b, k) => `<button class="btn sm ${S.fxBus === k ? 'on' : ''}" data-act="busview:${k}" style="--c:${BUS_COL[k]}">${b.name} ${BUS_ROLE[k]}</button>`).join('')}<button class="btn sm ${S.fxBus === 4 ? 'on' : ''}" data-act="busview:4" style="--c:${MST_COL}">MASTER</button></div>` : '';
+  const BUS_SH = ['DRUMS', 'BASS', 'CHORD', 'MEL'];
+  const tabs = S.view === 'bus' ? `<div class="rowline fxtgt">${S.buses.map((b, k) => `<button class="btn sm ${S.fxBus === k ? 'on' : ''}" data-act="busview:${k}" style="--c:${BUS_COL[k]}">${BUS_SH[k]}</button>`).join('')}<button class="btn sm ${S.fxBus === 4 ? 'on' : ''}" data-act="busview:4" style="--c:${MST_COL}">MASTER</button></div>` : '';
   if (S.view === 'bus' && S.fxBus === 4) return tabs + pageMaster();
   const out = Math.min(4, t0 && t0.mix ? t0.mix.out || 0 : 0);
   const scopeTabs = S.view !== 'bus' && out > 0
@@ -2365,6 +2367,13 @@ function drawPage(anim) {
 /* ---- the mixer under the clips: one strip per track, lined up under its clip column, and a short row of buses and master below ---- */
 const BUS_ROLE = ['DRUMS', 'BASS', 'CHORDS', 'MELODIC'];   // what each bus is for (smart routing and the perform pads follow it)
 const BUS_COL = ['#a8946c', '#8b81a6', '#6f949c', '#a6848b'], PERF_COL = '#e0905a';   // buses and the perform page keep their own colour, the way a track page keeps the track's
+const BUS_GLYPH = [
+  '<svg class="outico" viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="4" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="6" cy="6" r="1.4" fill="currentColor"/></svg>',
+  '<svg class="outico" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 2.2L6 4.8M10 2.2L6 4.8" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/><ellipse cx="6" cy="6" rx="4.2" ry="1.5" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M1.8 6v3c0 .9 1.9 1.6 4.2 1.6s4.2-.7 4.2-1.6V6" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>',
+  '<svg class="outico" viewBox="0 0 12 12" aria-hidden="true"><circle cx="3.8" cy="8.2" r="2.5" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M5.6 6.4L9.8 2.2M8.7 1.5l1.8 1.8" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>',
+  '<svg class="outico" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 3h8M2 6h8M2 9h8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>',
+  '<svg class="outico" viewBox="0 0 12 12" aria-hidden="true"><circle cx="4.2" cy="8.8" r="2" fill="currentColor"/><path d="M6 8.8V2.2l4 1.3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+];
 function mixHtml(cols) {
   const N = tracks.length, outOf = t => Math.min(4, t.mix.out || 0), used = S.buses.map((b, i) => tracks.some(t => outOf(t) === i + 1) || b.chain.length > 0);
   const ks = N > 5 ? 22 : 30;
@@ -2373,13 +2382,13 @@ function mixHtml(cols) {
     const eq = m.eq || (m.eq = { l: .5, m: .5, h: .5 }), eqk = (k, nm) => knob(nm, () => eq[k], v => { eq[k] = v; }, { size: ks - 1, fmt: eqFmt, def: .5, glyph: 'Rot', bipolar: true, noVal: true, key: `${t.name} EQ ${nm}` });
     h += `<div class="strip ${o ? 'grp' : ''}" style="--c:${t.color};${bc ? `--bc:${bc}` : ''}"><div class="eq3" aria-label="Channel EQ: high, mid, low">${eqk('h', 'HI')}${eqk('m', 'MID')}${eqk('l', 'LO')}</div>${knob('Pan', () => m.pan, v => { m.pan = v; }, { size: ks, fmt: panFmt, noLabel: true, key: null })}
       <div class="fw"><div class="meter" style="height:140px" data-meter="${i}"><i></i></div>${vslider('', () => faderPos(m.vol), v => { m.vol = faderGain(v); }, { h: 140, cls: 'mx', noVal: true, tag: true, fmt: v => dbFmt(faderGain(v)), def: faderPos(.8), marks: FADER_DB.map(d => [faderPos(Math.pow(10, d / 20)), d === 0 ? '0' : String(d)]), title: dbFmt(m.vol) })}</div>
-      <div class="ms"><button class="m ${m.mute ? 'on' : ''}" data-act="mute:${i}" aria-label="Mute">M</button><button class="s ${m.solo ? 'on' : ''}" data-act="solo:${i}" aria-label="Solo">S</button></div>${S.theme.drag === 'head' ? '' : `<button class="outb ${o ? 'on' : ''}" ${bc ? `style="--bc:${bc}"` : ''} data-act="out:${i}" aria-label="Output: master or a bus">${['MST', 'A', 'B', 'C', 'D'][o]}</button>`}</div>`; });
+      <div class="ms"><button class="m ${m.mute ? 'on' : ''}" data-act="mute:${i}" aria-label="Mute">M</button><button class="s ${m.solo ? 'on' : ''}" data-act="solo:${i}" aria-label="Solo">S</button></div>${S.theme.drag === 'head' ? '' : `<button class="outb ${o ? 'on' : ''}" ${bc ? `style="--bc:${bc}"` : ''} data-act="out:${i}" aria-label="Output: ${o ? BUS_ROLE[o - 1] : 'Master'}">${BUS_GLYPH[o]}</button>`}</div>`; });
   if (N < 8) h += '<div></div>';
-  // the bus chips: A to D and the master, always all five, so there is somewhere to drop a track even on an empty bus. Each shows the
+  // the bus chips: Drums, Bass, Chord, Mel and Master, always all five, so there is somewhere to drop a track even on an empty bus. Each shows the
   // colours of the tracks routed to it; tap one to open it. Levels live on the bus page.
   const chip = (b, i) => { const on = tracks.filter(t => outOf(t) === (i < 4 ? i + 1 : 0)), c = i < 4 ? BUS_COL[i] : '#c8c8bd';
-    return `<button class="bchip ${on.length ? 'used' : ''}" style="--c:${c}" data-act="busfx:${i}" data-bdrop="${i < 4 ? i + 1 : 0}" aria-label="${i < 4 ? 'Bus ' + b.name : 'Master'}: ${on.length} track${on.length === 1 ? '' : 's'}; tap to open">
-      <b>${i < 4 ? b.name : 'MST'}</b><span class="bdots">${on.map(t => `<i style="background:${t.color}"></i>`).join('')}</span>${i < 4 ? `<small>${BUS_ROLE[i]}</small>` : '<span class="hb lv"><i data-mstm="0"></i><i data-mstm="1"></i></span>'}</button>`; };
+    return `<button class="bchip ${on.length ? 'used' : ''}" style="--c:${c}" data-act="busfx:${i}" data-bdrop="${i < 4 ? i + 1 : 0}" aria-label="${i < 4 ? BUS_ROLE[i] : 'Master'}: ${on.length} track${on.length === 1 ? '' : 's'}; tap to open">
+      <b>${i < 4 ? ['DRUMS', 'BASS', 'CHORD', 'MEL'][i] : 'MST'}</b>${i < 4 ? `<span class="bdots">${on.map(t => `<i style="background:${t.color}"></i>`).join('')}</span>` : '<span class="hb lv"><i data-mstm="0"></i><i data-mstm="1"></i></span>'}</button>`; };
   return `<div class="mixrow" style="grid-template-columns:${cols}">${h}</div><div class="bchips">${S.buses.map(chip).join('')}${chip(null, 4)}</div>`;
 }
 /* Tracks are kept in bus order (A, B, C, D, then the master), so the numbers read the same everywhere. Moving a track rewires what
@@ -4303,7 +4312,7 @@ requestAnimationFrame(frame);
 </script>
 <script src="gb-wasm.js"></script>
 <script>
-const GB_VERSION = "v253.11";
+const GB_VERSION = "v253.12";
 /* ============================ real sound: Plaits + drum kit compiled to WebAssembly ============================
    The same C++ as the Android app's engine (Mutable Instruments Plaits, MIT) runs here in an AudioWorklet.
    Keys, the sequencer, and every knob on the screen drive it. The old oscillator blip stays as a fallback. */
