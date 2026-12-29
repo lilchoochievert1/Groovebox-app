@@ -2252,7 +2252,9 @@ function pageMaster() {
   const grm = id => `<div class="mgr"><span>GR</span><div class="hrow2"><i data-mgr="${id}"></i></div><b data-mgrv="${id}">0.0</b></div>`;
   const limOn = S.theme.lim !== 'off';
   const tapePres = [['reel', 'REEL'], ['cassette', 'CASS'], ['vhs', 'VHS'], ['sp303', 'SP-303']].map(([id, lbl]) => `<button class="btn sm ${tp.on && tp.pre === id ? 'on' : ''}" data-act="tape_pre:${id}">${lbl}</button>`).join('');
-  const tapeCard = `<div class="fxc ${tp.on ? 'open' : 'off'}" style="--c:${MST_COL}"><div class="fxh"><span class="fxn">6</span><b>TAPE MACHINE</b><span class="grow"></span><button class="btn sm ${tp.on ? 'on' : ''}" data-act="tape_tog">${tp.on ? 'ON' : 'OFF'}</button></div><div style="padding:6px 8px 0"><div class="seg-rail">${tapePres}</div></div><div class="knobs k8">${tk('sat', 'Sat', 'T:driveCurve', .48)}${tk('wow', 'Wow', 'T:chorusDetune', .32)}${tk('flut', 'Flutter', 'T:chorusRate', .22)}${tk('tone', 'Tone', 'T:hfRoll', .62, v => fmtHz(1800 * Math.pow(10, v)))}${tk('chew', 'Chew', 'T:grainSwarm', .18)}${tk('mix', 'Mix', 'T:lensMix', 1)}</div></div>`;
+  const tapeCard = (tp.added || tp.on)
+    ? `<div class="fxc ${tp.on ? 'open' : 'off'}" style="--c:${MST_COL}"><div class="fxh"><span class="fxn">6</span><b>TAPE MACHINE</b><span class="grow"></span><button class="btn sm ${tp.on ? 'on' : ''}" data-act="tape_tog">${tp.on ? 'ON' : 'OFF'}</button><button class="btn sm" data-act="tape_rem" aria-label="Remove Tape Machine">×</button></div><div style="padding:6px 8px 0"><div class="seg-rail">${tapePres}</div></div><div class="knobs k8">${tk('sat', 'Sat', 'T:driveCurve', .48)}${tk('wow', 'Wow', 'T:chorusDetune', .32)}${tk('flut', 'Flutter', 'T:chorusRate', .22)}${tk('tone', 'Tone', 'T:hfRoll', .62, v => fmtHz(1800 * Math.pow(10, v)))}${tk('chew', 'Chew', 'T:grainSwarm', .18)}${tk('mix', 'Mix', 'T:lensMix', 1)}</div></div>`
+    : `<div class="rowline" style="padding:6px 0 2px"><button class="btn" style="width:100%" data-act="tape_add">+ TAPE MACHINE</button></div>`;
   return `<div class="fxc mmeters"><canvas class="mspec" id="mspec" aria-label="Spectrum of the whole mix"></canvas><div class="mrow"><span>MOMENTARY</span><b data-mlufs="4">--</b><span>SHORT-TERM</span><b data-mlufs="5">--</b><span>LUFS</span></div><div class="mrow"><span>PEAK</span><b data-mpk>--</b><span>CORRELATION</span><div class="hb corr"><i data-mcorr></i></div><b data-mcorrv>--</b></div></div>`
     + (typeof gbBounceHtml === 'function' ? gbBounceHtml() : '')
     + card(1, 'GAIN', `<div class="knobs">${k('gain', 'Gain', 'T:gainMeter', .5)}</div>`)
@@ -3829,8 +3831,10 @@ document.addEventListener('click', e => {
     case 'modrm': { t.xmods = xmodsOf(t).filter(k => k !== x); if (XMODS[x]) t.slots.forEach(sl => { if (XMODS[x].srcs.includes(sl.src)) { sl.dst = '-'; sl.amt = 0; } }); S.modView = 'route'; renderPage(''); return; }
     case 'mxsel': S.modSel = x; renderPage(''); return;
     case 'exprcfg': { const c = exprCfgOf(t); c[x] = y; if (x === 'rel' && y === 'spring') { const st = exprStateOf(S.track); st.held = false; st.val = 0; st.relVal = 0; } renderPage(''); renderDock(); return; }
-    case 'tape_tog': { const tp = tapeOf(); tp.on = !tp.on; renderPage(''); return; }
-    case 'tape_pre': { const tp = tapeOf(), pr = TAPE_PRESETS[x]; if (pr) Object.assign(tp, pr, { on: true, pre: x }); renderPage(''); return; }
+    case 'tape_add': { const tp = tapeOf(); tp.added = true; tp.on = true; renderPage(''); return; }
+    case 'tape_rem': { const tp = tapeOf(); tp.on = false; tp.added = false; renderPage(''); return; }
+    case 'tape_tog': { const tp = tapeOf(); tp.added = true; tp.on = !tp.on; renderPage(''); return; }
+    case 'tape_pre': { const tp = tapeOf(), pr = TAPE_PRESETS[x]; if (pr) Object.assign(tp, pr, { added: true, on: true, pre: x }); renderPage(''); return; }
     case 'chaos_m': { const c = chaosCfgOf(t); c.model = Math.max(0, Math.min(3, +x || 0)); chaosReset(S.track, c.model, false); renderPage(''); return; }
     case 'chaos_nudge': { const c = chaosCfgOf(t); chaosReset(S.track, c.model, true); const b = document.querySelector('#page [data-act="chaos_nudge"]'); if (b) { b.classList.remove('roll'); void b.offsetWidth; b.classList.add('roll'); } return; }
     case 'mxjump': S.modSel = x; S.mxX = Math.max(0, modSrcsShown(t).indexOf(x)) * 57; renderPage(''); return;   // 57: a column and its gap
@@ -4293,7 +4297,7 @@ requestAnimationFrame(frame);
 </script>
 <script src="gb-wasm.js"></script>
 <script>
-const GB_VERSION = "v253.8";
+const GB_VERSION = "v253.9";
 /* ============================ real sound: Plaits + drum kit compiled to WebAssembly ============================
    The same C++ as the Android app's engine (Mutable Instruments Plaits, MIT) runs here in an AudioWorklet.
    Keys, the sequencer, and every knob on the screen drive it. The old oscillator blip stays as a fallback. */
@@ -4966,9 +4970,19 @@ function gbFallback(ac) {
         return;
       }
       gbHandle(x, st, d);
-    } } }; GB.sp = sp; if (typeof GB_INF !== 'undefined') gbHandle(x, st, { k: 'infw', iw: gbInfBytes().buffer }); if (typeof GB_DS !== 'undefined') gbHandle(x, st, { k: 'dsw', dw: gbB64(GB_DS).buffer });
-    GB.ready = true; GB.cache = {}; GB.models = {}; GB.drums = {}; GB.eng = {}; GB.reelOn = {}; GB.brkOn = {}; GB.kit = {}; GB.fmPatch = {}; GB.mask = -1; gbChip(''); gbSync();
+    } } };    GB.sp = sp; if (typeof GB_INF !== 'undefined') gbHandle(x, st, { k: 'infw', iw: gbInfBytes().buffer }); if (typeof GB_DS !== 'undefined') gbHandle(x, st, { k: 'dsw', dw: gbB64(GB_DS).buffer });
+    gbOnReady();
   });
+}
+
+function gbOnReady() {
+  GB.ready = true; GB.cache = {}; GB.models = {}; GB.drums = {}; GB.eng = {}; GB.reelOn = {}; GB.brkOn = {}; GB.kit = {}; GB.fmPatch = {}; GB.mask = -1;
+  gbChip(''); gbSync();
+  if (S.playing) {   // user hit PLAY before WASM finished booting: re-anchor clock to AudioContext time so beat 1 fires cleanly with no multi-second stall
+    if (S.bar === 0 && S.step < 2) { S.step = 15; S.sub = 3; ticker(); }
+    gbNextT = gbClockNow() + 60 / S.bpm / 16;
+    if (typeof gbSyncLoopers === 'function') gbSyncLoopers();
+  }
 }
 
 function gbUnlock() {
@@ -4996,7 +5010,7 @@ function gbUnlock() {
       node.connect(ac.destination);
       node.port.onmessage = e => {
         const d = e.data;
-        if (d.ready) { GB.ready = true; GB.cache = {}; GB.models = {}; GB.drums = {}; GB.eng = {}; GB.reelOn = {}; GB.brkOn = {}; GB.kit = {}; GB.fmPatch = {}; GB.mask = -1; gbChip(''); gbSync(); }
+        if (d.ready) gbOnReady();
         else if (d.error) fail(d.error);
         else if (d.bnc) gbBounceDone(d.L, d.R, d.sr);
         else if (d.scope) { GB.ph = d.ph; GB.bp = d.bp; GB.bb = d.bb; GB.scope = d.scope; if (d.sp) { GB.spec = d.sp; GB.specM = d.spm; } GB.lv = d.lv; GB.mod = d.mod; GB.mm = d.mm; GB.fxm = d.fxm; if (d.cpu != null) GB.cpu = GB.cpu == null ? d.cpu : GB.cpu * .5 + d.cpu * .5; }   // d.cpu: share of the audio block spent on the sound engine
@@ -5020,7 +5034,17 @@ function gbUnlock() {
 }
 ['pointerup', 'touchend', 'click', 'keydown'].forEach(ev => addEventListener(ev, () => { if (!GB.ready) { gbUnlock(); if (GB.ac && GB.ac.state === 'suspended') GB.ac.resume(); } }, { capture: true }));
 addEventListener('DOMContentLoaded', () => gbChip('TAP ANYWHERE FOR SOUND'));
-document.addEventListener('visibilitychange', () => { if (!document.hidden && GB.ac && GB.ac.state !== 'running') GB.ac.resume(); });
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    const bouncing = typeof GB_BNC !== 'undefined' && GB_BNC.on;
+    if (!bouncing) {
+      if (S.playing && typeof togglePlay === 'function') togglePlay();
+      if (GB.ac && GB.ac.state === 'running') GB.ac.suspend().catch(() => {});
+    }
+  } else if (GB.ac && GB.ac.state !== 'running') {
+    GB.ac.resume().catch(() => {});
+  }
+});
 
 const GB_LASTN = {};   // the last note sent to each track, for the spectrum's harmonic lines
 let gbSend = m => { if (typeof capHear === 'function') capHear(m); if (m && m.k === 'note') GB_LASTN[m.t] = m.n; if (!GB.ready) { envNote(m); return; } if (GB.at !== undefined && (m.k === 'lph' || m.k === 'p' || m.k === 'f' || m.k === 'fx' || m.k === 'dp' || m.k === 'smp' || m.k === 'lp' || m.k === 'dsk')) { m.at = GB.at; } else if (GB.at !== undefined && (m.k === 'note' || m.k === 'pad' || m.k === 'off' || m.k === 'dspad' || m.k === 'kphit')) { m.at = GB.at; if (S.step & 1) { const pd = m.k === 'pad' || m.k === 'kphit' ? m.p : m.k === 'dspad' ? m.pad : -1, g = Math.max(0, (S.swing || 50) - 50) / 50 * (pd >= 0 ? gbPadSwing(m.t, pd) : 1) + (pd >= 0 ? gbPadOwnSwing(m.t, pd) : 0); if (g > 0) m.at += Math.min(.5, g) * (15 / S.bpm); } if (GB.mt) { const tt = tracks[m.t]; m.at += Math.max(-.08, GB.mt * (15 / S.bpm) / (tt ? trkDiv(tt) : 1)); } } envNote(m); GB.node.port.postMessage(m); };   // dspad: a Drum Synth hit (p is its voice, pad the pad)   // GB.at: the audio-clock time a sequencer step is due
@@ -7144,6 +7168,8 @@ function tick() {
 /* ============================ play and stop ============================ */
 function togglePlay() {
   if (!S.playing) {   // starting: reset bar phase so all active & queued clips start together on bar 1, beat 1
+    if (!GB.ready && !GB.loading && typeof gbUnlock === 'function') gbUnlock();
+    if (GB.ac && GB.ac.state === 'suspended') GB.ac.resume().catch(() => {});
     S.bar = 0;
     tracks.forEach(t => genReset(t));
     tracks.forEach(t => {
@@ -7177,7 +7203,7 @@ function gbPump() {
   tracks.forEach((t, i) => { if (gbWasOn[i] && t.play < 0) gbFlush(i); });   // stopped by a tap since the last pump
   const sub = 60 / S.bpm / 16, now = gbClockNow(), stamped = GB.ready && GB.node && !GB.sp;
   if (now - gbNextT > .015) lateNote(now - gbNextT);
-  if (gbNextT < now - .25) gbNextT = now;   // after a long stall, start over instead of racing to catch up
+  if (gbNextT < now - .25 || gbNextT > now + .5) gbNextT = now;   // after a long stall or clock-epoch switch, re-anchor cleanly
   let n = 0;
   while (gbNextT < now + .14 && n++ < 12) { GB.at = stamped ? gbNextT : undefined; try { ticker(); } finally { GB.at = undefined; } gbNextT += sub; }
   gbWasOn = tracks.map(t => t.play >= 0);
