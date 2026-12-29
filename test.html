@@ -995,10 +995,9 @@ body.look2 .bchip b { font-family: var(--wide); font-weight: 400; letter-spacing
 #sess .th, #sess .outb { touch-action: none; } .th.lift { outline: 2px solid var(--ink); transform: scale(1.06); }
 .dragtag { position: fixed; z-index: 99; pointer-events: none; padding: 4px 7px; font: 11px var(--px); color: #000; background: var(--c); transform: translate(-50%, -140%); }
 .sendl { grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)) !important; } .addsend { align-self: center; }
-.outb { display: grid; place-items: center; height: 22px; width: 90%; padding: 0; border: 1px solid var(--ink3); background: #0c0c0b; }
-.outb .outdot { width: 8px; height: 8px; display: block; border: 1.5px solid var(--ink2); background: transparent; }
-.outb.on { border-color: var(--bc, var(--ink)); background: color-mix(in srgb, var(--bc, var(--ink)) 14%, #0c0c0b); }
-.outb.on .outdot { background: var(--bc, var(--ink)); border-color: var(--bc, var(--ink)); }
+.outb { display: grid; place-items: center; height: 22px; width: 90%; padding: 0; border: 1px solid var(--ink3); background: #0c0c0b; color: var(--ink2); }
+.outb .outico { width: 12px; height: 12px; display: block; pointer-events: none; }
+.outb.on { border-color: var(--bc, var(--ink)); color: var(--bc, var(--ink)); background: color-mix(in srgb, var(--bc, var(--ink)) 14%, #0c0c0b); }
 .btn[data-act^="poles:"] { min-width: 28px; }
 .rail { scrollbar-width: none; } .rail::-webkit-scrollbar { display: none; }
 .fxtgt { margin: 0 0 4px; } .fxtgt .btn.sm[style*="--c"].on { color: #0c0c0b; }
@@ -4207,6 +4206,13 @@ function drawPage(anim) {
 /* ---- the mixer under the clips: one strip per track, lined up under its clip column, and a short row of buses and master below ---- */
 const BUS_ROLE = ['DRUMS', 'BASS', 'CHORDS', 'MELODIC'];   // what each bus is for (smart routing and the perform pads follow it)
 const BUS_COL = ['#a8946c', '#8b81a6', '#6f949c', '#a6848b'], PERF_COL = '#e0905a';   // buses and the perform page keep their own colour, the way a track page keeps the track's
+const BUS_GLYPH = [
+  '<svg class="outico" viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="4" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="6" cy="6" r="1.4" fill="currentColor"/></svg>',
+  '<svg class="outico" viewBox="0 0 12 12" aria-hidden="true"><rect x="1.5" y="1.5" width="3.5" height="3.5" fill="currentColor"/><rect x="7" y="1.5" width="3.5" height="3.5" fill="currentColor"/><rect x="1.5" y="7" width="3.5" height="3.5" fill="currentColor"/><rect x="7" y="7" width="3.5" height="3.5" fill="currentColor"/></svg>',
+  '<svg class="outico" viewBox="0 0 12 12" aria-hidden="true"><path d="M1 6.5C2.8 1.5 5.2 1.5 6 6s3.2 4.5 5-.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>',
+  '<svg class="outico" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 3h8M2 6h8M2 9h8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>',
+  '<svg class="outico" viewBox="0 0 12 12" aria-hidden="true"><circle cx="4.2" cy="8.8" r="2" fill="currentColor"/><path d="M6 8.8V2.2l4 1.3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+];
 function mixHtml(cols) {
   const N = tracks.length, outOf = t => Math.min(4, t.mix.out || 0), used = S.buses.map((b, i) => tracks.some(t => outOf(t) === i + 1) || b.chain.length > 0);
   const ks = N > 5 ? 22 : 30;
@@ -4215,7 +4221,7 @@ function mixHtml(cols) {
     const eq = m.eq || (m.eq = { l: .5, m: .5, h: .5 }), eqk = (k, nm) => knob(nm, () => eq[k], v => { eq[k] = v; }, { size: ks - 1, fmt: eqFmt, def: .5, glyph: 'Rot', bipolar: true, noVal: true, key: `${t.name} EQ ${nm}` });
     h += `<div class="strip ${o ? 'grp' : ''}" style="--c:${t.color};${bc ? `--bc:${bc}` : ''}"><div class="eq3" aria-label="Channel EQ: high, mid, low">${eqk('h', 'HI')}${eqk('m', 'MID')}${eqk('l', 'LO')}</div>${knob('Pan', () => m.pan, v => { m.pan = v; }, { size: ks, fmt: panFmt, noLabel: true, key: null })}
       <div class="fw"><div class="meter" style="height:140px" data-meter="${i}"><i></i></div>${vslider('', () => faderPos(m.vol), v => { m.vol = faderGain(v); }, { h: 140, cls: 'mx', noVal: true, tag: true, fmt: v => dbFmt(faderGain(v)), def: faderPos(.8), marks: FADER_DB.map(d => [faderPos(Math.pow(10, d / 20)), d === 0 ? '0' : String(d)]), title: dbFmt(m.vol) })}</div>
-      <div class="ms"><button class="m ${m.mute ? 'on' : ''}" data-act="mute:${i}" aria-label="Mute">M</button><button class="s ${m.solo ? 'on' : ''}" data-act="solo:${i}" aria-label="Solo">S</button></div>${S.theme.drag === 'head' ? '' : `<button class="outb ${o ? 'on' : ''}" ${bc ? `style="--bc:${bc}"` : ''} data-act="out:${i}" aria-label="Output: ${o ? BUS_ROLE[o - 1] : 'Master'}"><i class="outdot"></i></button>`}</div>`; });
+      <div class="ms"><button class="m ${m.mute ? 'on' : ''}" data-act="mute:${i}" aria-label="Mute">M</button><button class="s ${m.solo ? 'on' : ''}" data-act="solo:${i}" aria-label="Solo">S</button></div>${S.theme.drag === 'head' ? '' : `<button class="outb ${o ? 'on' : ''}" ${bc ? `style="--bc:${bc}"` : ''} data-act="out:${i}" aria-label="Output: ${o ? BUS_ROLE[o - 1] : 'Master'}">${BUS_GLYPH[o]}</button>`}</div>`; });
   if (N < 8) h += '<div></div>';
   // the bus chips: Drums, Bass, Chord, Mel and Master, always all five, so there is somewhere to drop a track even on an empty bus. Each shows the
   // colours of the tracks routed to it; tap one to open it. Levels live on the bus page.
