@@ -986,16 +986,19 @@ body.look2 .fxtgt .btn { padding: 0 2px; font-size: 10px !important; letter-spac
 #roll .cell.on.gidle, #roll .cell.tail.gidle { opacity: .22 !important; }   /* a generator clip's own notes: kept, but not what plays */
 .clip.gen.has { outline: 1px dashed var(--c); outline-offset: -4px; }   /* a generator clip: plays a sequencer, not notes */
 .bchips { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin: 6px 0 2px; }
-.bchip { position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px; min-height: 40px; padding: 4px 2px; border: 1px solid color-mix(in srgb, var(--c) 45%, transparent); background: #0c0c0b; color: var(--c); font: 11px var(--px); }
+.bchip { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 32px; padding: 4px 2px; border: 1px solid color-mix(in srgb, var(--c) 45%, transparent); background: #0c0c0b; color: var(--c); font: 10px var(--px); }
 .bchip.used { border-color: var(--c); background: color-mix(in srgb, var(--c) 10%, #0c0c0b); }
 .bchip.drop { background: color-mix(in srgb, var(--c) 35%, #0c0c0b); color: var(--ink); outline: 2px solid var(--c); }
 .bchip .bdots { display: flex; gap: 2px; min-height: 6px; flex-wrap: wrap; justify-content: center; } .bchip .bdots i { width: 6px; height: 6px; display: block; }
 .bchip small { font-size: 10px; color: var(--ink3); min-height: 7px; } .bchip .hb.lv { width: 80%; }
-body.look2 .bchip b { font-family: var(--wide); font-weight: 400; letter-spacing: .04em; }
+body.look2 .bchip b { font-family: var(--wide); font-weight: 400; letter-spacing: .02em; white-space: nowrap; }
 #sess .th, #sess .outb { touch-action: none; } .th.lift { outline: 2px solid var(--ink); transform: scale(1.06); }
 .dragtag { position: fixed; z-index: 99; pointer-events: none; padding: 4px 7px; font: 11px var(--px); color: #000; background: var(--c); transform: translate(-50%, -140%); }
 .sendl { grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)) !important; } .addsend { align-self: center; }
-.outb { font: 10px var(--px); height: 22px; width: 90%; border: 1px solid var(--ink3); background: #0c0c0b; color: var(--ink2); } .outb.on { border-color: var(--ink); color: var(--ink); background: color-mix(in srgb, var(--ink) 14%, #0c0c0b); }
+.outb { display: grid; place-items: center; height: 22px; width: 90%; padding: 0; border: 1px solid var(--ink3); background: #0c0c0b; }
+.outb .outdot { width: 8px; height: 8px; display: block; border: 1.5px solid var(--ink2); background: transparent; }
+.outb.on { border-color: var(--bc, var(--ink)); background: color-mix(in srgb, var(--bc, var(--ink)) 14%, #0c0c0b); }
+.outb.on .outdot { background: var(--bc, var(--ink)); border-color: var(--bc, var(--ink)); }
 .btn[data-act^="poles:"] { min-width: 28px; }
 .rail { scrollbar-width: none; } .rail::-webkit-scrollbar { display: none; }
 .fxtgt { margin: 0 0 4px; } .fxtgt .btn.sm[style*="--c"].on { color: #0c0c0b; }
@@ -1202,7 +1205,7 @@ body.look2 .sess .btop b { font-size: 10px; } body.look2 .sess .btop small { fon
 .vsw button.on { background: var(--ink); color: #000; border-color: var(--ink); }
 .vsw button.on[data-act="perfgo"] { background: var(--c); border-color: var(--c); }
 body.look2 :is(.hdr .t1, .hdr .t1 b, .hdr .bpm, .hdr .bpm button, .bpmin, .lcd i, .cpu, .bchip b, .bchip small, .fxh b, .fxh span, .fxpos, .mmeters .mrow, .mmeters .mrow b) { font-family: var(--wide) !important; letter-spacing: .04em; font-weight: 400; }
-body.look2 .hdr .t1 { font-size: 11px !important; font-weight: 400 !important; } body.look2 .bchip b { font-size: 10px; } body.look2 .bchip small { font-size: 10px; color: var(--c); opacity: .85; }
+body.look2 .hdr .t1 { font-size: 11px !important; font-weight: 400 !important; } body.look2 .bchip b { font-size: 9px; letter-spacing: .02em; } body.look2 .bchip small { font-size: 10px; color: var(--c); opacity: .85; }
 body.look2 :is(.hint, .opt span, #mclearn span) { font-family: var(--wide) !important; font-size: 10px !important; line-height: 1.6 !important; letter-spacing: .04em; color: var(--ink2); }   /* descriptions: the readable face, not the dotted one */
 body.look2 :is(.opt b, .sechd) { font-family: var(--wide) !important; font-size: 11px !important; letter-spacing: .05em; font-weight: 400; }
 body.look2 :is(select, .msel) { font-family: var(--wide) !important; font-size: 10px !important; letter-spacing: .04em; }
@@ -4212,7 +4215,7 @@ function mixHtml(cols) {
     const eq = m.eq || (m.eq = { l: .5, m: .5, h: .5 }), eqk = (k, nm) => knob(nm, () => eq[k], v => { eq[k] = v; }, { size: ks - 1, fmt: eqFmt, def: .5, glyph: 'Rot', bipolar: true, noVal: true, key: `${t.name} EQ ${nm}` });
     h += `<div class="strip ${o ? 'grp' : ''}" style="--c:${t.color};${bc ? `--bc:${bc}` : ''}"><div class="eq3" aria-label="Channel EQ: high, mid, low">${eqk('h', 'HI')}${eqk('m', 'MID')}${eqk('l', 'LO')}</div>${knob('Pan', () => m.pan, v => { m.pan = v; }, { size: ks, fmt: panFmt, noLabel: true, key: null })}
       <div class="fw"><div class="meter" style="height:140px" data-meter="${i}"><i></i></div>${vslider('', () => faderPos(m.vol), v => { m.vol = faderGain(v); }, { h: 140, cls: 'mx', noVal: true, tag: true, fmt: v => dbFmt(faderGain(v)), def: faderPos(.8), marks: FADER_DB.map(d => [faderPos(Math.pow(10, d / 20)), d === 0 ? '0' : String(d)]), title: dbFmt(m.vol) })}</div>
-      <div class="ms"><button class="m ${m.mute ? 'on' : ''}" data-act="mute:${i}" aria-label="Mute">M</button><button class="s ${m.solo ? 'on' : ''}" data-act="solo:${i}" aria-label="Solo">S</button></div>${S.theme.drag === 'head' ? '' : `<button class="outb ${o ? 'on' : ''}" ${bc ? `style="--bc:${bc}"` : ''} data-act="out:${i}" aria-label="Output: master or a bus">${['MST', 'DRM', 'BAS', 'CHD', 'MEL'][o]}</button>`}</div>`; });
+      <div class="ms"><button class="m ${m.mute ? 'on' : ''}" data-act="mute:${i}" aria-label="Mute">M</button><button class="s ${m.solo ? 'on' : ''}" data-act="solo:${i}" aria-label="Solo">S</button></div>${S.theme.drag === 'head' ? '' : `<button class="outb ${o ? 'on' : ''}" ${bc ? `style="--bc:${bc}"` : ''} data-act="out:${i}" aria-label="Output: ${o ? BUS_ROLE[o - 1] : 'Master'}"><i class="outdot"></i></button>`}</div>`; });
   if (N < 8) h += '<div></div>';
   // the bus chips: Drums, Bass, Chord, Mel and Master, always all five, so there is somewhere to drop a track even on an empty bus. Each shows the
   // colours of the tracks routed to it; tap one to open it. Levels live on the bus page.
@@ -10922,7 +10925,7 @@ function radSheetHtml() {
     <div class="rad-top">
       <div style="min-width:0">
         <div class="rad-name">${cur ? smpEsc(cur.name) : 'WORLD RADIO SAMPLER'}</div>
-        <div class="rad-sub">${cur ? smpEsc(cur.sub) : 'LISTEN · TAP GRAB TO CAPTURE LAST 30S'}</div>
+        ${cur ? `<div class="rad-sub">${smpEsc(cur.sub)}</div>` : ''}
       </div>
       <div class="rad-stat ${statCls}" id="radstat">${statTxt}</div>
     </div>
