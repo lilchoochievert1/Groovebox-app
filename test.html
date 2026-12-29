@@ -1756,6 +1756,11 @@ html body #tmenu .btn { flex: 0 0 39px !important; width: 39px !important; lette
 /* grid tiles: a long name takes a second line */
 .gdraw-grid .btn { padding-left: 11px !important; padding-right: 6px !important; letter-spacing: 0 !important; }
 .gdraw-grid .btn .gt-lbl { min-width: 0; max-width: 100%; } .gdraw-grid .btn .gt-lbl b { white-space: normal; min-width: 0; letter-spacing: 0; text-align: left; line-height: 1.2; }
+.gdraw-grid.single { grid-template-columns: 1fr; }
+.gdraw-grid.single .btn { height: auto; min-height: 44px; padding-top: 8px; padding-bottom: 8px; gap: 10px; }
+.gdraw-grid.single .gt-lbl { flex: 1 1 auto; }
+.gdraw-grid.single .gt-txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; text-align: left; }
+.gdraw-grid.single .gt-txt small { font-size: 10px; color: var(--ink2); white-space: normal; line-height: 1.3; opacity: .82; }
 /* mod matrix: a wider name column that wraps */
 .mmx { grid-template-columns: 68px repeat(var(--n, 5), minmax(46px, 1fr)); }
 body.look2 .mml, .mml { white-space: normal; overflow-wrap: anywhere; line-height: 1.1; letter-spacing: -.05em !important; }
@@ -3913,7 +3918,8 @@ function pageMod(t) {
   if (XMODS[view] && !added.includes(view)) view = 'route';
   // a live scope on each source page (not on the matrix): Tides' four outputs, Marbles' four, CHAOS's three, EXPR, or the LFOs and envelopes together
   const scope = srcs => `<div class="mscope"><canvas id="mscope" data-srcs="${srcs.join(',')}" aria-label="${srcs.map(k => SRCS[k]).join(', ')}, live"></canvas><div class="mlegend">${srcs.map(k => `<button class="mleg ${(S.modHide || {})[k] ? 'off' : ''}" data-act="mshide:${k}" style="--mc:${MOD_COL[k]}" aria-label="Show or hide ${SRCS[k]} in the scope">${SRCS[k]}</button>`).join('')}</div></div>`;
-  const tabs = `<div class="chips2 modtabs">${[['route', 'ROUTING'], ...added.map(k => [k, XMODS[k].label]), ['src', 'LFO/ENV']].concat(lanesAt() === 'mod' ? [['lanes', 'LANES']] : []).map(([k, l]) => `<button class="btn sm ${view === k ? 'on' : ''}" data-act="modpg:${k}">${l}</button>`).join('')}${canAdd.length ? `<button class="btn sm modplus" data-act="modpg:add" aria-label="Add a modulator">+</button><select data-addmod aria-label="Add a modulator" hidden><option value="" selected hidden></option>${canAdd.map(k => `<option value="${k}">${XMODS[k].label}</option>`).join('')}</select>` : ''}</div>`;
+  const XMOD_HINT = { chaos: '3D strange attractors · 3 coupled organic outputs', expr: 'Thumb slide expression · Y on Keys/Grid, X on Hex', tides: '4-output slope LFO or note-triggered envelope', marb: 'Random smooth & stepped voltages with Deja Vu loop' };
+  const tabs = `<div class="chips2 modtabs">${[['route', 'ROUTING'], ...added.map(k => [k, XMODS[k].label]), ['src', 'LFO/ENV']].concat(lanesAt() === 'mod' ? [['lanes', 'LANES']] : []).map(([k, l]) => `<button class="btn sm ${view === k ? 'on' : ''}" data-act="modpg:${k}">${l}</button>`).join('')}${canAdd.length ? `<button class="btn sm modplus" data-act="modpg:add" aria-label="Add a modulator">+</button><select data-addmod aria-label="Add a modulator" hidden><option value="" selected hidden></option>${canAdd.map(k => `<option value="${k}" data-desc="${XMOD_HINT[k] || ''}">${XMODS[k].label}</option>`).join('')}</select>` : ''}</div>`;
   if (view === 'lanes') return tabs + `<div class="modlanes">${lanesHtml(t)}</div>`;
   const xpanel = v => {
     const T = v === 'tides', c = modCfgOf(t, T ? 'tides' : 'marb');
@@ -4106,8 +4112,8 @@ function paintMasterMeters() {   // the live numbers on the master page, from th
 function pageFx(t0) {
   const t = fxOwner(), bi = S.buses.indexOf(t), isBus = bi >= 0, n = t.chain.length;
   const pre = isBus ? 'BUS ' + t.name + ' ' : '';
-  const BUS_SH = ['DRUM', 'BASS', 'CHRD', 'MEL'];
-  const tabs = S.view === 'bus' ? `<div class="rowline fxtgt">${S.buses.map((b, k) => `<button class="btn sm ${S.fxBus === k ? 'on' : ''}" data-act="busview:${k}" style="--c:${BUS_COL[k]}">${b.name} ${BUS_SH[k]}</button>`).join('')}<button class="btn sm ${S.fxBus === 4 ? 'on' : ''}" data-act="busview:4" style="--c:${MST_COL}">MST</button></div>` : '';
+  const BUS_SH = ['DRUMS', 'BASS', 'CHORD', 'MEL'];
+  const tabs = S.view === 'bus' ? `<div class="rowline fxtgt">${S.buses.map((b, k) => `<button class="btn sm ${S.fxBus === k ? 'on' : ''}" data-act="busview:${k}" style="--c:${BUS_COL[k]}">${BUS_SH[k]}</button>`).join('')}<button class="btn sm ${S.fxBus === 4 ? 'on' : ''}" data-act="busview:4" style="--c:${MST_COL}">MASTER</button></div>` : '';
   if (S.view === 'bus' && S.fxBus === 4) return tabs + pageMaster();
   const out = Math.min(4, t0 && t0.mix ? t0.mix.out || 0 : 0);
   const scopeTabs = S.view !== 'bus' && out > 0
@@ -10159,7 +10165,7 @@ function smpDropSheet(sd) {
     ].map(([k, l, s]) => `<button class="btn sm ${mode === k ? 'on' : ''}" data-act="smpswap:${k}"><span>${l}</span><small>${s}</small></button>`).join('')}</div>`;
   }
   if (sd.pop === 'bars') {
-    return `<div class="gdraw-grid" style="margin-bottom:6px"><button class="btn sm" data-act="smpautosync"><span>AUTO SYNC</span><small>FIND BEAT 1</small></button><button class="btn sm" data-act="smplpauto"><span>FIT BARS</span><small>MATCH SPAN</small></button><button class="btn sm" data-act="smplpmul:0.5"><span>÷2 HALF</span><small>DOUBLE TIME</small></button><button class="btn sm" data-act="smplpmul:2"><span>×2 DOUBLE</span><small>HALF TIME</small></button></div><div class="lbl">BARS</div><div class="gdraw-grid">${[0.5, 1, 2, 4, 8, 16].map(b => `<button class="btn sm ${Math.abs(lpBars - b) < .01 ? 'on' : ''}" data-act="smplpbars:${b}"><span>${b < 1 ? '1/2' : b} BAR${b > 1 ? 'S' : ''}</span></button>`).join('')}</div>`;
+    return `<div class="gdraw-grid single" style="margin-bottom:6px"><button class="btn sm" data-act="smpautosync"><span>AUTO SYNC</span><small>FIND BEAT 1</small></button><button class="btn sm" data-act="smplpauto"><span>FIT BARS</span><small>MATCH SPAN</small></button><button class="btn sm" data-act="smplpmul:0.5"><span>÷2 HALF</span><small>DOUBLE TIME</small></button><button class="btn sm" data-act="smplpmul:2"><span>×2 DOUBLE</span><small>HALF TIME</small></button></div><div class="lbl">BARS</div><div class="gdraw-grid">${[0.5, 1, 2, 4, 8, 16].map(b => `<button class="btn sm ${Math.abs(lpBars - b) < .01 ? 'on' : ''}" data-act="smplpbars:${b}"><span>${b < 1 ? '1/2' : b} BAR${b > 1 ? 'S' : ''}</span></button>`).join('')}</div>`;
   }
   if (sd.pop === 'scene') {
     const r = REELS.get(o.id), clipBpm = r ? Math.round(smpClipBpm(o, r)) : Math.round(S.bpm || 120);
@@ -10915,7 +10921,7 @@ function radSheetHtml() {
       </div>
       <div class="rad-stat ${statCls}" id="radstat">${statTxt}</div>
     </div>
-    <div class="bwact" style="margin-bottom:0 !important">${grabBtn}<div style="display:grid;grid-template-columns:${recBtn ? '1fr 1fr 1fr' : '1fr 1fr'};gap:6px">${recBtn}${playBtn}<button class="btn sm" data-act="smpradrand">🎲 RANDOM</button></div></div>
+    <div class="bwact" style="margin-bottom:0 !important">${recBtn ? grabBtn + recBtn : grabBtn.replace('<button ', '<button style="grid-column:1/-1" ')}${playBtn}<button class="btn sm" data-act="smpradrand">🎲 RANDOM</button></div>
   </div>`;
   const tags = `<div class="rad-tags"><button class="btn sm ${RAD_LIVE.recOnly ? 'on' : ''}" data-act="smpradreconly">● REC ONLY</button>${RAD_TAGS.map(t => `<button class="btn sm ${RAD_LIVE.tag === t && !RAD_LIVE.q ? 'on' : ''}" data-act="smpradtag:${t}">${t}</button>`).join('')}</div>`;
   const search = `<div class="bwfind"><input class="bwq" id="radq" type="search" placeholder="SEARCH STATIONS OR PASTE STREAM URL" value="${smpEsc(RAD_LIVE.q)}" autocomplete="off" autocapitalize="off" aria-label="Search radio stations or paste stream URL"><button class="btn sm bwfav" style="width:44px !important" data-act="smpradgo">GO</button></div>`;
@@ -12876,8 +12882,17 @@ function rollDie() {
   const b = document.querySelector('.gdice'), cv = b && b.querySelector('canvas'); if (b && cv) { b.classList.remove('roll'); void b.offsetWidth; b.classList.add('roll'); let n = 0; const spin = setInterval(() => { genPaintDie(cv, Math.floor(Math.random() * 6)); if (++n > 7) { clearInterval(spin); renderPage(''); } }, 55); } else renderPage('');
 }
 /* the sequencer's choices live in the pick menu, like every other list: a hidden select on the page feeds it */
+const GEN_HINT = {
+  marb: 'Random melodies & rhythms with Deja Vu loop lock',
+  cart: '4x4 X/Y Cartesian note grid with phrase chaining',
+  awake: 'Dual-loop polyrhythmic sequencer (Norns style)',
+  voice: 'Hum or sing a melody straight into the sequencer',
+  groove: 'Genre drum patterns with fills, drops & humanize',
+  grids: '2D topographic drum map blended across 25 grooves',
+  beatbox: 'Beatbox kick, snare & hat into the drum grid',
+};
 function genPick(label, types, cur, back) {
-  return `<select data-genpick aria-label="${label}" hidden><option value="" hidden ${cur ? '' : 'selected'}></option>${types.map(([v, l]) => `<option value="${v}" ${v === cur ? 'selected' : ''}>${l}</option>`).join('')}${back ? `<option value="del">${back}</option>` : ''}</select>`;
+  return `<select data-genpick aria-label="${label}" hidden><option value="" hidden ${cur ? '' : 'selected'}></option>${types.map(([v, l]) => `<option value="${v}" data-desc="${GEN_HINT[v === 'voice' && label === 'Drummer' ? 'beatbox' : v] || ''}" ${v === cur ? 'selected' : ''}>${l}</option>`).join('')}${back ? `<option value="del">${back}</option>` : ''}</select>`;
 }
 const genTypes = () => [['marb', NMU('rnd')], ['cart', 'CARTESIAN'], ['awake', 'AWAKE'], ['voice', 'VOICE']];
 const genAddBtn = label => `<div class="rowline" style="justify-content:center;margin-top:10px"><button class="btn sm" data-act="gx_clip">${label}</button></div>`;
@@ -15578,16 +15593,19 @@ function gmenuOpen(s) {
   const isFlat = !s.matches(GM_PARAM) && !gm2(s) && !s.querySelector('optgroup');
   const flatOpts = isFlat ? [...s.children].filter(c => c.tagName === 'OPTION' && !c.hidden) : [];
   const name = (gmenuLabel(s) || 'SELECT').toUpperCase();
+  const hasDesc = flatOpts.some(o => o.dataset && o.dataset.desc);
   const popRow = o => {
     const on = o.selected || 'cur' in o.dataset;
     const ico = gmTileIcon(name, o.textContent);
-    return `<button class="btn sm ${on ? 'on' : ''}" data-gm="${o.index}" ${o.disabled ? 'disabled' : ''}><span class="gt-lbl">${ico}<b>${o.textContent}</b></span></button>`;
+    const d = o.dataset && o.dataset.desc ? `<small>${o.dataset.desc}</small>` : '';
+    const inner = hasDesc ? `<span class="gt-txt"><b>${o.textContent}</b>${d}</span>` : `<b>${o.textContent}</b>`;
+    return `<button class="btn sm ${on ? 'on' : ''}" data-gm="${o.index}" ${o.disabled ? 'disabled' : ''}><span class="gt-lbl">${ico}${inner}</span></button>`;
   };
   const chip = o => `<button class="btn ${o.selected || 'cur' in o.dataset ? 'on' : ''}" data-gm="${o.index}" ${o.disabled ? 'disabled' : ''}>${o.textContent}</button>`;
   let body = '', loose = [];
   const flush = () => { if (loose.length) { body += `<div class="gmgrid">${loose.map(chip).join('')}</div>`; loose = []; } };
   if (isFlat) {
-    body = `<div class="gdraw-grid">${flatOpts.map(popRow).join('')}</div>`;
+    body = `<div class="gdraw-grid${hasDesc ? ' single' : ''}">${flatOpts.map(popRow).join('')}</div>`;
   } else {
     [...s.children].forEach(c => {
       if (c.tagName === 'OPTGROUP') { flush(); body += `<div class="lbl">${c.label}</div><div class="gmgrid">${[...c.children].map(chip).join('')}</div>`; }
