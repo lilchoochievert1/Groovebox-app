@@ -1804,9 +1804,15 @@ html body.look2 #sheet.set .seg-rail .btn:not(.on) { background-color: transpare
 html body .cell.lk::after, html body .dc.lk::after { right: 0; top: 0; width: 5px; height: 5px; background: #fff; border-left: 1px solid #000; border-bottom: 1px solid #000; }
 html body .sp.lk::after { content: ''; position: absolute; left: 50%; bottom: 2px; width: 5px; height: 5px; margin-left: -2.5px; background: #fff; box-shadow: 0 0 0 1px #000; }
 /* mod page: tabs with room around their words, a full-size +, and drawn shapes in the LFO shape menu */
-html body .modtabs .btn { flex: 1 1 auto; min-height: 36px; padding-left: 10px !important; padding-right: 10px !important; letter-spacing: 0 !important; }
-html body .modtabs .btn.modplus { flex: 0 0 48px; min-width: 48px; font-size: 18px; }
+html body .modtabs .btn { padding-left: 9px !important; padding-right: 9px !important; letter-spacing: 0 !important; }
+html body .modtabs .btn.modplus { min-width: 38px; font-size: 16px; }
+html body .gdraw-grid .btn:not(:has(small)) { justify-content: center !important; }   /* drawing and name sit together in the middle, clear of the edge */
 html body .gdraw-grid .btn .gt-ico.gt-wave { width: 44px; height: 28px; stroke-width: 1; }
+/* every page but SRC (which has its own margins) keeps its buttons off the screen's frame and corner brackets */
+html body .page.inset { box-sizing: border-box; padding-left: 7px; padding-right: 7px; }
+/* the four chaos model names fit whole: each as wide as its name */
+html body .seg-rail:has([data-act^="chaos_m"]) { display: flex !important; }
+html body .seg-rail .btn[data-act^="chaos_m"] { flex: 1 1 auto !important; width: auto !important; padding-left: 1px !important; padding-right: 1px !important; letter-spacing: -.05em !important; }
 </style>
 
 <div id="app">
@@ -3908,9 +3914,9 @@ function pageMod(t) {
     const c = chaosCfgOf(t), sz = compact ? 44 : 48;
     const K = (label, key, glyph, def, fmt) => knob(label, () => c[key] ?? def, v => { c[key] = v; }, { def, key: null, size: sz, glyph, fmt });
     const rail = `<div class="seg-rail" style="margin:2px 0 4px">${CHAOS_MODELS.map((nm, i) => `<button class="btn sm ${(c.model || 0) === i ? 'on' : ''}" data-act="chaos_m:${i}">${nm}</button>`).join('')}</div>`;
-    const acts = `<div class="rowline" style="margin:2px 0 4px;gap:6px"><button class="btn sm" data-act="chaos_nudge">⚡ NUDGE</button><span class="grow"></span>${compact ? '' : '<button class="btn sm" data-act="modrm:chaos" aria-label="Remove CHAOS from this track">REMOVE</button>'}</div>`;
-    const kn = `<div class="knobs ${compact ? 'mk' : ''}">${K('Rate', 'rate', 'T:swRate', .48, v => (.06 * Math.pow(80, v)).toFixed(2) + 'x')}${K('Chaos', 'chaos', 'T:paJit', .58)}${K('Smooth', 'smooth', 'T:swSmooth', .22)}${K('Spread', 'spread', 'T:paSpr', .85)}${K('Bias', 'bias', 'T:paBias', .5, v => (v >= .5 ? '+' : '') + Math.round((v - .5) * 100))}</div>`;
-    return rail + acts + kn;
+    const acts = `<div class="rowline" style="margin:2px 0 4px;gap:6px"><span class="grow"></span>${compact ? '' : '<button class="btn sm" data-act="modrm:chaos" aria-label="Remove CHAOS from this track">REMOVE</button>'}</div>`;
+    const kn = `<div class="knobs ${compact ? 'mk' : ''}">${K('Rate', 'rate', 'T:swRate', .48, v => (.06 * Math.pow(80, v)).toFixed(2) + 'x')}${K('Chaos', 'chaos', 'T:paJit', .58)}${K('Smooth', 'smooth', 'T:swSmooth', .22)}${K('Spread', 'spread', 'T:paSpr', .85)}${K('Bias', 'bias', 'T:paBias', .5, v => (v >= .5 ? '+' : '') + Math.round((v - .5) * 100))}<div class="knob gdicew"><span class="kl">NUDGE</span><button class="gdice" data-act="chaos_nudge" aria-label="Nudge the attractor"><canvas class="gdice-cv" width="48" height="48" data-die="${S.chaosDie || 0}"></canvas></button></div></div>`;
+    return rail + (compact ? '' : acts) + kn;
   };
   if (view === 'chaos') return tabs + `<div class="chscopes">${scope(XMODS.chaos.srcs)}<canvas id="chphase" class="chphase" aria-label="Strange attractor 2D phase portrait"></canvas></div>` + chaosPanel(false);
   const exprPanel = compact => {
@@ -4157,7 +4163,7 @@ function drawPage(anim) {
   const pa = $('#page'); if (!pa) return;
   const keep = $('#pagearea').scrollTop; kid = 0; kreg = {}; sid = 0; sreg = {};
   pa.innerHTML = [pageSrc, pageFilt, pageAmp, pageMod, pageFx, t => typeof pageGen === 'function' ? pageGen(t) : ''][S.page](tr());
-  pa.className = 'page' + (isDrum(tr()) ? ' drum' : '') + (anim ? ' ' + anim : ''); pa.style.transform = ''; pa.style.opacity = '';
+  pa.className = 'page' + (isDrum(tr()) ? ' drum' : '') + (S.page ? ' inset' : '') + (anim ? ' ' + anim : ''); pa.style.transform = ''; pa.style.opacity = '';
   drawAllKnobs(); $('#pagearea').scrollTop = keep;
 }
 
@@ -5637,7 +5643,7 @@ document.addEventListener('click', e => {
     case 'tape_tog': { const tp = tapeOf(); tp.on = !tp.on; renderPage(''); return; }
     case 'tape_pre': { const tp = tapeOf(), pr = TAPE_PRESETS[x]; if (pr) Object.assign(tp, pr, { on: true, pre: x }); renderPage(''); return; }
     case 'chaos_m': { const c = chaosCfgOf(t); c.model = Math.max(0, Math.min(3, +x || 0)); chaosReset(S.track, c.model, false); renderPage(''); return; }
-    case 'chaos_nudge': { const c = chaosCfgOf(t); chaosReset(S.track, c.model, true); return; }
+    case 'chaos_nudge': { const c = chaosCfgOf(t); chaosReset(S.track, c.model, true); S.chaosDie = ((S.chaosDie || 0) + 1) % 6; if (typeof rollDie === 'function') rollDie(); return; }
     case 'mxjump': S.modSel = x; S.mxX = Math.max(0, modSrcsShown(t).indexOf(x)) * 57; renderPage(''); return;   // 57: a column and its gap
     case 'mshide': { S.modHide = S.modHide || {}; S.modHide[x] = !S.modHide[x]; renderPage(''); return; }
     case 'xyhold': t.xyhold = t.xyhold === false; renderDock(); return;
@@ -5756,6 +5762,7 @@ document.addEventListener('change', e => {
   if (el.dataset.pmode !== undefined) { S.pm = el.value; renderDock(); return; }
   if (el.dataset.laneshape !== undefined) { const t = tr(), nm = t.lanes.includes(S.laneSel) ? S.laneSel : t.lanes[0]; if (nm && el.value) laneShape(t, nm, el.value); renderDock(); return; }
   if (el.dataset.modcfg !== undefined) { const [o, k] = el.dataset.modcfg.split('.'); modCfgOf(tr(), o)[k] = +el.value; return; }
+  if (el.dataset.genpick !== undefined) { const v = el.value; if (v) fire(v === 'del' ? 'gx_del' : (genOf(tr()) ? 'gx_type:' : 'gx_add:') + v); return; }
   if (el.dataset.addmod !== undefined) { if (el.value) fire('modadd:' + el.value); return; }
   if (el.dataset.modaddrow !== undefined) { const t = tr(); if (el.value) { (t.modRows || (t.modRows = [])).push(el.value); } renderPage(''); return; }
   if (el.dataset.trkdiv !== undefined) { tr().div = +el.value; renderDock(); return; }
@@ -12763,12 +12770,10 @@ function genPaint() {
 function pageGen(t) { const g = genOf(t); if (g && g.type === 'voice' && typeof voicePageHtml === 'function') return voicePageHtml(t, g); return HAS.drummers && isDrum(t) ? drumPageGen(t) : notePageGen(t); }   // drums get the drummers (groove.js), voice gets Alt A tuner
 function notePageGen(t) {
   const g = genOf(t), k = curClipIdx(t), chip = (act, label, on, w) => `<button class="btn sm ${on ? 'on' : ''}" data-act="${act}" style="flex:${w || '1 1 22%'}">${label}</button>`;
-  if (!g) return `<div class="lbl" style="margin-top:0">Sequencer: clip ${k + 1}</div><div class="gdraw-grid">${addTile('data-act="gx_add:marb"', NMU('rnd'))}${addTile('data-act="gx_add:cart"', 'CARTESIAN')}${addTile('data-act="gx_add:awake"', 'AWAKE')}${addTile('data-act="gx_add:voice"', 'VOICE')}</div>`;
+  if (!g) return `<div class="lbl" style="margin-top:0">Sequencer: clip ${k + 1}</div>${genAddBtn('ADD SEQUENCER')}${genPick('Sequencer', genTypes(), '', '')}`;
   const modeNm = g.type === 'cart' ? 'Cartesian' : g.type === 'awake' ? 'Awake' : g.type === 'voice' ? 'Voice' : NM.rnd;
   const pb = S.gBars || 1, dockOpen = !!S.dockOpen, cfgOpen = !dockOpen || !!S.gCfg, hasFree = sessFreeRow(t, k) >= 0;
-  const head = `<div class="ghead"><button class="gtitle ${g.on ? '' : 'off'}" data-act="gx_clip" aria-label="Change generator mode"><b>${modeNm}</b><i>${S.gClip ? '▴' : '▾'}</i></button><div class="ghead-r">${chip('gx_on:' + (g.on ? 0 : 1), g.on ? 'ON' : 'OFF', g.on, '0 0 42px')}${dockOpen ? chip('gx_cfg', cfgOpen ? 'CONFIG ▴' : 'CONFIG ▾', !!S.gCfg, '0 0 auto') : ''}</div></div>${S.gClip ? `<div class="gmdraw gclipdraw">
-    <div class="chips" style="margin-bottom:6px">${chip('gx_type:marb', NMU('rnd'), g.type === 'marb')}${chip('gx_type:cart', 'CARTESIAN', g.type === 'cart')}${chip('gx_type:awake', 'AWAKE', g.type === 'awake')}${chip('gx_type:voice', 'VOICE', g.type === 'voice')}</div>
-    <button class="opt" data-act="gx_del"><div class="opt-top"><b>BACK TO A NOTE CLIP</b></div><span>Removes the generator from clip ${k + 1}. Any notes in it stay.</span></button></div>` : ''}${g.printed !== undefined && g.printed !== null ? `<div class="hint" style="margin:3px 0 0">LAST PRINT IS IN CLIP ${g.printed + 1}</div>` : ''}`;
+  const head = `<div class="ghead"><button class="gtitle ${g.on ? '' : 'off'}" data-act="gx_clip" aria-label="Change generator mode"><b>${modeNm}</b><i>▾</i></button><div class="ghead-r">${chip('gx_on:' + (g.on ? 0 : 1), g.on ? 'ON' : 'OFF', g.on, '0 0 42px')}${dockOpen ? chip('gx_cfg', cfgOpen ? 'CONFIG ▴' : 'CONFIG ▾', !!S.gCfg, '0 0 auto') : ''}</div></div>${genPick('Sequencer', genTypes(), g.type, 'BACK TO A NOTE CLIP')}${g.printed !== undefined && g.printed !== null ? `<div class="hint" style="margin:3px 0 0">LAST PRINT IS IN CLIP ${g.printed + 1}</div>` : ''}`;
   const step = (id, label, opts, cur, wide) => `<div class="gstep${wide ? ' wide' : ''}" data-gs="${id}"><span>${label}</span><div class="gsc" style="--n:${opts.length}">${opts.map((o, q) => `<b class="${q === cur ? 'on' : ''}" data-q="${q}">${o}</b>`).join('')}</div></div>`;   // a row of values you tap or drag across
   const gSteps = (extra) => `<div class="gsteps">${extra}${step('oct', 'OCTAVES', ['1', '2', '3', '4'], g.oct - 1)}${step('len', 'NOTE LENGTH', ['1', '2', '3', '4'], g.len - 1)}${step('base', 'LOWEST', Array.from({ length: 7 }, (_, q) => 'C' + (q + 1)), Math.round((g.base - 24) / 12), true)}${step('div', 'CLOCK ÷', ['1', '2', '3', '4', '8'], GEN_DIVS.indexOf(genDiv(g)))}${step('lock', 'SCALE LOCK', ['OFF', 'ON'], g.lock ? 1 : 0)}${step('bars', 'PRINT BARS', ['1', '2', '4'], [1, 2, 4].indexOf(pb))}</div><div class="rowline" style="margin-top:6px"><button class="btn sm grow ${g.cap ? 'on' : ''}" data-act="gx_print:${pb}" ${hasFree || g.cap ? '' : 'disabled'}>${g.cap ? (g.cap.wait ? 'WAITING FOR BAR...' : 'PRINTING...') : `PRINT ${pb} BAR${pb > 1 ? 'S' : ''} TO SEQ`}</button></div>`;
   const foot = (extra) => `${cfgOpen ? `<div class="gmdraw" style="margin-top:6px">${gSteps(extra)}</div>` : ''}${g.cap ? `<div class="hint" style="margin:3px 0 0;color:var(--rec)">INTO CLIP ${g.cap.row + 1}${g.cap.wait ? '' : ': ' + g.cap.at + ' / ' + g.cap.n * 16}</div>` : ''}`;
@@ -12815,23 +12820,33 @@ function notePageGen(t) {
     <div class="knobs" style="padding-top:4px;grid-template-columns:repeat(4,1fr)">${K('Jitter', () => m.jitter, v => { m.jitter = v; }, 'T:paJit', .1)}${K('Steps', () => m.steps, v => { m.steps = v; }, 'T:paStep', .9)}${K('Pitch bias', () => m.xbias, v => { m.xbias = v; }, 'T:paBias', .5)}<div class="knob gdicew"><span class="kl">ROLL</span><button class="gdice" data-act="gx_dice" aria-label="New sequence (roll the dice)"><canvas class="gdice-cv" width="48" height="48" data-die="${(g.seed || 1) % 6}"></canvas></button><div class="kbar" style="opacity:.28"><u style="width:100%"></u></div></div></div>` + foot(mExtra);
 }
 
+function rollDie() {
+  const b = document.querySelector('.gdice'), cv = b && b.querySelector('canvas'); if (b && cv) { b.classList.remove('roll'); void b.offsetWidth; b.classList.add('roll'); let n = 0; const spin = setInterval(() => { genPaintDie(cv, Math.floor(Math.random() * 6)); if (++n > 7) { clearInterval(spin); renderPage(''); } }, 55); } else renderPage('');
+}
+/* the sequencer's choices live in the pick menu, like every other list: a hidden select on the page feeds it */
+function genPick(label, types, cur, back) {
+  return `<select data-genpick aria-label="${label}" hidden><option value="" hidden ${cur ? '' : 'selected'}></option>${types.map(([v, l]) => `<option value="${v}" ${v === cur ? 'selected' : ''}>${l}</option>`).join('')}${back ? `<option value="del">${back}</option>` : ''}</select>`;
+}
+const genTypes = () => [['marb', NMU('rnd')], ['cart', 'CARTESIAN'], ['awake', 'AWAKE'], ['voice', 'VOICE']];
+const genAddBtn = label => `<div class="rowline" style="justify-content:center;margin-top:10px"><button class="btn sm" data-act="gx_clip">${label}</button></div>`;
+function genMenu() { const s = document.querySelector('#page select[data-genpick]'); if (s) gmenuOpen(s); }
 function genAct(act, x, y) {
   if (act === 'gx_style' || act === 'gx_fevery') return grooveAct(act, x);
   const t = tr(), k = genEditIdx(t); let g = genOf(t);
   const play = () => { if (t.play !== k) t.queue = k; };   // a generator clip sounds while it plays: launch it (on the next bar)
   switch (act) {
-    case 'gx_menu': S.page = GEN_PAGE; renderHeader(); renderStrip(); renderPage(''); return;
+    case 'gx_menu': S.page = GEN_PAGE; renderHeader(); renderStrip(); renderPage(''); if (!g) genMenu(); return;   // + goes straight to the choices
     case 'gx_add': { const ng = genAttach(t, genNew(x), k); if (x === 'voice') { ng.on = false; if (typeof VC !== 'undefined') { VC.userMode = false; VC.msg = ''; } } else { genRestart(ng); play(); } S.page = GEN_PAGE; renderStrip(); renderPage(''); if (isDrum(t) && S.panes && S.panes.seq && typeof paintDgrid === 'function') paintDgrid(); return; }
     case 'gx_type': S.gClip = false; if (g && g.type !== x) { g.type = x; if (x === 'voice') { g.on = false; if (typeof VC !== 'undefined') VC.userMode = false; } else { if (typeof DRUMGEN !== 'undefined' && DRUMGEN[x]) g.m = Object.assign({}, DRUMGEN[x].defs, g.m); genRestart(g); } } renderPage(''); if (isDrum(t) && S.panes && S.panes.seq && typeof paintDgrid === 'function') paintDgrid(); return;
     case 'gx_on': if (g) { g.on = x === '1'; if (g.on) { genRestart(g); play(); } } renderPage(''); if (isDrum(t) && S.panes && S.panes.seq && typeof paintDgrid === 'function') paintDgrid(); return;
     case 'gx_del': S.gClip = false; if (g) { genDetach(t, k); if (!genAny(t)) S.page = 0; renderStrip(); renderPage(''); if (isDrum(t) && S.panes && S.panes.seq && typeof paintDgrid === 'function') paintDgrid(); } return;
     case 'gx_awrand': if (g) { awakeRand(g, +x || 0); if (typeof histPush === 'function') histPush(); renderPage(''); } return;
     case 'gx_awlen': if (g) { const a = awakeOf(g), lk = x === '2' ? 'l2' : 'l1'; a[lk] = Math.max(1, Math.min(8, (a[lk] || 8) + (+y || 0))); if (typeof histPush === 'function') histPush(); renderPage(''); } return;
-    case 'gx_dice': if (g) { g.seed = genSeed(); if (g.type === 'awake') awakeRand(g, 0); if (g.type === 'grids' && g.m) { g.m.x = +(Math.random() * .92 + .04).toFixed(2); g.m.y = +(Math.random() * .92 + .04).toFixed(2); } genRestart(g); if (isDrum(t) && S.panes && S.panes.seq && typeof paintDgrid === 'function') paintDgrid(); const b = document.querySelector('.gdice'), cv = b && b.querySelector('canvas'); if (b && cv) { b.classList.remove('roll'); void b.offsetWidth; b.classList.add('roll'); let n = 0; const spin = setInterval(() => { genPaintDie(cv, Math.floor(Math.random() * 6)); if (++n > 7) { clearInterval(spin); renderPage(''); } }, 55); } else renderPage(''); } return;   // a new sequence, with a roll
+    case 'gx_dice': if (g) { g.seed = genSeed(); if (g.type === 'awake') awakeRand(g, 0); if (g.type === 'grids' && g.m) { g.m.x = +(Math.random() * .92 + .04).toFixed(2); g.m.y = +(Math.random() * .92 + .04).toFixed(2); } genRestart(g); if (isDrum(t) && S.panes && S.panes.seq && typeof paintDgrid === 'function') paintDgrid(); rollDie(); } return;   // a new sequence, with a roll
     case 'gx_var': { S.gClip = false; const row = sessFreeRow(t, k); if (row < 0 || !t.clips[k]) return; const copy = JSON.parse(JSON.stringify(t.clips[k])); if (copy.gen) { genRestart(copy.gen); delete copy.gen.cap; } t.clips[row] = copy;   // VARIATION: the same clip in the next empty slot, and you land in it
       t.queue = row; S.scene = row; if (!S.playing) t.play = -1; if (typeof histPush === 'function') histPush(); renderAll(); return; }   // it starts on the next bar (or when you press play), and the page follows it now
     case 'gx_cfg': S.gCfg = !S.gCfg; renderPage(''); return;
-    case 'gx_clip': { const dr = document.querySelector('.gclipdraw'); if (S.gClip && dr) { drawOut(dr, () => { S.gClip = false; renderPage(''); }); return; } S.gClip = !S.gClip; renderPage(''); if (S.gClip) drawIn(document.querySelector('.gclipdraw')); return; }   // the clip's actions fold open under its button
+    case 'gx_clip': genMenu(); return;
     case 'gx_write': S.gWrite = !S.gWrite; renderPage(''); return;   // WRITE, then a bar number
     case 'gx_phrase': if (g && g.type === 'cart') { g.cart.phrase = x === '1'; if (typeof histPush === 'function') histPush(); } renderPage(''); return;
     case 'gx_lock': if (g) g.lock = x === '1'; renderPage(''); return;
@@ -13313,9 +13328,7 @@ function voicePageHtml(t, g) {
   if (isDrum(t) && VC.mode !== 'beat' && !VC.userMode) VC.mode = 'beat';
   if (!isDrum(t) && VC.mode !== 'hum' && !VC.userMode) VC.mode = 'hum';
   const scaleName = (typeof SCALES !== 'undefined' && typeof ROOTS !== 'undefined') ? `${ROOTS[S.root || 0]} ${(SCALES[S.scale || 0] || [''])[0]}`.toUpperCase() : 'SCALE';
-  const head = `<div class="ghead"><button class="gtitle" data-act="gx_clip" aria-label="Change generator mode"><b>Voice</b><i>${S.gClip ? '▴' : '▾'}</i></button><div class="vc-beats" id="vcBeats"><i class="vc-bdot"></i><i class="vc-bdot"></i><i class="vc-bdot"></i><i class="vc-bdot"></i></div><div class="smptog"><button class="btn sm ${VC.mode === 'hum' ? 'on' : ''}" data-act="vc_mode:hum">HUM</button><button class="btn sm ${VC.mode === 'beat' ? 'on' : ''}" data-act="vc_mode:beat">BOX</button></div></div>${S.gClip ? `<div class="gmdraw gclipdraw">
-    <div class="chips" style="margin-bottom:6px">${chip('gx_type:marb', NMU('rnd'), false)}${chip('gx_type:cart', 'CARTESIAN', false)}${chip('gx_type:awake', 'AWAKE', false)}${chip('gx_type:voice', 'VOICE', true)}</div>
-    <button class="opt" data-act="gx_del"><div class="opt-top"><b>BACK TO A NOTE CLIP</b></div><span>Removes Voice from clip ${k + 1}. Any saved notes stay.</span></button></div>` : ''}`;
+  const head = `<div class="ghead"><button class="gtitle" data-act="gx_clip" aria-label="Change generator mode"><b>Voice</b><i>▾</i></button><div class="vc-beats" id="vcBeats"><i class="vc-bdot"></i><i class="vc-bdot"></i><i class="vc-bdot"></i><i class="vc-bdot"></i></div><div class="smptog"><button class="btn sm ${VC.mode === 'hum' ? 'on' : ''}" data-act="vc_mode:hum">HUM</button><button class="btn sm ${VC.mode === 'beat' ? 'on' : ''}" data-act="vc_mode:beat">BOX</button></div></div>${genPick('Sequencer', genTypes(), 'voice', 'BACK TO A NOTE CLIP')}`;
   const recLbl = VC.rec ? (VC.countIn > 0 ? `COUNT ${5 - VC.countIn}...` : '■ STOP REC') : '● REC VOICE';
   const body = `<div class="vc-wrap">
     <div class="vc-top">
@@ -15225,13 +15238,11 @@ function grooveFireMod(t, pad) { const g = typeof genPlaying === 'function' && g
 
 function drumPageGen(t) {
   const g = genOf(t), k = curClipIdx(t), types = Object.keys(DRUMGEN), chip = (act, label, on, w) => `<button class="btn sm ${on ? 'on' : ''}" data-act="${act}" style="flex:${w || '1 1 22%'}">${label}</button>`;
-  if (!g || !DRUMGEN[g.type]) return `<div class="lbl" style="margin-top:0">Drummer: clip ${k + 1}</div><div class="hint" style="margin:2px 0 8px">TURN CLIP ${k + 1} INTO A DRUMMER: GROOVE LAYERS FILLS &amp; GHOSTS ON YOUR BEAT; GRIDS MORPHS A 2D MAP OF 25 DRUM PATTERNS.</div><div class="gdraw-grid">${types.map(ty => addTile(`data-act="gx_add:${ty}"`, DRUMGEN[ty].name.toUpperCase())).join('')}${addTile('data-act="gx_add:voice"', 'BEATBOX')}</div>`;
+  if (!g || !DRUMGEN[g.type]) return `<div class="lbl" style="margin-top:0">Drummer: clip ${k + 1}</div>${genAddBtn('ADD DRUMMER')}${genPick('Drummer', [...types.map(ty => [ty, DRUMGEN[ty].name.toUpperCase()]), ['voice', 'BEATBOX']], '', '')}`;
   g.m = Object.assign({}, DRUMGEN[g.type].defs, g.m);
   const modeNm = g.type === 'grids' ? 'Grids' : 'Groove';
   const pb = S.gBars || 2, dockOpen = !!S.dockOpen, cfgOpen = !dockOpen || !!S.gCfg, hasFree = sessFreeRow(t, k) >= 0;
-  const head = `<div class="ghead"><button class="gtitle ${g.on ? '' : 'off'}" data-act="gx_clip" aria-label="Change drummer mode"><b>${modeNm}</b><i>${S.gClip ? '▴' : '▾'}</i></button><div class="ghead-r">${g.type === 'groove' ? `<button class="btn sm" data-act="gx_dice" aria-label="Roll new variation">DICE</button>` : ''}${chip('gx_on:' + (g.on ? 0 : 1), g.on ? 'ON' : 'OFF', g.on, '0 0 42px')}${dockOpen ? chip('gx_cfg', cfgOpen ? 'PRINT ▴' : 'PRINT ▾', !!S.gCfg, '0 0 auto') : ''}</div></div>${S.gClip ? `<div class="gmdraw gclipdraw">
-    <div class="chips" style="margin-bottom:6px">${types.map(ty => chip('gx_type:' + ty, DRUMGEN[ty].name, g.type === ty)).join('')}${chip('gx_type:voice', 'BEATBOX', false)}</div>
-    <button class="opt" data-act="gx_del"><div class="opt-top"><b>BACK TO A DRUM CLIP</b></div><span>Removes the drummer from clip ${k + 1}. Your clip steps stay.</span></button></div>` : ''}${g.printed !== undefined && g.printed !== null ? `<div class="hint" style="margin:2px 0 0">LAST PRINT IS IN CLIP ${g.printed + 1}</div>` : ''}`;
+  const head = `<div class="ghead"><button class="gtitle ${g.on ? '' : 'off'}" data-act="gx_clip" aria-label="Change drummer mode"><b>${modeNm}</b><i>▾</i></button><div class="ghead-r">${g.type === 'groove' ? `<button class="btn sm" data-act="gx_dice" aria-label="Roll new variation">DICE</button>` : ''}${chip('gx_on:' + (g.on ? 0 : 1), g.on ? 'ON' : 'OFF', g.on, '0 0 42px')}${dockOpen ? chip('gx_cfg', cfgOpen ? 'PRINT ▴' : 'PRINT ▾', !!S.gCfg, '0 0 auto') : ''}</div></div>${genPick('Drummer', [...types.map(ty => [ty, DRUMGEN[ty].name.toUpperCase()]), ['voice', 'BEATBOX']], g.type, 'BACK TO A DRUM CLIP')}${g.printed !== undefined && g.printed !== null ? `<div class="hint" style="margin:2px 0 0">LAST PRINT IS IN CLIP ${g.printed + 1}</div>` : ''}`;
   const K = (n, key, gl) => knob(n, () => g.m[key], v => { g.m[key] = v; dgRefreshVisuals(t, g); }, { glyph: gl, def: DRUMGEN[g.type].defs[key], key: 'Gen ' + n.toLowerCase(), size: 48 });
   const step = (id, label, opts, cur) => `<div class="gstep" data-gs="${id}"><span>${label}</span><div class="gsc" style="--n:${opts.length}">${opts.map((o, q) => `<b class="${q === cur ? 'on' : ''}" data-q="${q}">${o}</b>`).join('')}</div></div>`;
   const foot = cfgOpen ? `<div class="gmdraw grv-foot" style="margin-top:5px"><div class="gsteps">${step('bars', 'PRINT BARS', ['1', '2', '4'], Math.max(0, [1, 2, 4].indexOf(pb)))}</div><div class="rowline" style="margin-top:5px"><button class="btn sm grow" data-act="gx_print:${pb}" ${hasFree ? '' : 'disabled'}>PRINT ${pb} BAR${pb > 1 ? 'S' : ''} TO SEQ</button></div></div>` : '';
@@ -15456,8 +15467,6 @@ const ADD_ICONS = {
   BEATBOX: '<rect x="8.5" y="1" width="5" height="8" rx="2.5"/><path d="M6 7c0 6 10 6 10 0M11 11.5V13"/>',
   GROOVE: '<path d="M3 12V3M8 12V8M13 12V5M18 12V9"/>',
   GRIDS: '<path d="M4 2h14v10H4zM4 7h14M11 2v10"/>' };
-// the same tile as in the pick menu, for a page that offers things to add
-const addTile = (attr, label) => `<button class="btn sm" ${attr}><span class="gt-lbl">${gmTileIcon('ADD', label)}<b>${label}</b></span></button>`;
 function gmTileIcon(ctx, raw) {
   const s = (raw || '').toUpperCase(), c = (ctx || '').toUpperCase();
   const svg = d => `<svg class="gt-ico" viewBox="0 0 22 14" aria-hidden="true">${d}</svg>`;
