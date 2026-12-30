@@ -6089,7 +6089,8 @@ function srcPickSheet() {
    Saved projects live in this browser's storage, which belongs to the page's address. Each offline file (groovebox-<commit>.html) is a
    different address on a phone, so a new version opened with an empty list. A project file carries everything, including the samples
    you imported or recorded (as 16-bit audio); library samples are built into the page and are not copied. */
-const PF_USER_SMP = /"([fm]-[0-9a-z]+)"/g;
+const PF_USER_SMP = /"((?:(?:rad|f|m)-[0-9a-z]+|r-[0-9a-z]+-[0-9]+)(?:::(?:drums|bass|vocals|other))?|[a-z0-9_-]+::(?:drums|bass|vocals|other))"/g;
+const PF_USER_BASE = /^(?:(?:rad|f|m)-[0-9a-z]+|r-[0-9a-z]+-[0-9]+)$/;
 const b64Of = u8 => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); };
 /* v168: a file carries everything a project needs to sound the same on another phone: your recorded and loaded samples, and (added by
    kits.js and breaks.js) the kits and breaks it plays. Each extra is { key, pack(projects) -> object, unpack(object) }. */
@@ -6118,12 +6119,24 @@ PF_PACK.push({
 // a sound that could not be stored is said, not swallowed
 function pfNotStored(what) { if (typeof indexedDB !== 'undefined') alert(`${what} COULD NOT BE STORED. It will be gone when the app closes. Free some space, or save the project to a file now.`); }
 const b64To = s => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; };
+const pfEnc16 = d => { const q = new Int16Array(d.length); for (let i = 0; i < d.length; i++) q[i] = Math.max(-32767, Math.min(32767, Math.round(d[i] * 32767))); return b64Of(new Uint8Array(q.buffer)); };
+const pfDec16 = s => { const u = b64To(s), q = new Int16Array(u.buffer), d = new Float32Array(q.length); for (let i = 0; i < q.length; i++) d[i] = q[i] / 32767; return d; };
 async function pfSamples(jsons, missing = []) {
-  const ids = [...new Set(jsons.flatMap(j => [...j.matchAll(PF_USER_SMP)].map(m => m[1])))], samples = {};
-  for (const id of ids) {
+  const idSet = new Set();
+  for (const j of jsons) {
+    for (const m of j.matchAll(PF_USER_SMP)) {
+      const id = m[1];
+      idSet.add(id);
+      const ix = id.indexOf('::');
+      if (ix > 0) { const base = id.slice(0, ix); if (PF_USER_BASE.test(base)) idSet.add(base); }
+    }
+  }
+  const samples = {};
+  for (const id of idSet) {
     const r = typeof smpGet === 'function' ? await smpGet(id).catch(() => null) : null; if (!r || !r.data) { missing.push('SAMPLE ' + id); continue; }
-    const d = r.data, q = new Int16Array(d.length); for (let i = 0; i < d.length; i++) q[i] = Math.max(-32767, Math.min(32767, Math.round(d[i] * 32767)));
-    samples[id] = { name: r.name, n: d.length, pcm16: b64Of(new Uint8Array(q.buffer)) };
+    const entry = { name: r.name, n: r.data.length, pcm16: pfEnc16(r.data) };
+    if (r.side && r.side.length === r.data.length) entry.side16 = pfEnc16(r.side);
+    samples[id] = entry;
   }
   return samples;
 }
@@ -6132,8 +6145,11 @@ async function pfExtras(objs, missing = []) { const out = {}; for (const pk of P
 const pfMissingNote = missing => alert(`This file was made WITHOUT ${missing.length} of your sounds, so it is not a full backup:\n${missing.slice(0, 8).join('\n')}`);
 function pfUnpack(o) {
   Object.entries((o && o.samples) || {}).forEach(([id, sm]) => {
-    const u = b64To(sm.pcm16), q = new Int16Array(u.buffer), d = new Float32Array(q.length); for (let i = 0; i < q.length; i++) d[i] = q[i] / 32767;
-    if (typeof REELS !== 'undefined') REELS.set(id, { name: sm.name, data: d, peaks: null }); if (typeof smpIdbPut === 'function') smpIdbPut(id, { name: sm.name, data: d });
+    const d = pfDec16(sm.pcm16);
+    const side = sm.side16 ? pfDec16(sm.side16) : null;
+    const rec = side ? { name: sm.name, data: d, side } : { name: sm.name, data: d };
+    if (typeof REELS !== 'undefined') REELS.set(id, Object.assign({ peaks: null }, rec));
+    if (typeof smpIdbPut === 'function') smpIdbPut(id, rec);
   });
   PF_PACK.forEach(pk => { if (o && o[pk.key]) { try { pk.unpack(o[pk.key]); } catch (e) { /* that part stays out */ } } });
 }

@@ -184,12 +184,18 @@ function stCollectUsedReels(curTracks, savedProjects) {
       addId(t.sample);
       addId(t.stemOrig);
       if (t.smp && typeof t.smp === 'object') { addId(t.smp.id); addId(t.smp.orig); }
+      if (t.brk && Array.isArray(t.brk.slots)) {
+        for (const sl of t.brk.slots) { if (sl && typeof sl === 'object') addId(sl.id); }
+      }
       if (Array.isArray(t.clips)) {
         for (const c of t.clips) {
           if (!c || typeof c !== 'object') continue;
           addId(c.sample);
           addId(c.stemOrig);
           if (c.smp && typeof c.smp === 'object') { addId(c.smp.id); addId(c.smp.orig); }
+          if (c.brk && Array.isArray(c.brk.slots)) {
+            for (const sl of c.brk.slots) { if (sl && typeof sl === 'object') addId(sl.id); }
+          }
         }
       }
     }
