@@ -1831,3 +1831,11 @@ html body .seg-rail .btn[data-act^="chaos_m"] { flex: 1 1 auto !important; width
 /* WRITE and PHRASE keep their whole word; the bar boxes between them give way */
 html body .gph > .btn { padding-left: 8px !important; padding-right: 8px !important; }
 html body .gph > .gbars { min-width: 0; }
+/* NATIVE_TAPE_FX_START */
+.fxtape-pre { padding: 6px 8px 0; }
+.fxtape-pre .seg-rail .btn { height: 24px !important; min-height: 24px !important; font-size: 9.5px !important; letter-spacing: .04em; }
+.shed1 .fxtape-pre, .shed2 .fxtape-pre { padding: 4px 6px 0; }
+.shed3 .fxtape-pre .seg-rail .btn, .shed4 .fxtape-pre .seg-rail .btn { height: 20px !important; min-height: 20px !important; font-size: 9px !important; }
+.shed5 .fxtape-pre { display: none; }
+/* NATIVE_TAPE_FX_END */
+

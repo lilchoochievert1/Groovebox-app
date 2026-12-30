@@ -221,7 +221,8 @@ const FXTYPES = {
   repeat: { label: 'Repeat', p: [['Grid', 'T:stutterGrid', .5], ['Repeat', 'T:stutterHold', 0], ['Decay', 'T:echoDecay', .3], ['Mix', 'T:lensMix', 1], ['In filt', 'T:inTilt', .5]] },
   duck: { label: 'Duck', desc: 'Sidechain: dips under another track\'s kick (or any hit), all of it or just the lows', p: [['Source', 'Eq', 0], ['Pad', 'Rate', 0], ['Depth', 'T:duckScoop', .7], ['Release', 'T:duckRel', .4], ['Sens', 'T:duckThresh', .6], ['Listen', 'Rate', 1 / 3], ['Band', 'FType', 0]] },   // Pad for a drum-kit source, Listen (what to hear in its audio) for any other; Band: which part of this track dips
   comp: { label: 'Comp', desc: 'One-knob compressor: Punch, Smooth or Glue', p: [['Amount', 'T:compKnee', .4], ['Speed', 'T:compEnv', .5], ['Mix', 'T:lensMix', 1], ['Out', 'T:gainMeter', .5], ['Type', 'drive', 0, 6]] },   // one-knob compressor; Type (the menu, engine slot 6): Punch, Smooth, Glue
-  chorus: { label: 'Chorus', p: [['Rate', 'T:chorusRate', .3], ['Depth', 'T:chorusDetune', .4], ['Mix', 'T:lensMix', .3], ['In filt', 'T:inTilt', .5]] }
+  chorus: { label: 'Chorus', p: [['Rate', 'T:chorusRate', .3], ['Depth', 'T:chorusDetune', .4], ['Mix', 'T:lensMix', .3], ['In filt', 'T:inTilt', .5]] },
+  tape: { label: 'Tape', desc: 'Analog tape machine: saturation, wow & flutter, head tone, and tape chew', p: [['Sat', 'T:driveCurve', .35], ['Wow', 'T:chorusDetune', .22], ['Flutter', 'T:chorusRate', .15], ['Tone', 'T:hfRoll', .75], ['Chew', 'T:grainSwarm', .10], ['Mix', 'T:lensMix', 1]] }
 };
 const DLY_DIVS = ['1/16', '1/16D', '1/8T', '1/8', '1/8D', '1/4T', '1/4', '1/4D', '1/2'];   // the synced delay's divisions (the engine has the same list)
 const fxDb = v => { const d = (v - .5) * 24; return (d > 0 ? '+' : '') + d.toFixed(1) + ' DB'; }, fxHz = h => h >= 1000 ? (h / 1000).toFixed(1) + ' KHZ' : Math.round(h) + ' HZ';
@@ -231,7 +232,8 @@ const DUCK_LISTEN = ['ALL', 'KICK', 'SNARE', 'HATS'], DUCK_BAND = ['ALL', 'LOWS'
 const duckPadKeyed = e => { const k = tracks[Math.round((e.v.Source ?? 0) * 7)], E = k && ENGINES[k.engine]; return !!(E && E.drum); };   // a drum kit or the Drum Synth is heard by its pad hits; anything else by its audio
 const DRV_TYPES = ['SOFT', 'WARM', 'TUBE', 'MOJO', 'DYNO', 'FOLD'];   // Drive's curves, in the engine's order (fx_chain.h DriveType); all but Soft are Airwindows (MIT)   // the engine's reverb algorithms, in its order (fx_chain.h RvType)
 const FXFMT = { 'reverb.Type': v => RV_TYPES[Math.round(v * 3)], 'reverb.Pre': v => Math.round(v * v * 250) + ' MS', 'reverb.Width': v => v < .03 ? 'MONO' : Math.round(Math.min(1, v * 1.25) * 100) + '%', 'reverb.Lo cut': v => v <= .02 ? 'OFF' : fxHz(20 * Math.pow(50, v)), 'reverb.Size': v => (.3 + .67 * v).toFixed(2) + ' DECAY', 'delay.Sync': v => v >= .5 ? 'TEMPO' : 'FREE', 'delay.Width': v => v < .05 ? 'MONO' : v > .95 ? 'PING-PONG' : v <= .5 ? 'STEREO ' + Math.round(v * 200) : 'PONG ' + Math.round((v - .5) * 200), 'eq.Low': fxDb, 'eq.Mid': fxDb, 'eq.High': fxDb, 'eq.Mid Hz': v => fxHz(200 * Math.pow(40, v)), 'eq.Low cut': v => v <= .02 ? 'OFF' : fxHz(20 * Math.pow(50, v)), 'dj.Sweep': v => (Math.abs(v - .5) < .02 ? '0 OFF' : Math.round((v - .5) * 200) + (v < .5 ? ' LP' : ' HP')), 'duck.Source': v => { const j = Math.round(v * 7), k = tracks[j]; return (j + 1) + ' ' + (k ? k.name : '--'); }, 'duck.Pad': v => PADS[Math.round(v * 7)], 'duck.Release': v => Math.round((.04 + v * v * 1.2) * 1000) + ' MS', 'duck.Sens': v => Math.round(v * 100) + '%', 'duck.Listen': v => DUCK_LISTEN[Math.round(v * 3)], 'duck.Band': v => DUCK_BAND[Math.round(v * 3)],
-  'comp.Amount': v => Math.round(v * 100) + '%', 'comp.Speed': v => { const m = .25 * Math.pow(16, v); return m < .97 ? 'FAST ' + (1 / m).toFixed(1) + 'X' : m > 1.03 ? 'SLOW ' + m.toFixed(1) + 'X' : 'NORMAL'; }, 'comp.Mix': v => Math.round(v * 100) + '%', 'comp.Out': fxDb };   // how some effect knobs read out
+  'comp.Amount': v => Math.round(v * 100) + '%', 'comp.Speed': v => { const m = .25 * Math.pow(16, v); return m < .97 ? 'FAST ' + (1 / m).toFixed(1) + 'X' : m > 1.03 ? 'SLOW ' + m.toFixed(1) + 'X' : 'NORMAL'; }, 'comp.Mix': v => Math.round(v * 100) + '%', 'comp.Out': fxDb,
+  'tape.Sat': v => Math.round(v * 100) + '%', 'tape.Wow': v => Math.round(v * 100) + '%', 'tape.Flutter': v => Math.round(v * 100) + '%', 'tape.Tone': v => fxHz(1800 * Math.pow(10, v)), 'tape.Chew': v => Math.round(v * 100) + '%', 'tape.Mix': v => Math.round(v * 100) + '%' };   // how some effect knobs read out
 const FMODES = ['LP', 'HP', 'BP', 'BS', 'LDR LP', 'LDR LP12', 'LDR HP', 'LDR BP'];
 const FMODE_NAMES = ['LOW PASS', 'HIGH PASS', 'BAND PASS', 'BAND STOP', 'LADDER LP 24', 'LADDER LP 12', 'LADDER HP 24', 'LADDER BP'];
 const SHAPES = ['SIN', 'TRI', 'SAW', 'SQR', 'S&H'];
@@ -2225,6 +2227,7 @@ function fxSummary(t, e) {
   if (e.type === 'dj') { const sw = v.Sweep ?? .5; return Math.abs(sw - .5) < .04 ? 'OPEN' : sw < .5 ? 'LP ' + Math.round(sw * 200) + '%' : 'HP ' + Math.round((sw - .5) * 200) + '%'; }
   if (e.type === 'eq') return (v['Low cut'] ?? 0) > .02 ? 'LC ' + Math.round((v['Low cut'] ?? 0) * 100) + '%' : 'FLAT';
   if (e.type === 'reverb' || e.type === 'delay') return (send ? 'SEND ' : '') + Math.round((v.Mix ?? .25) * 100) + '%';
+  if (e.type === 'tape') { const lb = { reel: 'REEL', cassette: 'CASS', vhs: 'VHS', sp303: 'SP-303' }[e.pre]; return (lb ? lb + ' · ' : '') + Math.round((v.Mix ?? 1) * 100) + '%'; }
   return Math.round((v.Mix ?? .5) * 100) + '%';
 }
 const fxVisible = () => { const k = S.dockOpen ? S.order.slice(0, 3).length : 0; return k === 0 ? 4 : k === 1 ? 2 : 1; };   // effect modules shown at once
@@ -2313,6 +2316,12 @@ function pageFx(t0) {
       if (e.type === 'ott') h += `<canvas class="ottg" data-fxid="${e.id}" aria-label="OTT bands: drag a bar to set how hard that band is squashed"></canvas>`;
       if (e.type === 'eq') h += `<canvas class="eqg" data-fxid="${e.id}" aria-label="EQ curve${isBus ? '' : ' over the track\'s spectrum'}"></canvas>`;
       if (e.type === 'delay' && openSet.size === 1 && !isBus) h += `<canvas class="echo" id="echo" aria-label="Echo repeats"></canvas>`;
+      /* NATIVE_TAPE_FX_START */
+      if (e.type === 'tape') {
+        const tpPres = [['reel', 'REEL'], ['cassette', 'CASS'], ['vhs', 'VHS'], ['sp303', 'SP-303']].map(([id, lbl]) => `<button class="btn sm ${e.pre === id ? 'on' : ''}" data-act="fx-tape-pre:${e.id}:${id}">${lbl}</button>`).join('');
+        h += `<div class="fxtape-pre"><div class="seg-rail">${tpPres}</div></div>`;
+      }
+      /* NATIVE_TAPE_FX_END */
       const shown = T.p.filter(([pn]) => pn !== 'Type' && !(e.type === 'duck' && (pn === 'Listen' || pn === 'Source' || pn === 'Pad')));
       h += `<div class="knobs ${shown.length > 4 ? 'k8' : ''}">${shown.map(([pn, glyph, d]) => {
         if (e.type === 'duck' && pn === 'Pad') {
@@ -2321,7 +2330,7 @@ function pageFx(t0) {
         }
         const shared = send && pn !== 'Mix' && pn !== 'In filt', box = shared ? shOf(t)[e.type] : e.v;
         const fmt = e.type === 'delay' && pn === 'Time' ? v => (box.Sync ?? 0) >= .5 ? DLY_DIVS[Math.round(v * (DLY_DIVS.length - 1))] : Math.round((.05 + .75 * v) * 1000) + ' MS' : FXFMT[e.type + '.' + pn];
-        return knob(send && pn === 'Mix' ? 'Send' : pn, () => box[pn] ?? d, v => { box[pn] = v; }, { glyph, def: d, key: shared ? `${shName(t)} SHARED ${T.label.toUpperCase()} ${pn}` : `${pre}${nm} ${pn}`, size: 44, fmt });
+        return knob(send && pn === 'Mix' ? 'Send' : pn, () => box[pn] ?? d, v => { box[pn] = v; if (e.type === 'tape') e.pre = ''; }, { glyph, def: d, key: shared ? `${shName(t)} SHARED ${T.label.toUpperCase()} ${pn}` : `${pre}${nm} ${pn}`, size: 44, fmt });
       }).join('')}</div>`;
       h += `<div class="fxfoot">${rvSel}${drvSel}${cmpSel}${duckSel}${insBtn}<span class="fxsp"></span><button class="btn sm fxdel" data-act="fx-del:${e.id}" aria-label="Remove">REMOVE</button></div>`;
     }
@@ -3009,6 +3018,7 @@ function fxTileIcon(k) {
     case 'comp': return svg('<path d="M3 11l7-7 9-1"/><line x1="10" y1="4" x2="10" y2="11" opacity=".4"/>');
     case 'duck': return svg('<path d="M2 4c3 0 4 7 7 7s5-7 11-7"/>');
     case 'crush': return svg('<path d="M2 10h4V4h4v6h4V5h4v5h2"/>');
+    case 'tape': return svg('<rect x="2" y="3" width="18" height="8" rx="1.2"/><circle cx="7" cy="7" r="2"/><circle cx="15" cy="7" r="2"/><line x1="9" y1="7" x2="13" y2="7" opacity=".55"/>');
     default: return svg('<circle cx="11" cy="7" r="4.5"/>');
   }
 }
@@ -3032,11 +3042,11 @@ function engTileIcon(k) {
   }
 }
 function fxListSheet(sd) {
-  const TAGS = { reverb: 'SPACE', delay: 'ECHO', beads: 'GRAIN', repeat: 'STUTTER', filter: 'LP/HP', dj: 'SWEEP', eq: '3-BAND', chorus: 'WIDTH', drive: 'SAT', ott: 'SQUASH', comp: 'GLUE', duck: 'SIDE', crush: 'LO-FI' };
+  const TAGS = { reverb: 'SPACE', delay: 'ECHO', beads: 'GRAIN', repeat: 'STUTTER', filter: 'LP/HP', dj: 'SWEEP', eq: '3-BAND', chorus: 'WIDTH', drive: 'SAT', tape: 'LO-FI', ott: 'SQUASH', comp: 'GLUE', duck: 'SIDE', crush: 'LO-FI' };
   const CATS = [
     ['SPACE & TIME', ['reverb', 'delay', 'beads', 'repeat']],
     ['TONE & MOD', ['filter', 'dj', 'eq', 'chorus']],
-    ['DYNAMICS & DRIVE', ['drive', 'ott', 'comp', 'duck', 'crush']]
+    ['DYNAMICS & DRIVE', ['drive', 'tape', 'ott', 'comp', 'duck', 'crush']]
   ];
   const seen = new Set();
   const tile = k => {
@@ -3827,6 +3837,9 @@ document.addEventListener('click', e => {
     case 'fx-on': { const e = fxOwner().chain.find(q => q.id === +x); if (e) e.on = !e.on; renderPage(''); return; }
     case 'fx-ins': { const e = fxOwner().chain.find(q => q.id === +x); if (!e || !FX_SENDABLE[e.type]) return; if (!e.ins) FXTYPES[e.type].p.forEach(([pn]) => { if (pn !== 'Mix' && pn !== 'In filt' && shOf(fxOwner())[e.type][pn] !== undefined) e.v[pn] = shOf(fxOwner())[e.type][pn]; }); e.ins = !e.ins; renderPage(''); return; }   // a new insert starts from the shared settings
     case 'fx-del': { const o = fxOwner(); o.chain = o.chain.filter(e => e.id !== +x); } renderPage(''); return;
+    /* NATIVE_TAPE_FX_START */
+    case 'fx-tape-pre': { const e = fxOwner().chain.find(q => q.id === +x), pr = TAPE_PRESETS[y]; if (e && e.type === 'tape' && pr) { e.v.Sat = pr.sat; e.v.Wow = pr.wow; e.v.Flutter = pr.flut; e.v.Tone = pr.tone; e.v.Chew = pr.chew; e.v.Mix = pr.mix; e.pre = y; if (typeof gbSync === 'function') gbSync(); } renderPage(''); return; }
+    /* NATIVE_TAPE_FX_END */
     case 'fxscope': S.fxScope = x === 'bus' ? 'bus' : 'trk'; renderPage(''); return;
     case 'sh-tog': { S.shOpen = S.shOpen || {}; const key = x + ':' + y; S.shOpen[key] = !S.shOpen[key]; renderPage(''); return; }
     case 'tcmode': S.theme.tc = x; applyTheme(); renderAll(); renderSheet(); return;
@@ -4312,7 +4325,7 @@ requestAnimationFrame(frame);
 </script>
 <script src="gb-wasm.js"></script>
 <script>
-const GB_VERSION = "v253.12";
+const GB_VERSION = "v254";
 /* ============================ real sound: Plaits + drum kit compiled to WebAssembly ============================
    The same C++ as the Android app's engine (Mutable Instruments Plaits, MIT) runs here in an AudioWorklet.
    Keys, the sequencer, and every knob on the screen drive it. The old oscillator blip stays as a fallback. */
@@ -5080,7 +5093,7 @@ function gbPad(t, pad, vel) { const i = tracks.indexOf(t); if (i < 0 || i > 7) r
 
 /* every knob, filter, envelope, mixer value and effect on every track, pushed to the engine when it changes */
 const GB_ENV = ['a', 'd', 's', 'r'];
-const GB_FX_ID = { reverb: 1, delay: 2, crush: 3, eq: 4, drive: 5, chorus: 6, beads: 7, filter: 8, repeat: 9, duck: 10, dj: 11, ott: 12, comp: 13 };
+const GB_FX_ID = { reverb: 1, delay: 2, crush: 3, eq: 4, drive: 5, chorus: 6, beads: 7, filter: 8, repeat: 9, duck: 10, dj: 11, ott: 12, comp: 13, tape: 14 };
 /* the web engine has Plaits and the drum kit. The other mock engines play a Plaits model chosen by their pick menu, as stand-ins. */
 const GB_STANDIN = { sampler: [11, 15, 10, 6, 19], granular: [18, 18, 11, 17, 13, 15, 20] };
 /* wavetable tracks: indices 0..39 run natively on WASM (engine 3); indices 40+ run on the JS dual-wavetable synth via engine 8 */
