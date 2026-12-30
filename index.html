@@ -4325,7 +4325,7 @@ requestAnimationFrame(frame);
 </script>
 <script src="gb-wasm.js"></script>
 <script>
-const GB_VERSION = "v254";
+const GB_VERSION = "v254.1";
 /* ============================ real sound: Plaits + drum kit compiled to WebAssembly ============================
    The same C++ as the Android app's engine (Mutable Instruments Plaits, MIT) runs here in an AudioWorklet.
    Keys, the sequencer, and every knob on the screen drive it. The old oscillator blip stays as a fallback. */
@@ -4610,6 +4610,8 @@ function gbSwtMk(sr) {
     S.lfo += 128 / sr;
     for (const key in S.on) {
       const t = +key; if (!S.on[t]) continue;
+      let hasV = false; for (let j = 0; j < S.v.length; j++) if (S.v[j].t === t) { hasV = true; break; }
+      if (!hasV && (S.idle[t] || 0) >= 300) continue;
       const d = new Float32Array(x.memory.buffer, x.gb_ext_buf(t), 128);
       for (let i = 0; i < 128; i++) d[i] = 0;
       const p = S.par[t] || defPar(), ec = S.envCfg[t] || { a: 0.02, d: 0.35, s: 0.7, r: 0.25, c: 0.7 };
@@ -4674,7 +4676,7 @@ function gbPfxMk(sr) {
   const rL = new Float32Array(CAP), rR = new Float32Array(CAP);
   let wr = 0, mode = 0, prevMode = 0, bpm = 122;
   let capStart = 0, loopLen = 4096, phase = 0, rate = 1, stopT = 0, wet = 0, gatePh = 0;
-  let lastL = 0, lastR = 0;
+  let lastL = 0, lastR = 0, sil = CAP;
   const rd = (arr, pos) => {
     let p = pos % CAP; if (p < 0) p += CAP;
     const i0 = p | 0, i1 = i0 + 1 < CAP ? i0 + 1 : 0, f = p - i0;
@@ -4700,7 +4702,18 @@ function gbPfxMk(sr) {
       if (nm === 6 || nm === 7) capStart = (wr - 2 + CAP) % CAP;
     },
     run(L, R) {
-      const n = L.length, xfade = Math.min(128, (loopLen * .25) | 0);
+      const n = L.length;
+      if (mode === 0 && wet <= .001) {
+        let nz = false; for (let i = 0; i < n; i++) if (L[i] || R[i]) { nz = true; break; }
+        if (!nz) {
+          if (sil >= CAP) return;
+          for (let i = 0; i < n; i++) { rL[wr] = 0; rR[wr] = 0; wr = wr + 1 < CAP ? wr + 1 : 0; }
+          sil += n;
+          return;
+        }
+        sil = 0;
+      } else { sil = 0; }
+      const xfade = Math.min(128, (loopLen * .25) | 0);
       const stopDur = sr * .36, riserDur = sr * 60 / bpm * 2;
       const gateLen = Math.max(256, sr * 60 / bpm * .25);
       for (let i = 0; i < n; i++) {
@@ -4765,7 +4778,7 @@ function gbPfxMk(sr) {
 /* GB_TAPE_START */
 function gbTapeMk(sr) {
   const N = 4096, MASK = N - 1, dL = new Float32Array(N), dR = new Float32Array(N);
-  let wp = 0, wowPh = 0, flutPh = 0, driftPh = 0, mixSm = 0;
+  let wp = 0, wowPh = 0, flutPh = 0, driftPh = 0, mixSm = 0, sil = N;
   let lpL = 0, lpR = 0, bumpL = 0, bumpR = 0, dcXL = 0, dcYL = 0, dcXR = 0, dcYR = 0;
   let chewEnv = 1, chewHold = 0, chewTarget = 1, hissL = 0, hissR = 0, seed = 2463534242 >>> 0;
   const p = { on: false, sat: 0.35, wow: 0.22, flut: 0.15, tone: 0.75, chew: 0.1, mix: 1.0 };
@@ -4791,10 +4804,19 @@ function gbTapeMk(sr) {
       const targetMix = p.on ? p.mix : 0;
       const n = L.length;
       if (targetMix < 1e-4 && mixSm < 1e-4) {
-        for (let i = 0; i < n; i++) { dL[wp] = L[i]; dR[wp] = R[i]; wp = (wp + 1) & MASK; }
         mixSm = 0;
+        let nz = false; for (let i = 0; i < n; i++) if (L[i] || R[i]) { nz = true; break; }
+        if (!nz) {
+          if (sil >= N) return;
+          for (let i = 0; i < n; i++) { dL[wp] = 0; dR[wp] = 0; wp = (wp + 1) & MASK; }
+          sil += n;
+          return;
+        }
+        sil = 0;
+        for (let i = 0; i < n; i++) { dL[wp] = L[i]; dR[wp] = R[i]; wp = (wp + 1) & MASK; }
         return;
       }
+      sil = 0;
       const wRate = (2 * Math.PI * (0.45 + p.wow * 0.9)) / sr;
       const fRate = (2 * Math.PI * (6.2 + p.flut * 5.5)) / sr;
       const dRate = (2 * Math.PI * 0.17) / sr;
@@ -4878,8 +4900,8 @@ const GB_WORKLET = [
 "    const x = this.x, horizon = currentFrame + 128;",
 "    while (this.q.length && this.q[0].f < horizon) { const e = this.q.shift(); x.gb_at(Math.max(0, e.f - currentFrame)); this.apply(e.d); x.gb_at(-1); }   // each note lands on its own sample inside the block",
 "    const ct = Date.now(); GBINF.run(x); GBDS.run(x); GBKP.run(x); GBSWT.run(x); x.gb_render(this.mask); this.ca = (this.ca || 0) + Math.min(12, Date.now() - ct); this.cn = (this.cn || 0) + 1;   // InfeKt included: it is audio-thread time too. Capped: a phone that freezes mid-block would count the whole freeze as load",
-"    const o = outputs[0], buf = x.memory.buffer, L = new Float32Array(buf, x.gb_out_l(), 128), R = new Float32Array(buf, x.gb_out_r(), 128);",
-"    o[0].set(L); if (o[1]) o[1].set(R); GBTAPE.run(o[0], o[1] || o[0]); GBPFX.run(o[0], o[1] || o[0]);",
+"    const o = outputs[0], buf = x.memory.buffer; if (buf !== this.buf) { this.buf = buf; this.oL = new Float32Array(buf, x.gb_out_l(), 128); this.oR = new Float32Array(buf, x.gb_out_r(), 128); }",
+"    o[0].set(this.oL); if (o[1]) o[1].set(this.oR); GBTAPE.run(o[0], o[1] || o[0]); GBPFX.run(o[0], o[1] || o[0]);",
 "    if (this.bnc && this.bL.length < 112500) { this.bL.push(o[0].slice()); this.bR.push((o[1] || o[0]).slice()); }",
 "    if ((++this.n & 15) === 0) {",
 "      const sc = new Float32Array(buf, x.gb_scope(this.sel), 512).slice(), lv = [];",
