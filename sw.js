@@ -86,7 +86,7 @@ self.addEventListener('install', e => {
   e.waitUntil(
     Promise.all([
       caches.open(CACHE).then(c => c.addAll(FILES)),
-      caches.open(BANK_CACHE).then(c => Promise.all(BANK_FILES.map(u => c.match(u).then(hit => hit || c.add(u))))),
+      caches.open(BANK_CACHE).then(c => Promise.allSettled(BANK_FILES.map(u => c.match(u).then(hit => hit || c.add(u).catch(() => {}))))),
     ]).then(() => self.skipWaiting())
   );
 });
@@ -110,12 +110,22 @@ self.addEventListener('fetch', e => {
     e.respondWith(
       fetch(e.request)
         .then(r => { if (r.ok && main) { const copy = r.clone(); caches.open(CACHE).then(c => c.put('index.html', copy)); } return r; })
-        .catch(() => caches.match(main ? 'index.html' : e.request))
+        .catch(() => caches.open(CACHE).then(c => c.match(main ? 'index.html' : e.request)))
     );
     return;
   }
-  e.respondWith(caches.match(e.request, { ignoreSearch: true }).then(hit => hit || fetch(e.request).then(r => {
-    if (r && (r.ok || r.type === 'opaque') && isFont) { const copy = r.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); }
+  // app shell CSS/JS (excluding gb-wasm.js): network-first so a fresh index.html never pairs with stale styles.css or gb-*.js
+  if (u.origin === self.location.origin && /\/(?:styles\.css|gb-(?!wasm\.js$)[^/]+\.js)$/.test(u.pathname)) {
+    e.respondWith(
+      fetch(e.request)
+        .then(r => { if (r && r.ok) { const copy = r.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); } return r; })
+        .catch(() => caches.open(CACHE).then(c => c.match(e.request, { ignoreSearch: true })))
+    );
+    return;
+  }
+  const cacheName = u.origin === self.location.origin && /\/banks\//.test(u.pathname) ? BANK_CACHE : CACHE;
+  e.respondWith(caches.open(cacheName).then(c => c.match(e.request, { ignoreSearch: true }).then(hit => hit || fetch(e.request).then(r => {
+    if (r && (r.ok || r.type === 'opaque') && isFont) { const copy = r.clone(); c.put(e.request, copy); }
     return r;
-  })));
+  }))));
 });

@@ -126,7 +126,7 @@ function midiButton(a) {
     case 'capture': fire('capture'); return;
     case 'undo': histUndo(); return; case 'redo': histRedo(); return;
     case 'trk-': case 'trk+': if (MIDI.modes && MIDI.bank === 2 && S.view === 'sess') { MIDI.tw = Math.max(0, Math.min(Math.ceil(tracks.length / 4) - 1, MIDI.tw + (a === 'trk+' ? 1 : -1))); if (typeof gbChip === 'function') { gbChip('TRACKS ' + (MIDI.tw * 4 + 1) + '-' + Math.min(tracks.length, MIDI.tw * 4 + 4)); setTimeout(() => gbChip(''), 900); } return; } { S.track = (S.track + (a === 'trk+' ? 1 : -1) + tracks.length) % tracks.length; if (S.view === 'bus') S.view = 'track'; renderAll(); return; }
-    case 'page-': case 'page+': if (MIDI.modes && MIDI.bank === 2 && S.view === 'sess') { MIDI.sw = Math.max(0, Math.min(1, MIDI.sw + (a === 'page+' ? 1 : -1))); if (typeof gbChip === 'function') { gbChip('SCENES ' + (MIDI.sw * 4 + 1) + '-' + Math.min(6, MIDI.sw * 4 + 4)); setTimeout(() => gbChip(''), 900); } return; } if (S.view === 'track') fire('page:' + Math.max(0, Math.min(4, S.page + (a === 'page+' ? 1 : -1)))); return;
+    case 'page-': case 'page+': if (MIDI.modes && MIDI.bank === 2 && S.view === 'sess') { MIDI.sw = Math.max(0, Math.min(1, MIDI.sw + (a === 'page+' ? 1 : -1))); if (typeof gbChip === 'function') { gbChip('SCENES ' + (MIDI.sw * 4 + 1) + '-' + Math.min(6, MIDI.sw * 4 + 4)); setTimeout(() => gbChip(''), 900); } return; } if (S.view === 'track') { const maxPg = typeof GEN_PAGE !== 'undefined' && typeof genAny === 'function' && genAny(tr()) ? GEN_PAGE : 4; fire('page:' + Math.max(0, Math.min(maxPg, S.page + (a === 'page+' ? 1 : -1)))); } return;
     case 'view': fire('view'); return;
     case 'perf': if (S.view !== 'perf') { S.view = 'perf'; renderAll(); } else { S.view = 'sess'; renderAll(); } return;
     case 'bank+': MIDI.bank = (MIDI.bank + 1) % 4; midiApplyBank(); midiBankChip(); return;
@@ -233,7 +233,10 @@ function midiAct(act, x) {
 
 /* a controller nobody has mapped still works in a sensible order: its knobs are numbered by CC number, lowest first, and the order is remembered */
 function midiCc(cc, v) {
-  if (!MIDI.seen.includes(cc)) { if (MIDI.seen.length >= 8) MIDI.seen = []; MIDI.seen.push(cc); MIDI.seen.sort((a, b) => a - b); midiSave(); }
+  if (!MIDI.seen.includes(cc)) {
+    if (cc === 1 || cc === 64 || cc >= 120 || MIDI.seen.length >= 8) return;
+    MIDI.seen.push(cc); MIDI.seen.sort((a, b) => a - b); midiSave();
+  }
   const slot = MIDI.seen.indexOf(cc); if (slot < 0 || slot > 7) return;
   MIDI.last = 'CC ' + cc + ' = ' + Math.round(v * 127) + ' > KNOB ' + (slot + 1);
   midiKnob(slot + 1, v);

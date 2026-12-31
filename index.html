@@ -5626,7 +5626,10 @@ const projectShape = perf => ({
   v: 1, tracks,
   S: {
     bpm: S.bpm, root: S.root, scale: S.scale, octave: S.octave, track: S.track, scene: S.scene, swing: S.swing,
-    buses: S.buses, busUnity: true, shfx: S.shfx, master: S.master, perf,
+    buses: Array.isArray(S.buses) && typeof PF_PUNCH_SNAP !== 'undefined' && PF_PUNCH_SNAP
+      ? S.buses.map((b, bi) => b && PF_PUNCH_SNAP[bi] && PF_PUNCH_SNAP[bi].vol !== undefined ? Object.assign({}, b, { vol: PF_PUNCH_SNAP[bi].vol }) : b)
+      : S.buses,
+    busUnity: true, shfx: S.shfx, master: S.master, perf,
   },
 });
 // keys starting with _ are runtime state (where the sequencer is up to), never saved
@@ -5725,7 +5728,12 @@ function histRedo() {
   HIST.last = histJson(); undoLog('REDO', before, HIST.last); if (typeof paintUr === 'function') paintUr();
 }
 const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (x) { return d; } };
-const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (x) { /* storage unavailable */ } };
+const lsSet = (k, v) => {
+  try { localStorage.setItem(k, JSON.stringify(v)); } catch (x) {
+    if (typeof window !== 'undefined') window.GB_AUTO_FULL = true;
+    if (typeof gbChip === 'function') gbChip('STORAGE FULL — FREE SPACE IN SET → STORAGE', true);
+  }
+};
 const PRE_UI = { tab: 'presets', scope: 'eng', fav: false, keepFxMod: false, audition: lsGet('gb-pre-aud', true) !== false, orig: null, previewId: null, previewName: '', q: '', tag: '', saveTag: 'USER', saveDraft: '', saving: false };
 const PRE_SAVE_TAGS = ['USER', 'BASS', 'LEAD', 'PAD', 'KEYS', 'PLUCK', 'CHORD', 'DRUMS', 'LOOP', 'FX'];
 let preAudTimers = [];
@@ -6254,12 +6262,17 @@ document.addEventListener('wheel', e => {
 /* ---- Web MIDI (Chrome, Edge and Android; Safari on iPhone doesn't have it) ---- */
 const MIDI = { started: false, names: [], err: '', cc: Array(8).fill(-1), last: '-' };
 function midiInit(force) {
-  if (MIDI.started || (MIDI.denied && !force)) return;
+  if (MIDI.started) {
+    if (force && MIDI.hook) MIDI.hook();
+    return;
+  }
+  if (MIDI.denied && !force) return;
   if (/[?&]nomidi/.test(location.search)) { MIDI.err = 'disabled by ?nomidi'; return; }
   if (!navigator.requestMIDIAccess) { MIDI.err = 'not supported in this browser'; return; }
   MIDI.started = true;
   navigator.requestMIDIAccess().then(acc => {
     const hook = () => { MIDI.names = []; acc.inputs.forEach(i => { i.onmidimessage = midiMsg; MIDI.names.push(i.name); }); if (S.sheet && S.sheet.kind === 'settings') renderSheet(); };
+    MIDI.acc = acc; MIDI.hook = hook;
     hook(); acc.onstatechange = hook;
   }).catch(e => { MIDI.err = String(e && e.message || e); MIDI.started = false; MIDI.denied = true; if (S.sheet && S.sheet.kind === 'settings') renderSheet(); });
 }
