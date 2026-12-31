@@ -443,16 +443,13 @@ function applyThemeNow() {
   r.setProperty('--ink', th.ink); r.setProperty('--ink2', mixHex(th.ink, .66)); r.setProperty('--ink3', mixHex(th.ink, .36));
   r.setProperty('--line', mixHex(th.ink, .2)); r.setProperty('--ledoff', mixHex(th.ink, .11));
   const hexOk = c => typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c), tcol = S.view === 'bus' ? (BUS_COL[S.fxBus] || (typeof MST_COL !== 'undefined' ? MST_COL : '#c8c8bd')) : S.view === 'perf' ? PERF_COL : typeof tracks !== 'undefined' && tracks[S.track] && hexOk(tracks[S.track].color) ? tracks[S.track].color : (SKINS[th.skin] || SKINS.green);
-  const glob = S.view === 'sess' || (S.sheet && (S.sheet.kind === 'hlab' || S.sheet.kind === 'haplab'));   // pages that are not about one track keep the screen colour
+  const glob = S.view === 'sess' || (S.sheet && S.sheet.kind === 'hlab');   // pages that are not about one track keep the screen colour
   th.ink = th.tc === 'all' && !glob ? tcol : (SKINS[th.skin] || SKINS.green);
   r.setProperty('--sk', SKINS[th.skin] || SKINS.green); r.setProperty('--sk2', mixHex(SKINS[th.skin] || SKINS.green, .66)); r.setProperty('--sk3', mixHex(SKINS[th.skin] || SKINS.green, .36)); r.setProperty('--skl', mixHex(SKINS[th.skin] || SKINS.green, .2));
   r.setProperty('--tc', tcol); r.setProperty('--tc2', mixHex(tcol, .66)); r.setProperty('--tc3', mixHex(tcol, .36)); r.setProperty('--tcl', mixHex(tcol, .2)); r.setProperty('--ink', th.ink); r.setProperty('--ink2', mixHex(th.ink, .66)); r.setProperty('--ink3', mixHex(th.ink, .36)); r.setProperty('--line', mixHex(th.ink, .2)); r.setProperty('--ledoff', mixHex(th.ink, .11));
   const bc = document.body.classList; bc.toggle('look2', th.look !== 'classic'); bc.toggle('nodots', !th.dots); bc.toggle('glow', !!th.glow); bc.toggle('tints', !!th.tints); bc.toggle('mring', th.mval === 'ring'); bc.toggle('mcompact', th.mlay !== 'stack'); bc.toggle('tcdev', th.tc === 'device');
-  ['bevel', 'silk', 'bracket'].forEach(k => bc.toggle('btn-' + k, th.btn === k)); const bs = th.bs || 'flat'; bc.toggle('bsh', bs !== 'flat'); bc.toggle('bled', ['keys', 'lit', 'hw'].includes(bs)); bc.toggle('bopen', bs === 'lit' || bs === 'hw'); bc.toggle('bs-hw', bs === 'hw'); bc.toggle('railcompact', th.rail === 'compact');
-  const dt = th.dtstyle || 'og'; bc.toggle('dt-led', dt === 'led'); bc.toggle('dt-rail', dt === 'rail');
-  const ft = th.ftstyle || 'open'; bc.toggle('ft-open', ft === 'open'); bc.toggle('ft-chamf', ft === 'chamf');
-  const sb = th.seqbg || 'dotted'; bc.toggle('sq-char', sb === 'charcoal'); bc.toggle('sq-slate', sb === 'slate');
-  const pl = th.plstyle || 'matte'; bc.toggle('pl-led', pl === 'led');
+  const bs = th.bs || 'flat'; bc.toggle('bsh', bs !== 'flat'); bc.toggle('bled', ['keys', 'lit', 'hw'].includes(bs)); bc.toggle('bopen', bs === 'lit' || bs === 'hw'); bc.toggle('bs-hw', bs === 'hw'); bc.toggle('railcompact', th.rail === 'compact');
+  bc.toggle('ft-open', (th.ftstyle || 'open') === 'open');
   loadSK();
   clearTimeout(applyThemeNow.t); applyThemeNow.t = setTimeout(() => { try { localStorage.setItem('gb-theme', JSON.stringify(th)); } catch (e) { /* storage unavailable */ } }, 1200);
 }
@@ -3006,7 +3003,7 @@ function sheetCrumb(sd) {
   return '';
 }
 function sheetBar(sd) {   // the sheets that rise from the bottom
-  const back = sd.kind === 'haplab' ? 'sheet:settings' : sd.kind === 'macro' && sd.pick ? 'mc_pickx' : sd.kind === 'out' && sd.from ? 'trkback:' + sd.i : '';
+  const back = sd.kind === 'macro' && sd.pick ? 'mc_pickx' : sd.kind === 'out' && sd.from ? 'trkback:' + sd.i : '';
   const lead = (sd.kind === 'sample' || sd.kind === 'breaks') && typeof bwHeadHtml === 'function' ? bwHeadHtml() : `<div class="shcrumb">${sheetCrumb(sd)}</div>`;
   return `<div class="shhead">${back ? `<button class="btn sm" data-act="${back}">‹ BACK</button>` : ''}${lead}<button class="btn sm shx" data-act="sheet:close">CLOSE</button></div>`;
 }
@@ -3243,9 +3240,6 @@ function wtpickSheet(sd) {
   const body = wtPickHtml(sd);
   return typeof srcTabWrap === 'function' ? srcTabWrap('TABLES', body) : body;
 }
-function haplabSheet(sd) {
-  return typeof haplabHtml === 'function' ? haplabHtml() : '';
-}
 function hlabSheet(sd) {
   if (typeof hlabHtml !== 'function') return '';
   S.theme.htick = 'bubble'; return hlabHtml();
@@ -3287,7 +3281,6 @@ const SHEETS = {
   kmenu: kmenuSheet,
   capply: capplySheet,
   wtpick: wtpickSheet,
-  haplab: haplabSheet,
   hlab: hlabSheet,
   clipm: clipMenuSheet,
   scn: sceneSheet,
@@ -6356,7 +6349,10 @@ function fitLayout() {
   if (S.page === 3) { classes.forEach(c => page.classList.remove(c)); fitMod(page, pa); return; }
   page.style.height = ''; page.classList.remove('src', 'two', 'none', 'one', 'sh-left', 'sh-right', 'sh-top', 'wt');
   if (S.page === 0 && HAS.src && fitSrc(page, pa)) return;   // the source page has its own layout (srcfit.js)
-  const ck = [S.page, tr().engine, ks.length, innerWidth, innerHeight, S.theme.m2, S.theme.mlay, S.theme.mval, S.theme.skin, page.querySelectorAll('.knob').length, page.querySelectorAll('.fxc').length, S.fxTop, S.view].join('|');
+  const curGen = typeof genOf === 'function' ? genOf(tr()) : tr().gen;
+  const curChain = S.view === 'bus' ? (S.buses && S.buses[S.fxBus] && S.buses[S.fxBus].chain) : tr().chain;
+  const chainSig = Array.isArray(curChain) ? curChain.map(e => e ? (e.type + (e.open ? '1' : '0')) : '').join(',') : '';
+  const ck = [S.page, tr().engine, ks.length, innerWidth, innerHeight, S.theme.m2, S.theme.mlay, S.theme.mval, S.theme.skin, page.querySelectorAll('.knob').length, page.querySelectorAll('.fxc').length, S.fxTop, S.fxBus, S.view, curGen && curGen.type || '', chainSig].join('|');
   fitLayout.cache = fitLayout.cache || new Map();
   const apply = step => { classes.forEach(c => page.classList.remove(c)); step.forEach(c => page.classList.add(c)); const kn = page.querySelector('.knobs:not(.mk)'); if (kn) { page.style.setProperty('--kmax', '999px'); const cols = Math.max(1, getComputedStyle(kn).gridTemplateColumns.split(' ').length); page.style.setProperty('--kmax', Math.max(30, Math.floor(kn.clientWidth / cols - 3)) + 'px'); } };
   let done = false; const hit = fitLayout.cache.get(ck);

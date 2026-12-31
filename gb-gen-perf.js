@@ -2589,24 +2589,6 @@ document.addEventListener('pointerdown', e => {
   addEventListener('pointermove', mv, true); addEventListener('pointerup', up, true); addEventListener('pointercancel', up, true);
 }, true);
 
-/* HAPTIC LAB for taps (SET > LOOK AND FEEL > HAPTIC LAB): one slider per kind of tick, how long it buzzes (0 = off). Moving a slider plays
-   the tick at that strength, so you feel each step. When: the tick comes as the finger lands or as it lifts. */
-const HAP_UI = [['note', 'NOTES'], ['move', 'TRACKS, PAGES, TOOLS'], ['pick', 'MOD CELLS AND STEPS'], ['play', 'PLAY, REC, MUTE'], ['launch', 'CLIPS AND SCENES'], ['hold', 'HOLD AND DRAG'], ['del', 'DELETE']];
-let haplabAt = 0;
-const hapLbl = v => +v ? v + ' MS' : 'OFF';
-function haplabHtml() {
-  const w = S.theme.hwhen === 'lift' ? 'lift' : 'press';
-  return `<div class="lbl" style="margin-top:0">Haptic lab</div>
-  ${HAP_UI.map(([k, l]) => `<div class="hkrow"><span class="hkl">${l}</span><input type="range" data-hms="${k}" min="0" max="60" step="1" value="${hapMs(k)}" aria-label="${l}"><span class="hkv" id="hmv-${k}">${hapLbl(hapMs(k))}</span></div>`).join('')}
-  <div class="lbl">Tick</div><div class="chips"><button class="btn sm ${w === 'press' ? 'on' : ''}" data-act="hwhen:press">ON PRESS</button><button class="btn sm ${w === 'lift' ? 'on' : ''}" data-act="hwhen:lift">ON LIFT</button><button class="btn sm" data-act="hap_reset">RESET</button></div>`;
-}
-document.addEventListener('input', e => {
-  const el = e.target; if (!el.dataset || el.dataset.hms === undefined) return;
-  const k = el.dataset.hms; S.theme.hms = Object.assign({}, S.theme.hms || {}, { [k]: +el.value });
-  const v = document.getElementById('hmv-' + k); if (v) v.textContent = hapLbl(+el.value);
-  const now = performance.now(); if (now - (haplabAt || 0) > 60) { haplabAt = now; hapFeel(k); } if (typeof applyTheme === 'function') applyTheme();
-});
-
 /* DRUMGEN_V2_START */
 /* ============================ drum generators: GROOVE v2 + GRIDS (topographic drum map) ============================
    A drum track's clip can hold a drummer (the GEN page, +).
