@@ -740,11 +740,18 @@ function axes(t) {
   const byName = n => l.find(p => p.k === n), pick = (n, i) => byName(n) || byName(ctx[i]) || l[i];
   return { x: pick(sel.x, 0), y: pick(sel.y, 1), z: pick(sel.z, 2), list: [...ctx.map(byName).filter(Boolean), ...l.filter(p => !ctx.includes(p.k))] };
 }
-function lfoVal(l, tm) {
+function lfoVal(l, tm, ti) {
   const hz = .1 * Math.pow(80, l.rate), ph = (((tm * hz + l.phase) % 1) + 1) % 1; let v;
   if (l.shape === 0) v = Math.sin(TP * ph); else if (l.shape === 1) v = ph < .5 ? 4 * ph - 1 : 3 - 4 * ph;
   else if (l.shape === 2) v = 2 * ph - 1; else if (l.shape === 3) v = ph < .5 ? 1 : -1; else v = hash(Math.floor(tm * hz + l.phase)) * 2 - 1;
-  return v * l.depth;
+  let fade = 1;
+  if (l.fade > .01 && ti >= 0) {
+    let hit = null;
+    for (const h of ENV_HITS[ti] || []) if (h.at <= tm && (!hit || h.at >= hit.at)) hit = h;
+    if (!hit) fade = 0;
+    else fade = Math.max(0, Math.min(1, (tm - hit.at) / (.05 + l.fade * 3.95)));
+  }
+  return v * l.depth * fade;
 }
 function envVal(e, tau, gate) {
   const A = msOf(e.a) / 1000 + .001, D = msOf(e.d) / 1000 + .001, R = msOf(e.r) / 1000 + .001, at = x => x < A ? x / A : x < A + D ? 1 - (1 - e.s) * (x - A) / D : e.s;
@@ -938,7 +945,7 @@ function drawChaosPhase(cv, t) {
 /* CHAOS_MOD_END */
 const MOD_IDX = { T1: 0, T2: 1, T3: 2, T4: 3, M1: 4, M2: 5, M3: 6, M4: 7 };   // the engine's eight outputs per track (mod_src.h)
 function srcVal(t, src, tm) { if (src === 'EX') return exprVal(t, tm); if (src[0] === 'C') return chaosVal(t, src, tm); if (src[0] === 'T' || src[0] === 'M') { const i = tracks.indexOf(t); return GB.ready && GB.mod && i >= 0 && i < 8 ? GB.mod[i * 8 + MOD_IDX[src]] || 0 : 0; }   // Tides and Marbles run in the audio engine
-  if (src[0] === 'L') return lfoVal(t.lfo[+src[1] - 1], tm); return envAt(tracks.indexOf(t), t.menv[src === 'E3' ? 0 : 1], tm); }
+  if (src[0] === 'L') return lfoVal(t.lfo[+src[1] - 1], tm, tracks.indexOf(t)); return envAt(tracks.indexOf(t), t.menv[src === 'E3' ? 0 : 1], tm); }
 function modOf(t, name, tm) { let s = 0; for (const sl of t.slots) if (sl.dst === name && Math.abs(sl.amt) > .005) s += sl.amt * srcVal(t, sl.src, tm); return s * (t.mix.mdepth ?? 1); }   // mdepth: the MOD DEPTH macro, 0 to 2
 /* Wub's filter lives inside the engine (src/wub.h): a 24 dB low pass that the wobble sweeps, by an LFO of Rate's length in beats and
    Shape's form, Wobble deep, and by as many octaves each way as the type allows. The FILT page draws that sweep as it moves. */
@@ -5149,14 +5156,30 @@ function gbWtSync(t, i, tm, putK) {
 }
 function gbPadOwnSwing(ti, pad) { const t = tracks[ti]; return t ? (t.vals['drums#' + pad + ':PSwing'] || 0) * .5 : 0; }   // a pad's own SWING (v167): 0 to half a 16th late on the off-beats (75%)
 function gbPadSwing(ti, pad) { const t = tracks[ti]; if (!t) return 1; const v = t.vals['drums#' + pad + ':Swing']; return v === undefined ? PAD_SWING_DEF[pad] : v; }   // how much of the swing a drum pad takes
-function gbSyncChain(chain, i, putK) {   // an effect chain, top to bottom (the first six slots); i is the track, or 8 to 11 for a bus
+function drumKitMod(t, pad, nm, tm) {
+  if (nm === 'Tune') return modOf(t, 'Kit tune', tm);
+  if (nm === 'Decay') return modOf(t, (pad === 3 || pad === 4) ? 'Hat decay' : 'Kit decay', tm);
+  if (nm === 'Tone') return modOf(t, 'Kit tone', tm);
+  if (nm === 'Drive') return modOf(t, 'Kit drive', tm);
+  return 0;
+}
+function gbSyncChain(chain, i, putK, owner, tm) {   // an effect chain, top to bottom (the first six slots); i is the track, or 8 to 11 for a bus
   for (let sl = 0; sl < 6; sl++) {
     const e = chain[sl], ty = e ? GB_FX_ID[e.type] || 0 : 0, key = 'fx' + i + '.' + sl;
     if (GB.cache[key] !== ty) { GB.cache[key] = ty; gbSend({ k: 'fx', t: i, s: sl, ty }); GB.cache['fo' + key] = undefined; GB.cache['fi' + key] = undefined; GB.cache['fm' + key] = undefined; for (let q = 0; q < 8; q++) GB.cache['fp' + key + q] = undefined; }
     if (!e) continue;
     const on = e.on ? 1 : 0; if (GB.cache['fo' + key] !== on) { GB.cache['fo' + key] = on; gbSend({ k: 'fxon', t: i, s: sl, on }); }
     const ins = e.ins ? 1 : 0; if (GB.cache['fm' + key] !== ins) { GB.cache['fm' + key] = ins; gbSend({ k: 'fxmode', t: i, s: sl, ins }); }   // reverb and delay: send to the shared unit (0) or an insert of its own (1)
-    FXTYPES[e.type].p.forEach(([pn, , d, slot], q) => { const v = e.v[pn] ?? d, n = slot ?? q; if (pn === 'In filt') putK('fi' + key, { k: 'fxin', t: i, s: sl, v: clamp01(v) }, v); else putK('fp' + key + n, { k: 'fxp', t: i, s: sl, n, v: clamp01(v) }, v); });   // slot: a setting the engine keeps somewhere other than its place in the list
+    const fxNm = owner ? fxName(owner, e) : '';
+    FXTYPES[e.type].p.forEach(([pn, , d, slot], q) => {
+      let dm = 0;
+      if (owner && tm !== undefined) {
+        if (i < 8) dm = modOf(owner, `${fxNm} ${pn}`, tm);
+        else { const bk = `BUS ${owner.name} ${fxNm} ${pn}`; for (const tk of tracks) dm += modOf(tk, bk, tm); }
+      }
+      const v = clamp01((e.v[pn] ?? d) + dm), n = slot ?? q;
+      if (pn === 'In filt') putK('fi' + key, { k: 'fxin', t: i, s: sl, v }, v); else putK('fp' + key + n, { k: 'fxp', t: i, s: sl, n, v }, v);
+    });   // slot: a setting the engine keeps somewhere other than its place in the list
   }
 }
 function gbSync() {
@@ -5211,7 +5234,7 @@ function gbSync() {
       const kit = t.engine === 'analogdrums' ? 1 + (selIdx(t, 'Kit') % 2) : 0; if (GB.kit[i] !== kit) { GB.kit[i] = kit; gbSend({ k: 'kit', t: i, n: kit }); }
       for (let pad = 0; pad < 8; pad++) {   // every pad has its own tune and decay
         const pk = 'drums#' + pad + ':';
-        const pv = (nm) => clamp01((t.vals[pk + nm] ?? .5) + modOf(t, PADS[pad] + ' ' + nm, tm));   // the pad's own value plus anything modulating it
+        const pv = (nm) => clamp01((t.vals[pk + nm] ?? .5) + modOf(t, padNm(t, pad) + ' ' + nm, tm) + drumKitMod(t, pad, nm, tm));   // the pad's own value plus per-pad and kit-wide modulation
         putK('pt' + i + '.' + pad, { k: 'ppar', t: i, p: pad, w: 0, v: pv('Tune') }, pv('Tune'));
         putK('pd' + i + '.' + pad, { k: 'ppar', t: i, p: pad, w: 1, v: pv('Decay') }, pv('Decay'));
         [['Tone', 2], ['Attack', 3], ['Drive', 4]].forEach(([nm, w]) => putK('p' + w + i + '.' + pad, { k: 'ppar', t: i, p: pad, w, v: pv(nm) }, pv(nm)));
@@ -5223,15 +5246,15 @@ function gbSync() {
       if (uses) modCfg(t).forEach((v, id) => putK('mp' + i + '.' + id, { k: 'modp', t: i, id, v }, v)); }
     const f = t.filt;
     const wb = isWub(t);   // a Wub's FILT-page filter is inside the engine (the one the wobble sweeps), so the track's own filter stays open
-    put(i, 8, wb ? 1 : clamp01(f.cut + modOf(t, 'Cutoff', tm))); put(i, 9, wb ? 0 : clamp01(f.res + modOf(t, 'Reso', tm))); put(i, 10, wb ? 0 : f.env); put(i, 11, f.gain); put(i, 12, wb ? 0 : f.mode / 7); put(i, 25, clamp01((f.drive ?? .15)));   // wavetable Fold adds drive
-    put(i, 30, keyTrkOk(t) ? clamp01(f.key ?? 0) : 0);
+    put(i, 8, wb ? 1 : clamp01(f.cut + modOf(t, 'Cutoff', tm))); put(i, 9, wb ? 0 : clamp01(f.res + modOf(t, 'Reso', tm))); put(i, 10, wb ? 0 : clamp01(f.env + modOf(t, 'Env amt', tm))); put(i, 11, clamp01(f.gain + modOf(t, 'Gain', tm))); put(i, 12, wb ? 0 : f.mode / 7); put(i, 25, clamp01((f.drive ?? .15) + modOf(t, 'F drive', tm)));   // wavetable Fold adds drive
+    put(i, 30, keyTrkOk(t) ? clamp01((f.key ?? 0) + modOf(t, 'Key trk', tm)) : 0);
     GB_ENV.forEach((k, j) => { put(i, 13 + j, t.aenv[k]); put(i, 17 + j, t.fenv[k]); });
     put(i, 21, t.mix.vol); put(i, 22, t.mix.pan); { const q = t.mix.eq || {}; put(i, 27, q.l ?? .5); put(i, 28, q.m ?? .5); put(i, 29, q.h ?? .5); } put(i, 26, t.aenv.curve ?? .7);   // the strip's channel EQ (27-29) and the amp envelope's curve (26)
-    gbSyncChain(t.chain, i, putK);
+    gbSyncChain(t.chain, i, putK, t, tm);
     putK('out' + i, { k: 'out', t: i, b: t.mix.out || 0 }, t.mix.out || 0);
     if (solo ? t.mix.solo : !t.mix.mute) mask |= 1 << i;
   });
-  S.buses.forEach((b, k) => { gbSyncChain(b.chain, 8 + k, putK); putK('bv' + k, { k: 'busvol', b: k, v: b.vol }, b.vol); putK('bp' + k, { k: 'buspan', b: k, v: b.pan ?? .5 }, b.pan ?? .5); });
+  S.buses.forEach((b, k) => { gbSyncChain(b.chain, 8 + k, putK, b, tm); putK('bv' + k, { k: 'busvol', b: k, v: b.vol }, b.vol); putK('bp' + k, { k: 'buspan', b: k, v: b.pan ?? .5 }, b.pan ?? .5); });
   if (S.master) ['gain', 'glue', 'mono', 'clip', 'char'].forEach((key, n) => { const v = S.master[key] ?? .5; putK('mst' + n, { k: 'mst', n, v: clamp01(v) }, v); });   // the master chain (the limiter's on/off is the 'lim' setting)
   if (S.master) {
     const tp = S.master.tape || { on: false, sat: .35, wow: .22, flut: .15, tone: .75, chew: .1, mix: 1 };

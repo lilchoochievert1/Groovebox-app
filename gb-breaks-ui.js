@@ -538,7 +538,7 @@ function gbKpSync(t, i, tm, putK) {
     });
   }
   for (let pad = 0; pad < 16; pad++) ['Tune', 'Decay', 'Tone', 'Drive'].forEach((nm, w) => {
-    const v = clamp01((t.vals['drums#' + pad + ':' + nm] ?? .5) + modOf(t, padNm(t, pad) + ' ' + nm, tm));
+    const v = clamp01((t.vals['drums#' + pad + ':' + nm] ?? .5) + modOf(t, padNm(t, pad) + ' ' + nm, tm) + (typeof drumKitMod === 'function' ? drumKitMod(t, pad, nm, tm) : 0));
     putK('kq' + i + '.' + pad + '.' + w, { k: 'kpp', t: i, p: pad, w, v }, v);
   });
 }
