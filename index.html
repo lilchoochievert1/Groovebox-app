@@ -4873,9 +4873,12 @@ function gbTapeMk(sr) {
   };
 }
 /* GB_TAPE_END */
+const GB_AT_HIT = new Set(['note', 'pad', 'off', 'dspad', 'kphit']);
+const GB_AT_PARAM = new Set(['lph', 'param', 'ppar', 'fxp', 'fxon', 'fxin', 'fxsh', 'wtp', 'swtp', 'wbp', 'rgp', 'f4p', 'fmp', 'bkp', 'smp', 'lp', 'dsp', 'kpp', 'vset', 'modp']);
 const GB_WORKLET = [
 "" + gbHandle,
 "" + gbSwtTables,
+"const GB_AT_Q = new Set(" + JSON.stringify([...GB_AT_HIT, ...GB_AT_PARAM]) + ");",
 "const GBINF = (" + gbInfMk.toString() + ")(sampleRate);",
 "const GBDS = (" + gbDsMk.toString() + ")(sampleRate);",
 "const GBKP = (" + gbKpMk.toString() + ")(sampleRate);",
@@ -4891,7 +4894,7 @@ const GB_WORKLET = [
 "    if (!this.ok) return;",
 "    if (d.k === 'bnc') { if (d.on) { this.bnc = true; this.bL = []; this.bR = []; } else if (this.bnc) { this.bnc = false; const n = this.bL.length * 128, L = new Float32Array(n), R = new Float32Array(n); for (let i = 0; i < this.bL.length; i++) { L.set(this.bL[i], i * 128); R.set(this.bR[i], i * 128); } this.bL = []; this.bR = []; this.port.postMessage({ bnc: true, L: L, R: R, sr: sampleRate }, [L.buffer, R.buffer]); } return; }",
 "    if (d.k === 'flush') { const f0 = Math.round((d.from || 0) * sampleRate); this.q = this.q.filter(e => e.d.k === 'off' || e.f < f0 || (d.t !== undefined && e.d.t !== d.t)); return; }",   // stop: drop the hits already sent ahead (note-offs stay)
-"    if (d.at !== undefined && (d.k === 'note' || d.k === 'pad' || d.k === 'off' || d.k === 'dspad' || d.k === 'kphit' || d.k === 'lph' || d.k === 'p' || d.k === 'f' || d.k === 'fx' || d.k === 'dp' || d.k === 'smp' || d.k === 'lp' || d.k === 'dsk')) { const f = Math.round(d.at * sampleRate); let i = this.q.length; while (i > 0 && this.q[i - 1].f > f) i--; this.q.splice(i, 0, { f: f, d: d }); return; }",
+"    if (d.at !== undefined && GB_AT_Q.has(d.k)) { const f = Math.round(d.at * sampleRate); let i = this.q.length; while (i > 0 && this.q[i - 1].f > f) i--; this.q.splice(i, 0, { f: f, d: d }); return; }",
 "    this.apply(d);",
 "  }",
 "  apply(d) { gbHandle(this.x, this, d); }",   // the same handler the main-thread fallback uses
@@ -5102,11 +5105,11 @@ document.addEventListener('visibilitychange', () => {
 });
 
 const GB_LASTN = {};   // the last note sent to each track, for the spectrum's harmonic lines
-let gbSend = m => { if (typeof capHear === 'function') capHear(m); if (m && m.k === 'note') GB_LASTN[m.t] = m.n; if (!GB.ready) { envNote(m); return; } if (GB.at !== undefined && (m.k === 'lph' || m.k === 'p' || m.k === 'f' || m.k === 'fx' || m.k === 'dp' || m.k === 'smp' || m.k === 'lp' || m.k === 'dsk')) { m.at = GB.at; } else if (GB.at !== undefined && (m.k === 'note' || m.k === 'pad' || m.k === 'off' || m.k === 'dspad' || m.k === 'kphit')) { m.at = GB.at; if (S.step & 1) { const pd = m.k === 'pad' || m.k === 'kphit' ? m.p : m.k === 'dspad' ? m.pad : -1, g = Math.max(0, (S.swing || 50) - 50) / 50 * (pd >= 0 ? gbPadSwing(m.t, pd) : 1) + (pd >= 0 ? gbPadOwnSwing(m.t, pd) : 0); if (g > 0) m.at += Math.min(.5, g) * (15 / S.bpm); } if (GB.mt) { const tt = tracks[m.t]; m.at += Math.max(-.08, GB.mt * (15 / S.bpm) / (tt ? trkDiv(tt) : 1)); } } envNote(m); GB.node.port.postMessage(m); };   // dspad: a Drum Synth hit (p is its voice, pad the pad)   // GB.at: the audio-clock time a sequencer step is due
+let gbSend = m => { if (typeof capHear === 'function') capHear(m); if (m && m.k === 'note') GB_LASTN[m.t] = m.n; if (!GB.ready) { envNote(m); return; } if (GB.at !== undefined && GB_AT_PARAM.has(m.k)) { m.at = GB.at; } else if (GB.at !== undefined && GB_AT_HIT.has(m.k)) { m.at = GB.at; if (S.step & 1) { const pd = m.k === 'pad' || m.k === 'kphit' ? m.p : m.k === 'dspad' ? m.pad : -1, g = Math.max(0, (S.swing || 50) - 50) / 50 * (pd >= 0 ? gbPadSwing(m.t, pd) : 1) + (pd >= 0 ? gbPadOwnSwing(m.t, pd) : 0); if (g > 0) m.at += Math.min(.5, g) * (15 / S.bpm); } if (GB.mt) { const tt = tracks[m.t]; m.at += Math.max(-.08, GB.mt * (15 / S.bpm) / (tt ? trkDiv(tt) : 1)); } } envNote(m); GB.node.port.postMessage(m); };   // dspad: a Drum Synth hit (p is its voice, pad the pad)   // GB.at: the audio-clock time a sequencer step is due
 const gbSteps = () => 60 / S.bpm / 4;   // seconds per 16th
 
 // GB.bo: a CHOP block's operations (v171), sent with its note
-function gbNote(t, p, dur, vel) { const i = tracks.indexOf(t); if (i < 0 || i > 7 || isDrum(t)) return; const q = typeof smpPadNote === 'function' ? smpPadNote(t, p) : p; const m = { k: 'note', t: i, n: q, v: vel || .9, g: Math.max(0.03, dur) * 48000 | 0 }; if (GB.bo) m.bo = GB.bo; gbSend(m); }
+function gbNote(t, p, dur, vel) { const i = tracks.indexOf(t); if (i < 0 || i > 7 || isDrum(t)) return; const q = typeof smpPadNote === 'function' ? smpPadNote(t, p) : p; const sr = (GB.ac && GB.ac.sampleRate) || 48000; const m = { k: 'note', t: i, n: q, v: vel || .9, g: Math.max(0.03, dur) * sr | 0 }; if (GB.bo) m.bo = GB.bo; gbSend(m); }
 function gbPad(t, pad, vel) { const i = tracks.indexOf(t); if (i < 0 || i > 7) return; const lv = t.vals['drums#' + pad + ':Level'], v = (vel || .9) * (lv === undefined ? 1 : .3 + 1.4 * lv);
   if (typeof isKit === 'function' && isKit(t)) gbSend({ k: 'kphit', t: i, p: pad, v });                                                    // an imported kit (kits.js)
   else if (t.engine === 'drumsynth' && typeof dsPad === 'function') dsPad(i, pad, v);                                       // a personal-build drum engine
@@ -7268,7 +7271,15 @@ const gbClockNow = () => GB.ac && GB.ready ? GB.ac.currentTime : performance.now
 /* Stopping: the clock sends each hit up to 0.1 s early, so a hit already on its way used to play after you stopped a clip or the
    transport (a Breaks slice or a Wub note then rang out). A stop drops the hits not played yet. A stop on the bar line, done by the
    clock itself, needs nothing: nothing after it was sent. */
-const gbFlush = t => { envFlush(t); if (GB.ready && GB.node) GB.node.port.postMessage({ k: 'flush', t, from: GB.ac ? GB.ac.currentTime : 0 }); };
+const gbFlush = t => {
+  envFlush(t);
+  if (GB.ready && GB.node) GB.node.port.postMessage({ k: 'flush', t, from: GB.ac ? GB.ac.currentTime : 0 });
+  const prevAt = GB.at; GB.at = undefined;
+  try {
+    if (t !== undefined) { if (tracks[t]) gbRestoreLocks(tracks[t]); }
+    else [...gbLocked.keys()].forEach(trObj => gbRestoreLocks(trObj));
+  } finally { GB.at = prevAt; }
+};
 function gbPump() {
   if (!S.playing) return;
   tracks.forEach((t, i) => { if (gbWasOn[i] && t.play < 0) gbFlush(i); });   // stopped by a tap since the last pump
