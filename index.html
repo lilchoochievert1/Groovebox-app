@@ -3726,6 +3726,7 @@ document.addEventListener('click', e => {
     case 'capkeep': capFinish(true); return;
     case 'capdrop': capFinish(false); return;
     case 'bnc_mode': if (typeof GB_BNC !== 'undefined') { GB_BNC.mode = x; renderSheet(); } return;
+    case 'bnc_stems': if (typeof GB_BNC !== 'undefined') { GB_BNC.stems = x; renderSheet(); } return;
     case 'bnc_sbars': if (typeof GB_BNC !== 'undefined') { GB_BNC.scnBars = +x; renderSheet(); } return;
     case 'bnc_bars': if (typeof GB_BNC !== 'undefined') { GB_BNC.bars = +x; renderSheet(); renderPage(''); } return;
     case 'bnc_go': if (typeof gbBounceStart === 'function') gbBounceStart(); return;
@@ -4904,13 +4905,23 @@ const GB_WORKLET = [
 "const GBTAPE = (" + gbTapeMk.toString() + ")(sampleRate);",
 "const GBPFX = (" + gbPfxMk.toString() + ")(sampleRate);",
 "class GBProc extends AudioWorkletProcessor {",
-"  constructor() { super(); this.ok = false; this.inf = GBINF; this.ds = GBDS; this.kp = GBKP; this.swt = GBSWT; this.tape = GBTAPE; this.pfx = GBPFX; this.mask = 255; this.sel = 0; this.n = 0; this.q = []; this.bnc = false; this.bL = []; this.bR = []; this.port.onmessage = e => this.msg(e.data); }",
+"  constructor() { super(); this.ok = false; this.inf = GBINF; this.ds = GBDS; this.kp = GBKP; this.swt = GBSWT; this.tape = GBTAPE; this.pfx = GBPFX; this.mask = 255; this.sel = 0; this.n = 0; this.q = []; this.bnc = false; this.bL = []; this.bR = []; this.bFrames = 0; this.bTarget = 0; this.bCues = []; this.bStemMode = 'mix'; this.bStems = []; this.port.onmessage = e => this.msg(e.data); }",
+"  bncPack(chunks, total) { const out = new Float32Array(total); let off = 0; for (let i = 0; i < chunks.length && off < total; i++) { const c = chunks[i], take = Math.min(c.length, total - off); out.set(take === c.length ? c : c.subarray(0, take), off); off += take; } return out; }",
+"  bncFlush() {",
+"    if (!this.bnc) return;",
+"    this.bnc = false;",
+"    const total = this.bTarget > 0 ? Math.min(this.bFrames, this.bTarget) : this.bFrames;",
+"    const L = this.bncPack(this.bL, total), R = this.bncPack(this.bR, total), xfer = [L.buffer, R.buffer];",
+"    const stems = this.bStems.map(st => { const sL = this.bncPack(st.L, total), sR = this.bncPack(st.R, total); xfer.push(sL.buffer, sR.buffer); return { id: st.id, L: sL, R: sR }; });",
+"    this.bL = []; this.bR = []; this.bStems = []; this.bCues = []; this.bFrames = 0; this.bTarget = 0;",
+"    this.port.postMessage({ bnc: true, L: L, R: R, stems: stems, sr: sampleRate }, xfer);",
+"  }",
 "  msg(d) {",
 "    if (d.wasm) { WebAssembly.instantiate(d.wasm, { env: { emscripten_notify_memory_growth: function () {} }, wasi_snapshot_preview1: { fd_close: function () { return 0; }, fd_write: function () { return 0; }, fd_seek: function () { return 0; } } }).then(r => { this.x = r.instance.exports; this.x._initialize(); this.x.gb_init(sampleRate); this.ok = true; this.port.postMessage({ ready: true }); }).catch(e => this.port.postMessage({ error: String(e) })); return; }",
 "    if (d.k === 'infw') { GBINF.setMod(d.iw); return; }",
 "    if (d.k === 'dsw') { GBDS.setMod(d.dw); return; }",
 "    if (!this.ok) return;",
-"    if (d.k === 'bnc') { if (d.on) { this.bnc = true; this.bL = []; this.bR = []; } else if (this.bnc) { this.bnc = false; const n = this.bL.length * 128, L = new Float32Array(n), R = new Float32Array(n); for (let i = 0; i < this.bL.length; i++) { L.set(this.bL[i], i * 128); R.set(this.bR[i], i * 128); } this.bL = []; this.bR = []; this.port.postMessage({ bnc: true, L: L, R: R, sr: sampleRate }, [L.buffer, R.buffer]); } return; }",
+"    if (d.k === 'bnc') { if (d.on) { this.bnc = true; this.bL = []; this.bR = []; this.bFrames = 0; this.bTarget = Math.max(0, d.targetFrames | 0); this.bCues = Array.isArray(d.cues) ? d.cues.slice().sort((a, b) => a.f - b.f) : []; this.bStemMode = d.stems || 'mix'; this.bStems = (d.stems === 'tracks' || d.stems === 'buses') && Array.isArray(d.stemIds) ? d.stemIds.map(id => ({ id: id, L: [], R: [] })) : []; } else if (this.bnc) { this.bncFlush(); } return; }",
 "    if (d.k === 'flush') { const f0 = Math.round((d.from || 0) * sampleRate); this.q = this.q.filter(e => e.d.k === 'off' || e.f < f0 || (d.t !== undefined && e.d.t !== d.t)); return; }",   // stop: drop the hits already sent ahead (note-offs stay)
 "    if (d.at !== undefined && GB_AT_Q.has(d.k)) { const f = Math.round(d.at * sampleRate); let i = this.q.length; while (i > 0 && this.q[i - 1].f > f) i--; this.q.splice(i, 0, { f: f, d: d }); return; }",
 "    this.apply(d);",
@@ -4923,7 +4934,13 @@ const GB_WORKLET = [
 "    const ct = Date.now(); GBINF.run(x); GBDS.run(x); GBKP.run(x); GBSWT.run(x); x.gb_render(this.mask); this.ca = (this.ca || 0) + Math.min(12, Date.now() - ct); this.cn = (this.cn || 0) + 1;   // InfeKt included: it is audio-thread time too. Capped: a phone that freezes mid-block would count the whole freeze as load",
 "    const o = outputs[0], buf = x.memory.buffer; if (buf !== this.buf) { this.buf = buf; this.oL = new Float32Array(buf, x.gb_out_l(), 128); this.oR = new Float32Array(buf, x.gb_out_r(), 128); }",
 "    o[0].set(this.oL); if (o[1]) o[1].set(this.oR); GBTAPE.run(o[0], o[1] || o[0]); GBPFX.run(o[0], o[1] || o[0]);",
-"    if (this.bnc && this.bL.length < 112500) { this.bL.push(o[0].slice()); this.bR.push((o[1] || o[0]).slice()); }",
+"    if (this.bnc && this.bL.length < 112500) {",
+"      while (this.bCues.length && this.bCues[0].f <= this.bFrames) this.port.postMessage({ bncCue: this.bCues.shift() });",
+"      this.bL.push(o[0].slice()); this.bR.push((o[1] || o[0]).slice());",
+"      if (this.bStems.length) { const isBus = this.bStemMode === 'buses'; for (let si = 0; si < this.bStems.length; si++) { const st = this.bStems[si], pL = isBus ? (x.gb_bus_l ? x.gb_bus_l(st.id) : 0) : (x.gb_trk_l ? x.gb_trk_l(st.id) : 0), pR = isBus ? (x.gb_bus_r ? x.gb_bus_r(st.id) : 0) : (x.gb_trk_r ? x.gb_trk_r(st.id) : 0); st.L.push(pL ? new Float32Array(buf, pL, 128).slice() : new Float32Array(128)); st.R.push(pR ? new Float32Array(buf, pR, 128).slice() : new Float32Array(128)); } }",
+"      this.bFrames += 128;",
+"      if (this.bTarget > 0 && this.bFrames >= this.bTarget) this.bncFlush();",
+"    }",
 "    if ((++this.n & 15) === 0) {",
 "      const sc = new Float32Array(buf, x.gb_scope(this.sel), 512).slice(), lv = [];",
 "      for (let t = 0; t < 8; t++) lv.push(x.gb_level(t));",
@@ -5025,7 +5042,17 @@ function gbWasmBytes() { const bin = atob(GB_WASM), buf = new Uint8Array(bin.len
 function gbFallback(ac) {
   return WebAssembly.instantiate(gbWasmBytes(), { env: { emscripten_notify_memory_growth: () => {} }, wasi_snapshot_preview1: { fd_close: () => 0, fd_write: () => 0, fd_seek: () => 0 } }).then(r => {
     const x = r.instance.exports; x._initialize(); x.gb_init(ac.sampleRate);
-    const st = { mask: 255, sel: 0, n: 0, bnc: false, bL: [], bR: [], inf: gbInfMk(ac.sampleRate), ds: gbDsMk(ac.sampleRate), kp: gbKpMk(ac.sampleRate), swt: gbSwtMk(ac.sampleRate), tape: gbTapeMk(ac.sampleRate), pfx: gbPfxMk(ac.sampleRate) };
+    const st = { mask: 255, sel: 0, n: 0, bnc: false, bL: [], bR: [], bFrames: 0, bTarget: 0, bCues: [], bStemMode: 'mix', bStems: [], inf: gbInfMk(ac.sampleRate), ds: gbDsMk(ac.sampleRate), kp: gbKpMk(ac.sampleRate), swt: gbSwtMk(ac.sampleRate), tape: gbTapeMk(ac.sampleRate), pfx: gbPfxMk(ac.sampleRate) };
+    const bncPack = (chunks, total) => { const out = new Float32Array(total); let off = 0; for (let i = 0; i < chunks.length && off < total; i++) { const c = chunks[i], take = Math.min(c.length, total - off); out.set(take === c.length ? c : c.subarray(0, take), off); off += take; } return out; };
+    const bncFlush = () => {
+      if (!st.bnc) return;
+      st.bnc = false;
+      const total = st.bTarget > 0 ? Math.min(st.bFrames, st.bTarget) : st.bFrames;
+      const L = bncPack(st.bL, total), R = bncPack(st.bR, total);
+      const stems = st.bStems.map(s => ({ id: s.id, L: bncPack(s.L, total), R: bncPack(s.R, total) }));
+      st.bL = []; st.bR = []; st.bStems = []; st.bCues = []; st.bFrames = 0; st.bTarget = 0;
+      gbBounceDone(L, R, ac.sampleRate, stems);
+    };
     const sp = ac.createScriptProcessor(512, 1, 2);
     sp.onaudioprocess = e => {
       const oL = e.outputBuffer.getChannelData(0), oR = e.outputBuffer.getChannelData(1), n = oL.length;
@@ -5034,15 +5061,21 @@ function gbFallback(ac) {
         const c0 = performance.now(); x.gb_render(st.mask); st.ca = (st.ca || 0) + Math.min(12, performance.now() - c0); st.cb = (st.cb || 0) + 1; if (st.cb >= 300) { const v = st.ca / (st.cb * 128 / ac.sampleRate * 1000); GB.cpu = GB.cpu == null ? v : GB.cpu * .5 + v * .5; st.ca = 0; st.cb = 0; }
         const buf = x.memory.buffer, bL = new Float32Array(buf, x.gb_out_l(), 128), bR = new Float32Array(buf, x.gb_out_r(), 128);
         oL.set(bL, off); oR.set(bR, off); st.tape.run(oL.subarray(off, off + 128), oR.subarray(off, off + 128)); st.pfx.run(oL.subarray(off, off + 128), oR.subarray(off, off + 128));
-        if (st.bnc && st.bL.length < 112500) { st.bL.push(oL.slice(off, off + 128)); st.bR.push(oR.slice(off, off + 128)); }
+        if (st.bnc && st.bL.length < 112500) {
+          while (st.bCues.length && st.bCues[0].f <= st.bFrames) gbBounceCue(st.bCues.shift());
+          st.bL.push(oL.slice(off, off + 128)); st.bR.push(oR.slice(off, off + 128));
+          if (st.bStems.length) { const isBus = st.bStemMode === 'buses'; for (let si = 0; si < st.bStems.length; si++) { const s = st.bStems[si], pL = isBus ? (x.gb_bus_l ? x.gb_bus_l(s.id) : 0) : (x.gb_trk_l ? x.gb_trk_l(s.id) : 0), pR = isBus ? (x.gb_bus_r ? x.gb_bus_r(s.id) : 0) : (x.gb_trk_r ? x.gb_trk_r(s.id) : 0); s.L.push(pL ? new Float32Array(buf, pL, 128).slice() : new Float32Array(128)); s.R.push(pR ? new Float32Array(buf, pR, 128).slice() : new Float32Array(128)); } }
+          st.bFrames += 128;
+          if (st.bTarget > 0 && st.bFrames >= st.bTarget) bncFlush();
+        }
         if ((++st.n & 15) === 0) { GB.scope = new Float32Array(buf, x.gb_scope(st.sel), 512).slice(); GB.lv = []; for (let t = 0; t < 8; t++) GB.lv.push(x.gb_level(t)); GB.mod = new Float32Array(buf, x.gb_mod_all(), 64).slice(); GB.mm = Array.from(new Float32Array(buf, x.gb_meter(), 8)); GB.fxm = Array.from(new Float32Array(buf, x.gb_fx_meter(st.fsel ?? st.sel), 36)); if (st.spec) { GB.spec = new Float32Array(buf, x.gb_spec(st.spec === 2 ? -1 : st.sel), 2048).slice(); GB.specM = st.spec; } }
       }
     };
     sp.connect(ac.destination);
     GB.node = { port: { postMessage: d => {
       if (d && d.k === 'bnc') {
-        if (d.on) { st.bnc = true; st.bL = []; st.bR = []; }
-        else if (st.bnc) { st.bnc = false; const n = st.bL.length * 128, L = new Float32Array(n), R = new Float32Array(n); for (let i = 0; i < st.bL.length; i++) { L.set(st.bL[i], i * 128); R.set(st.bR[i], i * 128); } st.bL = []; st.bR = []; gbBounceDone(L, R, ac.sampleRate); }
+        if (d.on) { st.bnc = true; st.bL = []; st.bR = []; st.bFrames = 0; st.bTarget = Math.max(0, d.targetFrames | 0); st.bCues = Array.isArray(d.cues) ? d.cues.slice().sort((a, b) => a.f - b.f) : []; st.bStemMode = d.stems || 'mix'; st.bStems = (d.stems === 'tracks' || d.stems === 'buses') && Array.isArray(d.stemIds) ? d.stemIds.map(id => ({ id, L: [], R: [] })) : []; }
+        else if (st.bnc) bncFlush();
         return;
       }
       gbHandle(x, st, d);
@@ -5088,7 +5121,8 @@ function gbUnlock() {
         const d = e.data;
         if (d.ready) gbOnReady();
         else if (d.error) fail(d.error);
-        else if (d.bnc) gbBounceDone(d.L, d.R, d.sr);
+        else if (d.bncCue) gbBounceCue(d.bncCue);
+        else if (d.bnc) gbBounceDone(d.L, d.R, d.sr, d.stems);
         else if (d.scope) { GB.ph = d.ph; GB.bp = d.bp; GB.bb = d.bb; GB.scope = d.scope; if (d.sp) { GB.spec = d.sp; GB.specM = d.spm; } GB.lv = d.lv; GB.mod = d.mod; GB.mm = d.mm; GB.fxm = d.fxm; if (d.cpu != null) GB.cpu = GB.cpu == null ? d.cpu : GB.cpu * .5 + d.cpu * .5; }   // d.cpu: share of the audio block spent on the sound engine
       };
       GB.node = node;
@@ -5447,8 +5481,8 @@ function wtFrame(bank, pos) {
 }
 setTimeout(gbvInit, 1200);
 
-// Bounce to WAV + integrated LUFS (v188 / v188.1): SONG (auto-scene playthrough), LOOP (4/8/16 bars), or LIVE jam, with global STOP bar
-const GB_BNC = { on: false, mode: 'song', bars: 4, scnBars: 4, t0: 0, timer: null, timers: [], tick: null, last: null, startedPlay: false, label: '' };
+// Bounce to WAV/ZIP + ITU-R BS.1770 K-weighted LUFS: SONG (auto-scene playthrough), LOOP (4/8/16 bars), or LIVE jam, with 1-pass track/bus stems
+const GB_BNC = { on: false, mode: 'song', stems: 'mix', bars: 4, scnBars: 4, t0: 0, timer: null, timers: [], tick: null, last: null, startedPlay: false, label: '' };
 function gbWavBytes(L, R, sr) {
   const n = Math.min(L.length, R.length), bytes = n * 4, buf = new ArrayBuffer(44 + bytes), dv = new DataView(buf);
   const tx = (o, s) => { for (let i = 0; i < s.length; i++) dv.setUint8(o + i, s.charCodeAt(i)); };
@@ -5464,14 +5498,71 @@ function gbWavBytes(L, R, sr) {
   return new Uint8Array(buf);
 }
 function gbWavEncode(L, R, sr) { return new Blob([gbWavBytes(L, R, sr)], { type: 'audio/wav' }); }
+function gbZipStore(files) {
+  const enc = new TextEncoder(), entries = [];
+  let total = 22;
+  const crcTbl = new Uint32Array(256);
+  for (let i = 0; i < 256; i++) { let c = i; for (let k = 0; k < 8; k++) c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1); crcTbl[i] = c >>> 0; }
+  const crc32 = u8 => { let c = 0xffffffff; for (let i = 0; i < u8.length; i++) c = crcTbl[(c ^ u8[i]) & 0xff] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
+  for (const f of files) {
+    const name = enc.encode(f.name), data = f.bytes instanceof Uint8Array ? f.bytes : new Uint8Array(f.bytes), crc = crc32(data);
+    entries.push({ name, data, crc, off: 0 });
+    total += 30 + name.length + data.length + 46 + name.length;
+  }
+  const out = new Uint8Array(total), dv = new DataView(out.buffer);
+  let p = 0;
+  for (const e of entries) {
+    e.off = p;
+    dv.setUint32(p, 0x04034b50, true); dv.setUint16(p + 4, 20, true); dv.setUint16(p + 6, 0, true); dv.setUint16(p + 8, 0, true);
+    dv.setUint32(p + 14, e.crc, true); dv.setUint32(p + 18, e.data.length, true); dv.setUint32(p + 22, e.data.length, true);
+    dv.setUint16(p + 26, e.name.length, true); dv.setUint16(p + 28, 0, true);
+    out.set(e.name, p + 30); p += 30 + e.name.length;
+    out.set(e.data, p); p += e.data.length;
+  }
+  const cdOff = p;
+  for (const e of entries) {
+    dv.setUint32(p, 0x02014b50, true); dv.setUint16(p + 4, 20, true); dv.setUint16(p + 6, 20, true); dv.setUint16(p + 10, 0, true);
+    dv.setUint32(p + 16, e.crc, true); dv.setUint32(p + 20, e.data.length, true); dv.setUint32(p + 24, e.data.length, true);
+    dv.setUint16(p + 28, e.name.length, true); dv.setUint32(p + 42, e.off, true);
+    out.set(e.name, p + 46); p += 46 + e.name.length;
+  }
+  const cdSize = p - cdOff;
+  dv.setUint32(p, 0x06054b50, true); dv.setUint16(p + 8, entries.length, true); dv.setUint16(p + 10, entries.length, true);
+  dv.setUint32(p + 12, cdSize, true); dv.setUint32(p + 16, cdOff, true);
+  return out;
+}
+function gbKWeight(buf, sr) {
+  // ITU-R BS.1770-4 K-weighting: Stage 1 high-shelf (+4 dB @ 1681.97 Hz), Stage 2 RLB high-pass (38.14 Hz)
+  const fs = Math.max(8000, sr || 48000), n = buf.length, out = new Float32Array(n);
+  const f1 = 1681.974450955533, g1 = 3.999843853973347, q1 = 0.7071752369554196;
+  const K1 = Math.tan(Math.PI * f1 / fs), Vh = Math.pow(10, g1 / 20), Vb = Math.pow(Vh, 0.4996667741545416);
+  const a01 = 1 + K1 / q1 + K1 * K1;
+  const s1b0 = (Vh + Vb * K1 / q1 + K1 * K1) / a01, s1b1 = 2 * (K1 * K1 - Vh) / a01, s1b2 = (Vh - Vb * K1 / q1 + K1 * K1) / a01;
+  const s1a1 = 2 * (K1 * K1 - 1) / a01, s1a2 = (1 - K1 / q1 + K1 * K1) / a01;
+  const f2 = 38.13547087602444, q2 = 0.5003270373238773, K2 = Math.tan(Math.PI * f2 / fs);
+  const a02 = 1 + K2 / q2 + K2 * K2;
+  const s2b0 = 1 / a02, s2b1 = -2 / a02, s2b2 = 1 / a02;
+  const s2a1 = 2 * (K2 * K2 - 1) / a02, s2a2 = (1 - K2 / q2 + K2 * K2) / a02;
+  let x1 = 0, x2 = 0, y1 = 0, y2 = 0, u1 = 0, u2 = 0, v1 = 0, v2 = 0;
+  for (let i = 0; i < n; i++) {
+    const x0 = buf[i];
+    const y0 = s1b0 * x0 + s1b1 * x1 + s1b2 * x2 - s1a1 * y1 - s1a2 * y2;
+    x2 = x1; x1 = x0; y2 = y1; y1 = y0;
+    const v0 = s2b0 * y0 + s2b1 * u1 + s2b2 * u2 - s2a1 * v1 - s2a2 * v2;
+    u2 = u1; u1 = y0; v2 = v1; v1 = v0;
+    out[i] = v0;
+  }
+  return out;
+}
 function gbBounceStats(L, R, sr) {
   const n = Math.min(L.length, R.length), secs = n / Math.max(1, sr);
   let pk = 1e-6;
   for (let i = 0; i < n; i++) { const a = Math.abs(L[i]), b = Math.abs(R[i]); if (a > pk) pk = a; if (b > pk) pk = b; }
+  const kL = gbKWeight(L, sr), kR = gbKWeight(R, sr);
   const win = Math.max(128, Math.round(sr * .4)), hop = Math.max(64, Math.round(sr * .1)), blks = [];
   for (let s = 0; s + win <= n; s += hop) {
     let sum = 0;
-    for (let i = s; i < s + win; i++) sum += L[i] * L[i] + R[i] * R[i];
+    for (let i = s; i < s + win; i++) sum += kL[i] * kL[i] + kR[i] * kR[i];
     const z = sum / win, lu = -0.691 + 10 * Math.log10(Math.max(1e-12, z));
     if (lu > -70) blks.push([z, lu]);
   }
@@ -5507,7 +5598,9 @@ function gbBounceDownload() {
   if (!GB_BNC.last || !GB_BNC.last.blob) return;
   const raw = (typeof pjCurName === 'function' && pjCurName()) || 'groovebox';
   const slug = raw.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'groovebox';
-  const name = `${slug}-${Math.round(S.bpm || 120)}bpm.wav`;
+  const ext = GB_BNC.last.ext || 'wav';
+  const suffix = ext === 'zip' ? '-stems.zip' : '.wav';
+  const name = `${slug}-${Math.round(S.bpm || 120)}bpm${suffix}`;
   const url = URL.createObjectURL(GB_BNC.last.blob), a = document.createElement('a');
   a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 4000);
@@ -5517,13 +5610,38 @@ function gbBounceClearTimers() {
   GB_BNC.timers.forEach(t => clearTimeout(t));
   GB_BNC.timer = GB_BNC.tick = null; GB_BNC.timers = [];
 }
-function gbBounceDone(L, R, sr) {
+function gbBounceCue(cue) {
+  if (!GB_BNC.on || !cue) return;
+  if (cue.kind === 'scene') {
+    if (typeof launchScene === 'function') launchScene(cue.s);
+    GB_BNC.label = `BOUNCE SONG · SC ${cue.s + 1} (${cue.idx + 1}/${cue.total})`;
+    gbBounceBar(true);
+  } else if (cue.kind === 'stopPlay') {
+    if (S.playing) togglePlay();
+  }
+}
+function gbBounceDone(L, R, sr, stems) {
   GB_BNC.on = false; gbBounceClearTimers(); gbBounceBar(false);
   if (GB_BNC.startedPlay && S.playing) togglePlay();
   GB_BNC.startedPlay = false;
   if (!L || !L.length) { if (typeof renderPage === 'function') renderPage(''); return; }
-  const stats = gbBounceStats(L, R, sr), blob = gbWavEncode(L, R, sr);
-  GB_BNC.last = Object.assign({ blob, sr, frames: L.length }, stats);
+  const stats = gbBounceStats(L, R, sr);
+  let blob, ext = 'wav', stemCount = 0;
+  if (Array.isArray(stems) && stems.length) {
+    const files = [{ name: '00-master.wav', bytes: gbWavBytes(L, R, sr) }];
+    const busNames = ['bus-a', 'bus-b', 'bus-c', 'bus-d'];
+    stems.forEach(st => {
+      const label = GB_BNC.stems === 'buses'
+        ? (busNames[st.id] || ('bus-' + (st.id + 1)))
+        : (((tracks[st.id] && (tracks[st.id].name || tracks[st.id].engine)) || ('track-' + (st.id + 1))).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || ('track-' + (st.id + 1)));
+      files.push({ name: `${String(st.id + 1).padStart(2, '0')}-${label}.wav`, bytes: gbWavBytes(st.L, st.R, sr) });
+    });
+    blob = new Blob([gbZipStore(files)], { type: 'application/zip' });
+    ext = 'zip'; stemCount = stems.length;
+  } else {
+    blob = gbWavEncode(L, R, sr);
+  }
+  GB_BNC.last = Object.assign({ blob, ext, stemCount, sr, frames: L.length }, stats);
   gbBounceDownload();
   if (typeof renderPage === 'function') renderPage('');
   if (S.sheet && S.sheet.kind === 'bounce') renderSheet();
@@ -5531,7 +5649,8 @@ function gbBounceDone(L, R, sr) {
 function gbBounceStart() {
   if (GB_BNC.on) { gbBounceStop(); return; }
   if (!GB.ready) { gbUnlock(); gbChip('TAP AGAIN ONCE SOUND IS READY'); return; }
-  const bpm = Math.max(30, S.bpm || 120), barMs = 240 / bpm * 1000;
+  const bpm = Math.max(30, S.bpm || 120), sr = (GB.ac && GB.ac.sampleRate) || 48000, barFrames = 240 / bpm * sr;
+  const stemIds = GB_BNC.stems === 'tracks' ? tracks.map((_, i) => i) : GB_BNC.stems === 'buses' ? [0, 1, 2, 3] : [];
   GB_BNC.on = true; GB_BNC.t0 = performance.now(); GB_BNC.startedPlay = false;
   if (S.sheet && S.sheet.kind === 'bounce') { S.sheet = null; renderSheet(); }
   if (GB_BNC.mode === 'song') {
@@ -5541,31 +5660,25 @@ function gbBounceStart() {
     if (typeof launchScene === 'function') launchScene(plan[0].s);
     GB_BNC.startedPlay = true; togglePlay();
     GB_BNC.label = `BOUNCE SONG · SC ${plan[0].s + 1} (1/${plan.length})`;
-    gbSend({ k: 'bnc', on: true });
-    let accMs = 0;
+    const cues = [];
+    let accFrames = 0;
+    const leadFrames = Math.round(0.12 * sr);
     plan.forEach((step, idx) => {
-      if (idx > 0) {
-        GB_BNC.timers.push(setTimeout(() => {
-          if (!GB_BNC.on) return;
-          if (typeof launchScene === 'function') launchScene(step.s);
-          GB_BNC.label = `BOUNCE SONG · SC ${step.s + 1} (${idx + 1}/${plan.length})`;
-          gbBounceBar(true);
-        }, Math.max(50, Math.round(accMs - 120))));
-      }
-      accMs += step.bars * barMs;
+      if (idx > 0) cues.push({ f: Math.max(128, Math.round(accFrames - leadFrames)), kind: 'scene', s: step.s, idx, total: plan.length });
+      accFrames += step.bars * barFrames;
     });
-    // stop playback at the end of the last scene, then let a 1.5s reverb tail ring before closing the WAV
-    GB_BNC.timers.push(setTimeout(() => { if (GB_BNC.on && S.playing) togglePlay(); }, Math.round(accMs)));
-    GB_BNC.timer = setTimeout(() => { if (GB_BNC.on) gbBounceStop(); }, Math.round(accMs + 1500));
+    cues.push({ f: Math.round(accFrames), kind: 'stopPlay' });
+    const targetFrames = Math.round(accFrames + 1.5 * sr);   // 1.5s reverb tail after last scene
+    gbSend({ k: 'bnc', on: true, targetFrames, cues, stems: GB_BNC.stems, stemIds });
   } else if (GB_BNC.mode === 'loop') {
     if (!S.playing) { GB_BNC.startedPlay = true; togglePlay(); }
     GB_BNC.label = `BOUNCE ${GB_BNC.bars} BARS`;
-    gbSend({ k: 'bnc', on: true });
-    GB_BNC.timer = setTimeout(() => { if (GB_BNC.on) gbBounceStop(); }, Math.round(GB_BNC.bars * barMs));
+    const targetFrames = Math.round(GB_BNC.bars * barFrames);
+    gbSend({ k: 'bnc', on: true, targetFrames, cues: [], stems: GB_BNC.stems, stemIds });
   } else {
     if (!S.playing) { GB_BNC.startedPlay = true; togglePlay(); }
     GB_BNC.label = 'BOUNCE LIVE';
-    gbSend({ k: 'bnc', on: true });
+    gbSend({ k: 'bnc', on: true, targetFrames: 0, cues: [], stems: GB_BNC.stems, stemIds });
   }
   gbBounceBar(true);
   GB_BNC.tick = setInterval(() => {
@@ -5582,7 +5695,9 @@ function gbBounceStop() {
 }
 function gbBounceSheetHtml() {
   const b = GB_BNC, modes = [['song', 'SONG'], ['loop', 'LOOP'], ['live', 'LIVE']];
+  const outs = [['mix', 'MASTER WAV'], ['tracks', 'TRACK STEMS'], ['buses', 'BUS STEMS']];
   const mrow = `<div class="kv-row stack"><label>CAPTURE MODE</label><div class="seg-rail">${modes.map(([k, l]) => `<button class="btn sm ${b.mode === k ? 'on' : ''}" data-act="bnc_mode:${k}">${l}</button>`).join('')}</div></div>`;
+  const orow = `<div class="kv-row stack"><label>OUTPUT</label><div class="seg-rail">${outs.map(([k, l]) => `<button class="btn sm ${(b.stems || 'mix') === k ? 'on' : ''}" data-act="bnc_stems:${k}">${l}</button>`).join('')}</div></div>`;
   let body = '', note = '';
   if (b.mode === 'song') {
     const plan = gbBounceScenes(), totBars = plan.reduce((a, x) => a + x.bars, 0), secs = Math.round(totBars * 240 / Math.max(30, S.bpm || 120));
@@ -5594,10 +5709,13 @@ function gbBounceSheetHtml() {
   } else {
     note = 'RECORDS LIVE UNTIL YOU TAP STOP ON THE TOP BAR (OR STOP PLAYBACK).';
   }
+  if (b.stems === 'tracks') note += ' EXPORTS MASTER + ALL TRACKS IN ONE ZIP.';
+  else if (b.stems === 'buses') note += ' EXPORTS MASTER + BUSES A–D IN ONE ZIP.';
   const goLbl = b.on ? 'STOP &amp; SAVE' : b.mode === 'song' ? 'BOUNCE SONG' : b.mode === 'loop' ? 'BOUNCE LOOP' : 'START LIVE BOUNCE';
-  const act = `<div class="bwact" style="margin-top:8px"><button class="btn sm on" style="${b.last ? '' : 'grid-column:1/-1'}" data-act="bnc_go">${goLbl}</button>${b.last ? `<button class="btn sm" data-act="bnc_dl">DOWNLOAD WAV</button>` : ''}</div>`;
-  const info = b.last ? `<div class="set-foot"><span>LAST · ${b.last.secs.toFixed(1)}S</span><b>${b.last.lufs > -69 ? b.last.lufs.toFixed(1) + ' LUFS' : '-- LUFS'} · ${b.last.peakDb.toFixed(1)} dB</b></div>` : '';
-  return `<div class="lbl" style="margin-top:0">BOUNCE WAV (48 KHZ STEREO)</div><div class="kv-b">${mrow}${body}</div><div class="hint" style="margin:0 0 8px">${note}</div>${act}${info}`;
+  const dlLbl = b.last && b.last.ext === 'zip' ? 'DOWNLOAD ZIP' : 'DOWNLOAD WAV';
+  const act = `<div class="bwact" style="margin-top:8px"><button class="btn sm on" style="${b.last ? '' : 'grid-column:1/-1'}" data-act="bnc_go">${goLbl}</button>${b.last ? `<button class="btn sm" data-act="bnc_dl">${dlLbl}</button>` : ''}</div>`;
+  const info = b.last ? `<div class="set-foot"><span>LAST · ${b.last.secs.toFixed(1)}S${b.last.stemCount ? ` · ${b.last.stemCount} STEMS` : ''}</span><b>${b.last.lufs > -69 ? b.last.lufs.toFixed(1) + ' LUFS' : '-- LUFS'} · ${b.last.peakDb.toFixed(1)} dB</b></div>` : '';
+  return `<div class="lbl" style="margin-top:0">BOUNCE WAV (STEREO · 1-PASS STEMS)</div><div class="kv-b">${mrow}${orow}${body}</div><div class="hint" style="margin:0 0 8px">${note}</div>${act}${info}`;
 }
 function gbBounceHtml() {
   const b = GB_BNC;
