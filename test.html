@@ -1,0 +1,1014 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Groovebox Looper Lab · Step 1</title>
+<style>
+  :root {
+    --bg: #060807;
+    --panel: #0c100e;
+    --line: #213029;
+    --ink: #72e6b0;
+    --ink2: #9ab3a6;
+    --ink3: #5b7367;
+    --rec: #ff5a3c;
+    --warn: #ffd23f;
+    --mono: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0; background: var(--bg); color: #e4f2eb;
+    font: 12px/1.35 var(--mono); min-height: 100dvh;
+    touch-action: manipulation; user-select: none; -webkit-user-select: none;
+  }
+  .wrap { max-width: 460px; margin: 0 auto; padding: 10px 10px 28px; display: flex; flex-direction: column; gap: 10px; }
+  .card {
+    background: var(--panel); border: 1px solid var(--line); padding: 10px;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .hd { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .title { font-size: 11px; letter-spacing: .08em; color: var(--ink); font-weight: 700; }
+  .sub { font-size: 10px; color: var(--ink3); letter-spacing: .04em; }
+  .row { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; }
+  .row.wrap { flex-wrap: wrap; }
+  .btn {
+    appearance: none; border: 1px solid var(--line); background: #101714; color: #dbe9e2;
+    font: 700 11px/1 var(--mono); letter-spacing: .05em; padding: 0 10px; height: 34px;
+    display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+    cursor: pointer; white-space: nowrap; flex: 0 0 auto;
+  }
+  .btn:active { transform: translateY(1px); }
+  .btn.grow { flex: 1 1 0; min-width: 0; }
+  .btn.on { background: var(--ink); color: #04100a; border-color: var(--ink); }
+  .btn.rec { border-color: var(--rec); color: var(--rec); }
+  .btn.rec.on { background: var(--rec); color: #080403; }
+  .btn.warn { border-color: var(--warn); color: var(--warn); }
+  .btn.warn.on { background: var(--warn); color: #080600; }
+  .btn:disabled { opacity: .38; pointer-events: none; }
+  .seg { display: flex; flex: 1 1 0; border: 1px solid var(--line); overflow: hidden; }
+  .seg .btn { border: 0; border-right: 1px solid var(--line); flex: 1 1 0; height: 32px; padding: 0 4px; font-size: 11px; }
+  .seg .btn:last-child { border-right: 0; }
+  .bpmbox { display: inline-flex; align-items: center; border: 1px solid var(--line); background: #070a09; height: 34px; }
+  .bpmbox button { border: 0; background: transparent; color: var(--ink); font: 700 14px/1 var(--mono); width: 28px; height: 32px; cursor: pointer; }
+  .bpmbox span { min-width: 56px; text-align: center; font-size: 12px; font-weight: 700; color: #fff; }
+  select.stsel {
+    flex: 1 1 0; min-width: 0; height: 34px; background: #070a09; color: #e4f2eb;
+    border: 1px solid var(--line); font: 700 11px var(--mono); padding: 0 8px;
+  }
+  .meter { height: 6px; background: #070a09; border: 1px solid var(--line); position: relative; overflow: hidden; }
+  .meter i { display: block; height: 100%; width: 0%; background: var(--ink); transition: width .15s linear; }
+  .meter.rec i { background: var(--rec); }
+  canvas#wave {
+    width: 100%; height: 132px; display: block; background: #040605;
+    border: 1px solid var(--line); touch-action: none; cursor: grab;
+  }
+  canvas#wave:active { cursor: grabbing; }
+  .stat {
+    display: flex; justify-content: space-between; align-items: center; gap: 6px;
+    font-size: 10px; color: var(--ink2); background: #070a09; border: 1px solid var(--line);
+    padding: 6px 8px; letter-spacing: .03em;
+  }
+  .stat b { color: var(--ink); font-weight: 700; }
+  .nudge-wrap { display: flex; align-items: center; gap: 8px; font-size: 10px; color: var(--ink2); }
+  .nudge-wrap input[type="range"] { flex: 1; accent-color: var(--ink); height: 24px; }
+  .hint { font-size: 10px; color: var(--ink3); line-height: 1.45; }
+  .pill { font-size: 10px; padding: 2px 6px; border: 1px solid var(--line); color: var(--ink2); }
+  .pill.live { border-color: var(--rec); color: var(--rec); }
+  .pill.ok { border-color: var(--ink); color: var(--ink); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <!-- TOP: SONG CLOCK & TEST DRUM BEAT -->
+  <div class="card">
+    <div class="hd">
+      <div>
+        <div class="title">LOOPER LAB · STEP 1 (LOOP LOCK)</div>
+        <div class="sub">RADIO → CAPTURE → BEAT-GRID LOCK</div>
+      </div>
+      <span class="pill" id="clkBadge">STOPPED</span>
+    </div>
+    <div class="row">
+      <button class="btn grow" id="btnBeat">▶ PLAY BEAT</button>
+      <div class="bpmbox">
+        <button id="bpmDn" aria-label="Decrease BPM">−</button>
+        <span id="bpmVal">120 BPM</span>
+        <button id="bpmUp" aria-label="Increase BPM">+</button>
+      </div>
+      <button class="btn on" id="btnDrums">DRUMS</button>
+    </div>
+  </div>
+
+  <!-- SECTION 1: RADIO / FILE CAPTURE -->
+  <div class="card">
+    <div class="hd">
+      <div class="title">1 · RADIO SKIP-BACK</div>
+      <span class="pill" id="radBadge">IDLE</span>
+    </div>
+    <div class="row">
+      <select class="stsel" id="stSel" aria-label="Radio station"></select>
+      <button class="btn" id="btnFile">FILE</button>
+      <input type="file" id="fileIn" accept="audio/*" hidden>
+    </div>
+    <div class="row">
+      <button class="btn grow" id="btnListen">▶ LISTEN</button>
+      <button class="btn rec grow" id="btnGrab" disabled>⏪ GRAB 20S</button>
+    </div>
+    <div class="meter rec"><i id="skipBar"></i></div>
+    <div class="hint" id="radHint">Tap LISTEN on a station. When you hear a vocal phrase you like, tap GRAB 20S to capture the last 20 seconds and auto-detect the beat grid.</div>
+  </div>
+
+  <!-- SECTION 2: LOOP LOCK STAGE -->
+  <div class="card">
+    <div class="hd">
+      <div class="title">2 · LOOP LOCK</div>
+      <span class="pill" id="gridBadge">NO CLIP</span>
+    </div>
+    <canvas id="wave" width="760" height="264"></canvas>
+    <div class="stat" id="loopStat">
+      <span>CAPTURE A RADIO CLIP OR LOAD A FILE</span>
+      <b>--</b>
+    </div>
+
+    <div class="row">
+      <button class="btn grow" id="btnLoop" disabled>▶ LOOP SYNC</button>
+      <button class="btn warn grow" id="btnSet1" disabled>SET 1 (HERE)</button>
+      <button class="btn" id="btnRaw" disabled>RAW</button>
+    </div>
+
+    <div class="row">
+      <button class="btn" id="btnBeatL" disabled>◀ BEAT</button>
+      <button class="btn" id="btnBeatR" disabled>BEAT ▶</button>
+      <div class="seg" id="barSeg">
+        <button class="btn" data-bars="1" disabled>1B</button>
+        <button class="btn" data-bars="2" disabled>2B</button>
+        <button class="btn on" data-bars="4" disabled>4B</button>
+        <button class="btn" data-bars="8" disabled>8B</button>
+      </div>
+    </div>
+
+    <div class="row">
+      <button class="btn" id="btnHalf" disabled>÷2</button>
+      <button class="btn" id="btnDbl" disabled>×2</button>
+      <button class="btn on grow" id="btnMode" disabled>MODE: STRETCH</button>
+      <button class="btn" id="btnReauto" disabled>BEST PHRASE</button>
+    </div>
+
+    <div class="nudge-wrap">
+      <span>NUDGE</span>
+      <input type="range" id="nudgeSl" min="-60" max="60" step="1" value="0" disabled>
+      <span id="nudgeVal" style="min-width:44px;text-align:right">0 MS</span>
+    </div>
+
+    <div class="hint">
+      <b>Tip:</b> Drag the highlighted loop left/right on the waveform (snaps to beats), or tap <b>RAW</b> to hear the full clip and tap <b>SET 1</b> right on beat 1 of the vocal. Use <b>◀ BEAT / BEAT ▶</b> while the drums play to drop it straight into the pocket.
+    </div>
+  </div>
+</div>
+
+<script>
+/* ============================ PURE DSP: MULTI-BAND BEAT-GRID DETECTOR & WSOLA ============================ */
+/* BEAT_GRID_START */
+function analyzeBeatGrid(mono, sr) {
+  const rate = sr || 48000;
+  const n = mono ? mono.length : 0;
+  if (n < rate * 1.2) {
+    return { bpm: 120, confidence: 0, beatSec: 0.5, phaseSec: 0, downbeatIdx: 0, beats: [], duration: n / rate };
+  }
+  const hop = 256;
+  const fps = rate / hop;
+  const frames = Math.floor(n / hop);
+
+  // 3-band 1-pole crossover (Low: kick <160Hz, Mid: snare/vocal 160..1800Hz, High: hats >1800Hz)
+  const aLo = 1 - Math.exp(-2 * Math.PI * 160 / rate);
+  const aHi = 1 - Math.exp(-2 * Math.PI * 1800 / rate);
+  let lpLo = 0, lpHi = 0;
+
+  const eLo = new Float32Array(frames);
+  const eMid = new Float32Array(frames);
+  const eHi = new Float32Array(frames);
+
+  for (let f = 0; f < frames; f++) {
+    let sLo = 0, sMid = 0, sHi = 0;
+    const base = f * hop;
+    for (let i = 0; i < hop; i++) {
+      const x = mono[base + i];
+      lpLo += aLo * (x - lpLo);
+      lpHi += aHi * (x - lpHi);
+      const lo = lpLo;
+      const mid = lpHi - lpLo;
+      const hi = x - lpHi;
+      sLo += lo * lo;
+      sMid += mid * mid;
+      sHi += hi * hi;
+    }
+    eLo[f] = Math.log1p(1000 * Math.sqrt(sLo / hop));
+    eMid[f] = Math.log1p(1000 * Math.sqrt(sMid / hop));
+    eHi[f] = Math.log1p(1000 * Math.sqrt(sHi / hop));
+  }
+
+  // Half-wave rectified flux per band + adaptive local mean subtraction
+  const fLo = new Float32Array(frames);
+  const fMid = new Float32Array(frames);
+  const fTot = new Float32Array(frames);
+  for (let f = 1; f < frames; f++) {
+    const dLo = Math.max(0, eLo[f] - eLo[f - 1]);
+    const dMid = Math.max(0, eMid[f] - eMid[f - 1]);
+    const dHi = Math.max(0, eHi[f] - eHi[f - 1]);
+    fLo[f] = dLo;
+    fMid[f] = dMid + 0.5 * dHi;
+    fTot[f] = 1.6 * dLo + 1.0 * dMid + 0.6 * dHi;
+  }
+
+  const onset = new Float32Array(frames);
+  const winW = Math.max(4, Math.round(fps * 0.25));
+  let runSum = 0;
+  for (let f = 0; f < frames; f++) {
+    runSum += fTot[f];
+    if (f >= winW) runSum -= fTot[f - winW];
+    const avg = runSum / Math.min(f + 1, winW);
+    onset[f] = Math.max(0, fTot[f] - avg * 1.05);
+  }
+
+  // Autocorrelation over tempo lags 72..164 BPM
+  const minLag = Math.max(8, Math.floor(fps * 60 / 168));
+  const maxLag = Math.min(frames >> 1, Math.ceil(fps * 60 / 68));
+  const ac = new Float32Array(maxLag + 1);
+  let acMax = 1e-9;
+  for (let lag = minLag; lag <= maxLag; lag++) {
+    let sum = 0;
+    const lim = frames - lag;
+    for (let f = 0; f < lim; f++) sum += onset[f] * onset[f + lag];
+    ac[lag] = sum / Math.max(1, lim);
+    if (ac[lag] > acMax) acMax = ac[lag];
+  }
+
+  // Harmonic-reinforced comb score + gentle tempo prior centered on 116 BPM
+  let bestLag = Math.round(fps * 60 / 120);
+  let bestScore = -1;
+  const scores = new Float32Array(maxLag + 1);
+  const loSearch = Math.max(minLag, Math.ceil(fps * 60 / 164));
+  const hiSearch = Math.min(maxLag, Math.floor(fps * 60 / 72));
+  for (let lag = loSearch; lag <= hiSearch; lag++) {
+    const bpmCand = 60 * fps / lag;
+    const prior = Math.exp(-0.5 * Math.pow(Math.log2(bpmCand / 116) / 0.55, 2));
+    const h2 = (lag * 2 <= maxLag) ? ac[lag * 2] : 0;
+    const hHalf = (lag >> 1 >= minLag) ? ac[lag >> 1] : 0;
+    const sc = (ac[lag] + 0.5 * h2 + 0.25 * hHalf) * (0.55 + 0.45 * prior);
+    scores[lag] = sc;
+    if (sc > bestScore) { bestScore = sc; bestLag = lag; }
+  }
+
+  // Parabolic interpolation around bestLag for sub-frame BPM precision
+  let refinedLag = bestLag;
+  if (bestLag > loSearch && bestLag < hiSearch) {
+    const y0 = scores[bestLag - 1], y1 = scores[bestLag], y2 = scores[bestLag + 1];
+    const denom = (y0 - 2 * y1 + y2);
+    if (Math.abs(denom) > 1e-12) {
+      const delta = Math.max(-0.5, Math.min(0.5, 0.5 * (y0 - y2) / denom));
+      refinedLag = bestLag + delta;
+    }
+  }
+  const bpm = Math.round((60 * fps / refinedLag) * 10) / 10;
+  const beatFrames = fps * 60 / bpm;
+
+  // Beat-phase alignment: slide a beat comb across [0, beatFrames)
+  const phaseSteps = Math.max(12, Math.round(beatFrames));
+  let bestPhase = 0, bestPhaseScore = -1, phaseSum = 0;
+  for (let p = 0; p < phaseSteps; p++) {
+    const ph = (p / phaseSteps) * beatFrames;
+    let sc = 0, cnt = 0;
+    for (let pos = ph; pos < frames - 1; pos += beatFrames) {
+      const idx = Math.round(pos);
+      const local = onset[idx] + 0.4 * (onset[Math.max(0, idx - 1)] + onset[Math.min(frames - 1, idx + 1)]) + 0.8 * fLo[idx];
+      sc += local;
+      cnt++;
+    }
+    const norm = sc / Math.max(1, cnt);
+    phaseSum += norm;
+    if (norm > bestPhaseScore) { bestPhaseScore = norm; bestPhase = ph; }
+  }
+  const meanPhase = phaseSum / Math.max(1, phaseSteps);
+  const confidence = Math.max(0, Math.min(1, (bestPhaseScore / Math.max(1e-6, meanPhase) - 1) / 1.8));
+
+  // Build beat timestamps (seconds) and score 4-beat bar-1 downbeat phase
+  const beats = [];
+  const barScores = [0, 0, 0, 0];
+  let bi = 0;
+  for (let pos = bestPhase; pos < frames; pos += beatFrames, bi++) {
+    const idx = Math.min(frames - 1, Math.round(pos));
+    const tSec = pos / fps;
+    beats.push({ sec: tSec, lo: fLo[idx], mid: fMid[idx], onset: onset[idx] });
+    // Beat 0 & 2 prefer low kick, Beat 1 & 3 prefer mid/high snare
+    const m = bi & 3;
+    barScores[m] += fLo[idx] * 1.4 + onset[idx] * 0.4;
+    barScores[(m + 2) & 3] += fLo[idx] * 0.5;
+    barScores[(m + 3) & 3] += fMid[idx] * 0.6;
+  }
+  let downbeatIdx = 0;
+  for (let m = 1; m < 4; m++) if (barScores[m] > barScores[downbeatIdx]) downbeatIdx = m;
+
+  // Store mid-band energy per beat for phrase scoring
+  const beatEnergy = beats.map(b => {
+    const f0 = Math.max(0, Math.floor(b.sec * fps));
+    const f1 = Math.min(frames, Math.ceil((b.sec + 60 / bpm) * fps));
+    let s = 0;
+    for (let f = f0; f < f1; f++) s += eMid[f];
+    return s / Math.max(1, f1 - f0);
+  });
+
+  return {
+    bpm,
+    confidence,
+    beatSec: 60 / bpm,
+    phaseSec: bestPhase / fps,
+    downbeatIdx,
+    beats,
+    beatEnergy,
+    duration: n / rate,
+  };
+}
+
+function suggestLoopWindow(grid, bars) {
+  const bCount = Math.max(1, Math.round((bars || 4) * 4));
+  if (!grid || !grid.beats || grid.beats.length < bCount + 1) {
+    const dur = Math.min(grid ? grid.duration : 4, bCount * (grid ? grid.beatSec : 0.5));
+    return { startSec: 0, endSec: dur, startBeat: 0 };
+  }
+  let bestStart = grid.downbeatIdx;
+  let bestScore = -1;
+  const maxStart = grid.beats.length - bCount;
+  // Prefer bar-aligned starts (step by 4 beats from downbeatIdx)
+  for (let i = grid.downbeatIdx; i <= maxStart; i += 4) {
+    let sc = 0;
+    for (let k = 0; k < bCount; k++) {
+      sc += (grid.beatEnergy[i + k] || 0) + (grid.beats[i + k].onset || 0) * 0.3;
+    }
+    if (sc > bestScore) { bestScore = sc; bestStart = i; }
+  }
+  const startSec = grid.beats[bestStart].sec;
+  const endSec = Math.min(grid.duration, startSec + bCount * grid.beatSec);
+  return { startSec, endSec, startBeat: bestStart };
+}
+
+function wsolaStretch(inL, inR, targetLen, sr) {
+  const srcLen = inL.length;
+  if (srcLen < 256 || targetLen < 256) return { L: inL.slice(0, targetLen), R: inR.slice(0, targetLen) };
+  if (Math.abs(targetLen - srcLen) / srcLen < 0.004) return { L: inL.slice(0, targetLen), R: inR.slice(0, targetLen) };
+  const win = Math.min(1024, Math.max(256, Math.round((sr || 48000) * 0.022)));
+  const hopOut = win >> 1;
+  const search = Math.min(hopOut >> 1, 220);
+  const hann = new Float32Array(win);
+  for (let i = 0; i < win; i++) hann[i] = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / (win - 1));
+
+  const outL = new Float32Array(targetLen);
+  const outR = new Float32Array(targetLen);
+  const norm = new Float32Array(targetLen);
+  const ratio = srcLen / targetLen;
+
+  let prevRead = 0;
+  for (let o = 0; o < targetLen; o += hopOut) {
+    const ideal = Math.round(o * ratio);
+    let bestPos = Math.max(0, Math.min(srcLen - win, ideal));
+    if (o > 0 && srcLen > win + 8) {
+      const refStart = Math.max(0, Math.min(srcLen - hopOut, prevRead + hopOut));
+      let bestCorr = -1e30;
+      const sLo = Math.max(0, ideal - search);
+      const sHi = Math.min(srcLen - win, ideal + search);
+      for (let cand = sLo; cand <= sHi; cand += 4) {
+        let c = 0;
+        for (let k = 0; k < hopOut; k += 4) c += inL[refStart + k] * inL[cand + k];
+        if (c > bestCorr) { bestCorr = c; bestPos = cand; }
+      }
+    }
+    prevRead = bestPos;
+    const lim = Math.min(win, targetLen - o);
+    for (let i = 0; i < lim; i++) {
+      const w = hann[i];
+      outL[o + i] += inL[bestPos + i] * w;
+      outR[o + i] += inR[bestPos + i] * w;
+      norm[o + i] += w;
+    }
+  }
+  for (let i = 0; i < targetLen; i++) {
+    const g = norm[i] > 1e-4 ? 1 / norm[i] : 1;
+    outL[i] *= g;
+    outR[i] *= g;
+  }
+  // Equal-power 8ms seam crossfade for click-free looping
+  const xf = Math.min(Math.round((sr || 48000) * 0.008), targetLen >> 4);
+  for (let i = 0; i < xf; i++) {
+    const t = i / xf;
+    const fIn = Math.sin(t * Math.PI * 0.5);
+    const fOut = Math.cos(t * Math.PI * 0.5);
+    outL[i] = outL[i] * fIn + outL[targetLen - xf + i] * fOut;
+    outR[i] = outR[i] * fIn + outR[targetLen - xf + i] * fOut;
+  }
+  return { L: outL, R: outR };
+}
+/* BEAT_GRID_END */
+
+/* ============================ CURATED RADIO STATIONS & SKIP-BACK ============================ */
+const STATIONS = [
+  { name: 'FIP GROOVE · FUNK/SOUL', url: 'https://icecast.radiofrance.fr/fipgroove-midfi.mp3' },
+  { name: 'FIP HIP-HOP · RAP/BEATS', url: 'https://icecast.radiofrance.fr/fiphiphop-midfi.mp3' },
+  { name: 'FIP RADIO · ECLECTIC', url: 'https://icecast.radiofrance.fr/fip-midfi.mp3' },
+  { name: 'NTS 1 · UNDERGROUND', url: 'https://stream-relay-geo.ntslive.net/stream' },
+  { name: 'RADIO PARADISE · ECLECTIC', url: 'https://stream.radioparadise.com/mp3-128' },
+  { name: 'FIP ELECTRO · CLUB', url: 'https://icecast.radiofrance.fr/fipelectro-midfi.mp3' },
+  { name: 'FIP JAZZ · JAZZ', url: 'https://icecast.radiofrance.fr/fipjazz-midfi.mp3' },
+  { name: 'UK BASS RADIO · DUB', url: 'https://www.ukbassradio.com/stream' },
+  { name: 'YOJOSUKNAM · LOFI', url: 'https://stream.yojosuknam.com/live.mp3' },
+];
+
+const APP = {
+  ac: null,
+  bpm: 120,
+  beatPlaying: false,
+  drumsOn: true,
+  step: 0,
+  nextStepT: 0,
+  clockTimer: 0,
+  // Radio
+  radAudio: null,
+  skip: null,
+  skipTimer: 0,
+  // Captured clip
+  clip: null, // { L, R, mono, sr, duration, peaks, grid }
+  // Loop state
+  loopOn: false,
+  rawOn: false,
+  rawSrc: null,
+  rawT0: 0,
+  bars: 4,
+  startSec: 0,
+  endSec: 4,
+  mul: 1, // 0.5, 1, 2
+  nudgeMs: 0,
+  mode: 'stretch', // 'stretch' | 'tape'
+  baked: null, // AudioBuffer ready for sample-accurate loop playback
+  loopSrc: null,
+  loopBarT0: 0,
+  raf: 0,
+};
+
+const $ = id => document.getElementById(id);
+
+function ensureAc() {
+  if (!APP.ac) APP.ac = new (window.AudioContext || window.webkitAudioContext)();
+  if (APP.ac.state === 'suspended') APP.ac.resume().catch(() => {});
+  return APP.ac;
+}
+
+/* ============================ SYNTHESIZED TEST DRUM BEAT ============================ */
+function playKick(ac, t) {
+  const o = ac.createOscillator(), g = ac.createGain();
+  o.type = 'sine';
+  o.frequency.setValueAtTime(145, t);
+  o.frequency.exponentialRampToValueAtTime(44, t + 0.085);
+  g.gain.setValueAtTime(0.62, t);
+  g.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
+  o.connect(g); g.connect(ac.destination);
+  o.start(t); o.stop(t + 0.24);
+}
+function playSnare(ac, t) {
+  const len = Math.floor(ac.sampleRate * 0.14);
+  const buf = ac.createBuffer(1, len, ac.sampleRate);
+  const d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ac.sampleRate * 0.045));
+  const src = ac.createBufferSource(); src.buffer = buf;
+  const f = ac.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1800; f.Q.value = 0.7;
+  const g = ac.createGain(); g.gain.setValueAtTime(0.32, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
+  src.connect(f); f.connect(g); g.connect(ac.destination);
+  src.start(t);
+  const o = ac.createOscillator(), og = ac.createGain();
+  o.frequency.setValueAtTime(195, t); o.frequency.exponentialRampToValueAtTime(110, t + 0.05);
+  og.gain.setValueAtTime(0.22, t); og.gain.exponentialRampToValueAtTime(0.001, t + 0.07);
+  o.connect(og); og.connect(ac.destination); o.start(t); o.stop(t + 0.08);
+}
+function playHat(ac, t, accent) {
+  const len = Math.floor(ac.sampleRate * 0.045);
+  const buf = ac.createBuffer(1, len, ac.sampleRate);
+  const d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ac.sampleRate * 0.012));
+  const src = ac.createBufferSource(); src.buffer = buf;
+  const f = ac.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 7200;
+  const g = ac.createGain(); g.gain.setValueAtTime(accent ? 0.15 : 0.08, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.045);
+  src.connect(f); f.connect(g); g.connect(ac.destination);
+  src.start(t);
+}
+
+function scheduleClock() {
+  if (!APP.beatPlaying || !APP.ac) return;
+  const ac = APP.ac;
+  const stepDur = 60 / APP.bpm / 4; // 16th note
+  const loopSteps = Math.max(4, Math.round(APP.bars * 16));
+  while (APP.nextStepT < ac.currentTime + 0.12) {
+    const t = APP.nextStepT;
+    const s16 = APP.step % 16;
+    if (APP.drumsOn) {
+      if (s16 === 0 || s16 === 4 || s16 === 8 || s16 === 12) playKick(ac, t);
+      if (s16 === 4 || s16 === 12) playSnare(ac, t);
+      if ((s16 & 1) === 0) playHat(ac, t, (s16 % 4) === 2);
+    }
+    if (APP.loopOn && APP.baked && (APP.step % loopSteps) === 0) {
+      triggerBakedLoop(t);
+    }
+    APP.nextStepT += stepDur;
+    APP.step++;
+  }
+}
+
+function triggerBakedLoop(atTime) {
+  if (!APP.ac || !APP.baked) return;
+  stopLoopNode();
+  const src = APP.ac.createBufferSource();
+  src.buffer = APP.baked;
+  if (APP.mode === 'tape') {
+    const targetDur = APP.bars * 4 * (60 / APP.bpm);
+    src.playbackRate.value = Math.max(0.25, Math.min(4, APP.baked.duration / targetDur));
+  }
+  const g = APP.ac.createGain();
+  g.gain.value = 0.88;
+  src.connect(g); g.connect(APP.ac.destination);
+  src.start(atTime);
+  APP.loopSrc = src;
+  APP.loopBarT0 = atTime;
+}
+
+function stopLoopNode() {
+  if (APP.loopSrc) {
+    try { APP.loopSrc.stop(); APP.loopSrc.disconnect(); } catch (e) {}
+    APP.loopSrc = null;
+  }
+}
+
+function toggleBeat(forceOn) {
+  const ac = ensureAc();
+  if (APP.beatPlaying && !forceOn) {
+    APP.beatPlaying = false;
+    clearInterval(APP.clockTimer); APP.clockTimer = 0;
+    stopLoopNode();
+    updateUI();
+    return;
+  }
+  if (!APP.beatPlaying) {
+    stopRaw();
+    APP.beatPlaying = true;
+    APP.step = 0;
+    APP.nextStepT = ac.currentTime + 0.04;
+    APP.clockTimer = setInterval(scheduleClock, 25);
+    scheduleClock();
+    startRaf();
+    updateUI();
+  }
+}
+
+/* ============================ RADIO STREAM + 20S SKIP-BACK ============================ */
+function stopRadio() {
+  if (APP.radAudio) { try { APP.radAudio.pause(); APP.radAudio.src = ''; } catch (e) {} APP.radAudio = null; }
+  if (APP.skip) { APP.skip.aborted = true; try { APP.skip.ctrl.abort(); } catch (e) {} APP.skip = null; }
+  clearInterval(APP.skipTimer); APP.skipTimer = 0;
+  $('skipBar').style.width = '0%';
+  updateUI();
+}
+
+async function toggleListen() {
+  if (APP.radAudio) { stopRadio(); return; }
+  ensureAc();
+  const st = STATIONS[+$('stSel').value] || STATIONS[0];
+  const a = new Audio();
+  a.crossOrigin = 'anonymous';
+  a.src = st.url;
+  a.play().catch(e => { $('radHint').textContent = 'Stream blocked or failed: ' + (e.message || e); });
+  APP.radAudio = a;
+
+  const sk = { ctrl: new AbortController(), chunks: [], bytes: 0, t0: performance.now(), aborted: false, ok: false };
+  APP.skip = sk;
+  $('radBadge').textContent = 'BUFFERING';
+  $('radBadge').className = 'pill live';
+  $('radHint').textContent = 'Listening to ' + st.name + ' · Rolling 20s Skip-Back active...';
+
+  APP.skipTimer = setInterval(() => {
+    if (!APP.skip || APP.skip !== sk) return;
+    const secs = sk.chunks.length ? Math.min(20, (performance.now() - sk.chunks[0].t) / 1000) : 0;
+    $('skipBar').style.width = Math.round((secs / 20) * 100) + '%';
+    $('btnGrab').disabled = sk.bytes < 16384;
+    $('btnGrab').textContent = secs >= 2 ? `⏪ GRAB ${Math.round(secs)}S` : '⏪ BUFFERING...';
+    if (sk.ok) $('radBadge').textContent = `LIVE · ${Math.round(secs)}S`;
+  }, 250);
+
+  try {
+    const res = await fetch(st.url, { signal: sk.ctrl.signal, mode: 'cors' });
+    if (!res.ok || !res.body) throw new Error('HTTP ' + res.status);
+    const reader = res.body.getReader();
+    while (!sk.aborted) {
+      const { value, done } = await reader.read();
+      if (done || !value) break;
+      const now = performance.now();
+      sk.chunks.push({ b: value, t: now });
+      sk.bytes += value.length;
+      sk.ok = true;
+      const cutoff = now - 21000;
+      while (sk.chunks.length > 1 && (sk.bytes > 1200000 || sk.chunks[0].t < cutoff)) {
+        sk.bytes -= sk.chunks[0].b.length;
+        sk.chunks.shift();
+      }
+    }
+  } catch (e) {
+    if (!sk.aborted) {
+      $('radHint').textContent = 'Capture CORS blocked on this station — try FIP GROOVE, NTS 1, or LOAD FILE.';
+      $('radBadge').textContent = 'AUDIO ONLY';
+    }
+  }
+  updateUI();
+}
+
+function assembleSkip(sk) {
+  if (!sk || sk.bytes < 4096) return null;
+  const raw = new Uint8Array(sk.bytes);
+  let off = 0;
+  for (const c of sk.chunks) { raw.set(c.b, off); off += c.b.length; }
+  if (raw.length >= 4 && raw[0] === 0x4f && raw[1] === 0x67 && raw[2] === 0x67 && raw[3] === 0x53) return raw;
+  let start = 0;
+  for (let i = 0; i < Math.min(raw.length - 2, 8192); i++) {
+    if (raw[i] === 0xff && (raw[i + 1] & 0xe0) === 0xe0) { start = i; break; }
+  }
+  return raw.slice(start);
+}
+
+async function grabSkip() {
+  if (!APP.skip) return;
+  const bytes = assembleSkip(APP.skip);
+  if (!bytes) return;
+  $('radHint').textContent = 'Decoding & analyzing beat grid...';
+  stopRadio();
+  await loadAudioBytes(bytes.buffer, 'RADIO CAPTURE');
+}
+
+async function loadAudioBytes(arrayBuffer, label) {
+  const ac = ensureAc();
+  try {
+    const ab = await ac.decodeAudioData(arrayBuffer.slice(0));
+    const sr = ab.sampleRate;
+    const len = ab.length;
+    const L = ab.getChannelData(0).slice();
+    const R = (ab.numberOfChannels > 1 ? ab.getChannelData(1) : ab.getChannelData(0)).slice();
+    const mono = new Float32Array(len);
+    for (let i = 0; i < len; i++) mono[i] = 0.5 * (L[i] + R[i]);
+
+    // Waveform peaks for fast rendering
+    const pN = 760, peaks = new Float32Array(pN);
+    const step = Math.max(1, Math.floor(len / pN));
+    for (let i = 0; i < pN; i++) {
+      let m = 0;
+      const a = i * step, b = Math.min(len, a + step);
+      for (let k = a; k < b; k++) { const v = Math.abs(mono[k]); if (v > m) m = v; }
+      peaks[i] = m;
+    }
+
+    const grid = analyzeBeatGrid(mono, sr);
+    APP.clip = { L, R, mono, sr, duration: len / sr, peaks, grid, label };
+    APP.mul = 1;
+    APP.nudgeMs = 0;
+    $('nudgeSl').value = '0';
+    $('nudgeVal').textContent = '0 MS';
+
+    // Choose default bar length that fits nicely
+    APP.bars = grid.duration >= grid.beatSec * 16 ? 4 : (grid.duration >= grid.beatSec * 8 ? 2 : 1);
+    const sug = suggestLoopWindow(grid, APP.bars);
+    APP.startSec = sug.startSec;
+    APP.endSec = sug.endSec;
+
+    rebakeLoop();
+    APP.loopOn = true;
+    toggleBeat(true);
+    $('radHint').textContent = `Captured ${grid.duration.toFixed(1)}s from ${label}. Auto-locked ${APP.bars} bars!`;
+    updateUI();
+    drawWave();
+  } catch (e) {
+    $('radHint').textContent = 'Decode failed: ' + (e.message || e);
+  }
+}
+
+/* ============================ LOOP LOCK, BAKE & LIVE TRIM ============================ */
+function loopSpanSec() {
+  if (!APP.clip) return 2;
+  const beat = APP.clip.grid.beatSec / APP.mul;
+  return Math.max(0.25, APP.bars * 4 * beat);
+}
+
+function clampLoopWindow() {
+  if (!APP.clip) return;
+  const span = Math.min(APP.clip.duration - 0.05, loopSpanSec());
+  APP.startSec = Math.max(0, Math.min(APP.clip.duration - span, APP.startSec));
+  APP.endSec = Math.min(APP.clip.duration, APP.startSec + span);
+}
+
+function rebakeLoop() {
+  if (!APP.clip || !APP.ac) return;
+  clampLoopWindow();
+  const c = APP.clip;
+  const nudgeSec = APP.nudgeMs / 1000;
+  const aSec = Math.max(0, Math.min(c.duration - 0.1, APP.startSec + nudgeSec));
+  const bSec = Math.max(aSec + 0.1, Math.min(c.duration, APP.endSec + nudgeSec));
+  const i0 = Math.floor(aSec * c.sr);
+  const i1 = Math.min(c.L.length, Math.floor(bSec * c.sr));
+  const sliceL = c.L.subarray(i0, i1);
+  const sliceR = c.R.subarray(i0, i1);
+  const targetSecs = APP.bars * 4 * (60 / APP.bpm);
+  const targetLen = Math.max(256, Math.round(targetSecs * c.sr));
+
+  let outL, outR;
+  if (APP.mode === 'stretch') {
+    const res = wsolaStretch(sliceL, sliceR, targetLen, c.sr);
+    outL = res.L; outR = res.R;
+  } else {
+    outL = sliceL.slice(); outR = sliceR.slice();
+  }
+  const ab = APP.ac.createBuffer(2, outL.length, c.sr);
+  ab.getChannelData(0).set(outL);
+  ab.getChannelData(1).set(outR);
+  APP.baked = ab;
+  updateUI();
+}
+
+function stopRaw() {
+  if (APP.rawSrc) {
+    try { APP.rawSrc.onended = null; APP.rawSrc.stop(); APP.rawSrc.disconnect(); } catch (e) {}
+    APP.rawSrc = null;
+  }
+  APP.rawOn = false;
+}
+
+function toggleRaw() {
+  if (!APP.clip) return;
+  if (APP.rawOn) { stopRaw(); updateUI(); return; }
+  const ac = ensureAc();
+  if (APP.beatPlaying) toggleBeat(false);
+  const c = APP.clip;
+  const ab = ac.createBuffer(2, c.L.length, c.sr);
+  ab.getChannelData(0).set(c.L);
+  ab.getChannelData(1).set(c.R);
+  const src = ac.createBufferSource();
+  src.buffer = ab;
+  src.connect(ac.destination);
+  src.onended = () => { if (APP.rawSrc === src) { APP.rawOn = false; APP.rawSrc = null; updateUI(); } };
+  src.start(0);
+  APP.rawSrc = src;
+  APP.rawT0 = ac.currentTime;
+  APP.rawOn = true;
+  startRaf();
+  updateUI();
+}
+
+function snapSecToBeat(sec) {
+  if (!APP.clip || !APP.clip.grid.beats.length) return sec;
+  const beats = APP.clip.grid.beats;
+  let best = beats[0].sec, bestD = Math.abs(sec - best);
+  for (let i = 1; i < beats.length; i++) {
+    const d = Math.abs(sec - beats[i].sec);
+    if (d < bestD) { bestD = d; best = beats[i].sec; }
+  }
+  return best;
+}
+
+function set1Here() {
+  if (!APP.clip) return;
+  let curSec = APP.startSec;
+  if (APP.rawOn && APP.ac) {
+    curSec = Math.max(0, (APP.ac.currentTime - APP.rawT0) - 0.035);
+    stopRaw();
+  } else if (APP.beatPlaying && APP.loopOn && APP.ac && APP.loopBarT0) {
+    const targetDur = APP.bars * 4 * (60 / APP.bpm);
+    const frac = Math.max(0, Math.min(1, (APP.ac.currentTime - APP.loopBarT0) / targetDur));
+    curSec = APP.startSec + frac * (APP.endSec - APP.startSec) - 0.035;
+  }
+  APP.startSec = snapSecToBeat(Math.max(0, curSec));
+  rebakeLoop();
+  APP.loopOn = true;
+  toggleBeat(true);
+  drawWave();
+}
+
+function shiftBeat(dir) {
+  if (!APP.clip) return;
+  const step = APP.clip.grid.beatSec / APP.mul;
+  APP.startSec += dir * step;
+  rebakeLoop();
+  drawWave();
+}
+
+/* ============================ WAVEFORM CANVAS + DRAG ============================ */
+function drawWave() {
+  const cv = $('wave'), g = cv.getContext('2d');
+  const W = cv.width, H = cv.height;
+  g.clearRect(0, 0, W, H);
+  g.fillStyle = '#040605';
+  g.fillRect(0, 0, W, H);
+
+  if (!APP.clip) {
+    g.fillStyle = '#3b5247';
+    g.font = '700 22px monospace';
+    g.textAlign = 'center';
+    g.fillText('NO AUDIO CAPTURED YET', W / 2, H / 2 + 8);
+    return;
+  }
+
+  const c = APP.clip, dur = c.duration;
+  const x0 = (APP.startSec / dur) * W;
+  const x1 = (APP.endSec / dur) * W;
+
+  // Highlighted loop region
+  g.fillStyle = 'rgba(114, 230, 176, 0.14)';
+  g.fillRect(x0, 0, Math.max(2, x1 - x0), H);
+
+  // Beat grid lines
+  const beats = c.grid.beats || [];
+  for (let i = 0; i < beats.length; i++) {
+    const bx = (beats[i].sec / dur) * W;
+    const isBar = ((i - c.grid.downbeatIdx) & 3) === 0;
+    g.strokeStyle = isBar ? 'rgba(114, 230, 176, 0.45)' : 'rgba(114, 230, 176, 0.14)';
+    g.lineWidth = isBar ? 2 : 1;
+    g.beginPath(); g.moveTo(bx, 0); g.lineTo(bx, H); g.stroke();
+  }
+
+  // Waveform peaks
+  const mid = H * 0.5;
+  for (let i = 0; i < c.peaks.length; i++) {
+    const x = (i / c.peaks.length) * W;
+    const inWin = x >= x0 && x <= x1;
+    g.fillStyle = inWin ? '#72e6b0' : '#355044';
+    const ph = Math.max(2, c.peaks[i] * H * 0.84);
+    g.fillRect(x, mid - ph * 0.5, Math.max(1, W / c.peaks.length), ph);
+  }
+
+  // Loop boundaries
+  g.strokeStyle = '#72e6b0';
+  g.lineWidth = 3;
+  g.beginPath(); g.moveTo(x0, 0); g.lineTo(x0, H); g.moveTo(x1, 0); g.lineTo(x1, H); g.stroke();
+
+  // Live playhead
+  let playSec = -1;
+  if (APP.rawOn && APP.ac) {
+    playSec = APP.ac.currentTime - APP.rawT0;
+  } else if (APP.beatPlaying && APP.loopOn && APP.ac && APP.loopBarT0) {
+    const targetDur = APP.bars * 4 * (60 / APP.bpm);
+    const frac = ((APP.ac.currentTime - APP.loopBarT0) % targetDur + targetDur) % targetDur / targetDur;
+    playSec = APP.startSec + frac * (APP.endSec - APP.startSec);
+  }
+  if (playSec >= 0 && playSec <= dur) {
+    const px = (playSec / dur) * W;
+    g.strokeStyle = APP.rawOn ? '#ffd23f' : '#ffffff';
+    g.lineWidth = 3;
+    g.beginPath(); g.moveTo(px, 0); g.lineTo(px, H); g.stroke();
+  }
+}
+
+function startRaf() {
+  if (APP.raf) return;
+  const tick = () => {
+    drawWave();
+    if (APP.beatPlaying || APP.rawOn) APP.raf = requestAnimationFrame(tick);
+    else APP.raf = 0;
+  };
+  APP.raf = requestAnimationFrame(tick);
+}
+
+// Dragging loop window on waveform (magnetically snapped to beat grid)
+let drag = null;
+$('wave').addEventListener('pointerdown', e => {
+  if (!APP.clip) return;
+  const r = e.currentTarget.getBoundingClientRect();
+  const frac = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
+  const clickSec = frac * APP.clip.duration;
+  const inside = clickSec >= APP.startSec && clickSec <= APP.endSec;
+  drag = { id: e.pointerId, offsetSec: inside ? (clickSec - APP.startSec) : 0, r };
+  e.currentTarget.setPointerCapture(e.pointerId);
+  if (!inside) {
+    APP.startSec = snapSecToBeat(clickSec);
+    clampLoopWindow();
+    drawWave();
+  }
+});
+$('wave').addEventListener('pointermove', e => {
+  if (!drag || e.pointerId !== drag.id || !APP.clip) return;
+  const frac = Math.max(0, Math.min(1, (e.clientX - drag.r.left) / drag.r.width));
+  const targetStart = frac * APP.clip.duration - drag.offsetSec;
+  APP.startSec = snapSecToBeat(Math.max(0, targetStart));
+  clampLoopWindow();
+  drawWave();
+});
+const endDrag = e => {
+  if (!drag || e.pointerId !== drag.id) return;
+  drag = null;
+  rebakeLoop();
+  drawWave();
+};
+$('wave').addEventListener('pointerup', endDrag);
+$('wave').addEventListener('pointercancel', endDrag);
+
+/* ============================ UI WIRING ============================ */
+function updateUI() {
+  $('bpmVal').textContent = `${APP.bpm} BPM`;
+  $('btnBeat').textContent = APP.beatPlaying ? '■ STOP BEAT' : '▶ PLAY BEAT';
+  $('btnBeat').classList.toggle('on', APP.beatPlaying);
+  $('btnDrums').classList.toggle('on', APP.drumsOn);
+  $('clkBadge').textContent = APP.beatPlaying ? `PLAYING · ${APP.bpm} BPM` : 'STOPPED';
+  $('clkBadge').className = APP.beatPlaying ? 'pill ok' : 'pill';
+
+  $('btnListen').textContent = APP.radAudio ? '■ STOP RADIO' : '▶ LISTEN';
+  $('btnListen').classList.toggle('on', !!APP.radAudio);
+  if (!APP.radAudio) {
+    $('radBadge').textContent = 'IDLE';
+    $('radBadge').className = 'pill';
+    $('btnGrab').disabled = true;
+    $('btnGrab').textContent = '⏪ GRAB 20S';
+  }
+
+  const has = !!APP.clip;
+  ['btnLoop', 'btnSet1', 'btnRaw', 'btnBeatL', 'btnBeatR', 'btnHalf', 'btnDbl', 'btnMode', 'btnReauto', 'nudgeSl'].forEach(id => $(id).disabled = !has);
+  $('barSeg').querySelectorAll('button').forEach(b => {
+    b.disabled = !has;
+    b.classList.toggle('on', +b.dataset.bars === APP.bars);
+  });
+  $('btnLoop').textContent = APP.loopOn ? '■ LOOP ON' : '▶ LOOP SYNC';
+  $('btnLoop').classList.toggle('on', APP.loopOn);
+  $('btnRaw').classList.toggle('on', APP.rawOn);
+  $('btnMode').textContent = APP.mode === 'stretch' ? 'MODE: STRETCH' : 'MODE: TAPE';
+
+  if (has) {
+    const g = APP.clip.grid;
+    const effBpm = (g.bpm * APP.mul).toFixed(1);
+    const conf = Math.round(g.confidence * 100);
+    $('gridBadge').textContent = `${effBpm} BPM · ${conf}% CONF`;
+    $('gridBadge').className = conf >= 45 ? 'pill ok' : 'pill';
+    $('loopStat').innerHTML = `<span>${APP.startSec.toFixed(2)}S → ${APP.endSec.toFixed(2)}S (${(APP.endSec - APP.startSec).toFixed(2)}S)</span><b>${APP.bars}B → ${APP.bpm} BPM</b>`;
+  }
+}
+
+// Populate stations
+STATIONS.forEach((s, i) => {
+  const opt = document.createElement('option');
+  opt.value = i; opt.textContent = s.name;
+  $('stSel').appendChild(opt);
+});
+$('stSel').addEventListener('change', () => { if (APP.radAudio) { stopRadio(); toggleListen(); } });
+
+$('btnBeat').addEventListener('click', () => toggleBeat());
+$('btnDrums').addEventListener('click', () => { APP.drumsOn = !APP.drumsOn; updateUI(); });
+$('bpmDn').addEventListener('click', () => { APP.bpm = Math.max(60, APP.bpm - 2); rebakeLoop(); updateUI(); });
+$('bpmUp').addEventListener('click', () => { APP.bpm = Math.min(180, APP.bpm + 2); rebakeLoop(); updateUI(); });
+
+$('btnListen').addEventListener('click', toggleListen);
+$('btnGrab').addEventListener('click', grabSkip);
+$('btnFile').addEventListener('click', () => $('fileIn').click());
+$('fileIn').addEventListener('change', async e => {
+  const f = e.target.files && e.target.files[0];
+  if (!f) return;
+  const buf = await f.arrayBuffer();
+  await loadAudioBytes(buf, f.name.toUpperCase());
+  e.target.value = '';
+});
+
+$('btnLoop').addEventListener('click', () => {
+  APP.loopOn = !APP.loopOn;
+  if (!APP.loopOn) stopLoopNode();
+  else if (!APP.beatPlaying) toggleBeat(true);
+  updateUI();
+});
+$('btnSet1').addEventListener('click', set1Here);
+$('btnRaw').addEventListener('click', toggleRaw);
+$('btnBeatL').addEventListener('click', () => shiftBeat(-1));
+$('btnBeatR').addEventListener('click', () => shiftBeat(1));
+$('barSeg').addEventListener('click', e => {
+  const b = e.target.closest('button[data-bars]');
+  if (!b || !APP.clip) return;
+  APP.bars = +b.dataset.bars;
+  rebakeLoop();
+  drawWave();
+});
+$('btnHalf').addEventListener('click', () => { APP.mul = Math.max(0.5, APP.mul * 0.5); rebakeLoop(); drawWave(); });
+$('btnDbl').addEventListener('click', () => { APP.mul = Math.min(2, APP.mul * 2); rebakeLoop(); drawWave(); });
+$('btnMode').addEventListener('click', () => { APP.mode = APP.mode === 'stretch' ? 'tape' : 'stretch'; rebakeLoop(); });
+$('btnReauto').addEventListener('click', () => {
+  if (!APP.clip) return;
+  const sug = suggestLoopWindow(APP.clip.grid, APP.bars);
+  APP.startSec = sug.startSec;
+  APP.endSec = sug.endSec;
+  rebakeLoop();
+  drawWave();
+});
+$('nudgeSl').addEventListener('input', e => {
+  APP.nudgeMs = +e.target.value;
+  $('nudgeVal').textContent = `${APP.nudgeMs > 0 ? '+' : ''}${APP.nudgeMs} MS`;
+});
+$('nudgeSl').addEventListener('change', () => { rebakeLoop(); });
+
+updateUI();
+drawWave();
+</script>
+</body>
+</html>
