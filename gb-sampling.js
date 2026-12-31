@@ -382,29 +382,29 @@ function storageSectionHtml() {
   const est = ST_MGR.est;
   const pct = (est && est.quota > 0) ? Math.min(100, Math.round((est.usage / est.quota) * 100)) : 0;
   const quotaStr = (est && est.quota) ? `${stFmtBytes(est.usage)} / ${stFmtBytes(est.quota)} (${pct}%)` : (ST_MGR.busy ? 'SCANNING…' : stFmtBytes(ST_MGR.capturesBytes + ST_MGR.stemsBytes + ST_MGR.projBytes));
-  const autoWarn = window.GB_AUTO_FULL ? `<div class="hint" style="margin:0 0 8px;color:#ff6b57">AUTOSAVE QUOTA FULL — EXPORT A PROJECT BACKUP OR PRUNE UNUSED CAPTURES BELOW.</div>` : '';
+  const autoWarn = window.GB_AUTO_FULL ? `<div class="hint" style="margin:0 0 8px;color:#ff6b57">STORAGE FULL — BACK UP YOUR PROJECTS OR DELETE UNUSED SAMPLES BELOW.</div>` : '';
   const stemBtn = ST_MGR.unusedStems.length
-    ? `<button class="btn sm ${ST_MGR.sure === 'prune-stems' ? 'on' : ''}" data-act="st-prune-stems">${ST_MGR.sure === 'prune-stems' ? 'TAP AGAIN TO PRUNE' : `PRUNE UNUSED STEMS (${ST_MGR.unusedStems.length} · ${stFmtBytes(ST_MGR.unusedStemsBytes)})`}</button>`
+    ? `<button class="btn sm ${ST_MGR.sure === 'prune-stems' ? 'on' : ''}" data-act="st-prune-stems">${ST_MGR.sure === 'prune-stems' ? 'TAP AGAIN TO DELETE' : `DELETE UNUSED STEMS (${ST_MGR.unusedStems.length} · ${stFmtBytes(ST_MGR.unusedStemsBytes)})`}</button>`
     : `<button class="btn sm" disabled style="opacity:.45">NO UNUSED STEMS</button>`;
   const orphBtn = ST_MGR.orphanCaptures.length
-    ? `<button class="btn sm ${ST_MGR.sure === 'prune-orphans' ? 'on' : ''}" data-act="st-prune-orphans">${ST_MGR.sure === 'prune-orphans' ? 'TAP AGAIN TO PRUNE' : `PRUNE ORPHANS (${ST_MGR.orphanCaptures.length} · ${stFmtBytes(ST_MGR.orphanCapturesBytes)})`}</button>`
-    : `<button class="btn sm" disabled style="opacity:.45">NO ORPHAN CAPTURES</button>`;
+    ? `<button class="btn sm ${ST_MGR.sure === 'prune-orphans' ? 'on' : ''}" data-act="st-prune-orphans">${ST_MGR.sure === 'prune-orphans' ? 'TAP AGAIN TO DELETE' : `DELETE UNUSED SAMPLES (${ST_MGR.orphanCaptures.length} · ${stFmtBytes(ST_MGR.orphanCapturesBytes)})`}</button>`
+    : `<button class="btn sm" disabled style="opacity:.45">NO UNUSED SAMPLES</button>`;
   const rows = ST_MGR.captures.length ? ST_MGR.captures.map(c => {
     const eid = encodeURIComponent(c.id), playing = ST_MGR.playingId === c.id, sure = ST_MGR.sure === 'del:' + c.id;
     return `<div class="kv-row" style="gap:6px"><div style="min-width:0;flex:1"><div style="font-size:10px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(c.name)}</div><div class="hint" style="margin:2px 0 0">${c.secs}s · ${stFmtBytes(c.bytes)}${c.inUse ? ' · IN USE' : ' · UNUSED'}</div></div><div class="kv-tog" style="flex:0 0 auto"><button class="btn sm ${playing ? 'on' : ''}" data-act="st-play:${eid}">${playing ? '■' : '▶'}</button><button class="btn sm" data-act="st-wav:${eid}">WAV</button><button class="btn sm ${sure ? 'on' : ''}" data-act="st-del:${eid}">${sure ? 'SURE?' : '×'}</button></div></div>`;
-  }).join('') : `<div class="hint" style="margin:4px 0">NO USER CAPTURES (RADIO, MIC, OR IMPORTED REELS) STORED YET.</div>`;
+  }).join('') : `<div class="hint" style="margin:4px 0">NO USER SAMPLES (RADIO, MIC, OR IMPORTED FILES) STORED YET.</div>`;
   return `${autoWarn}<div class="lbl" style="margin-top:0">DEVICE STORAGE &amp; QUOTA</div><div class="kv-b">
     <div class="kv-row"><label>Browser usage</label><span class="hint" style="margin:0;color:var(--ink)">${quotaStr}</span></div>
     <div class="kv-row"><label>Projects (gb-projects)</label><span class="hint" style="margin:0">${ST_MGR.projCount} · ${stFmtBytes(ST_MGR.projBytes)}</span></div>
-    <div class="kv-row"><label>Captures (gb-reels)</label><span class="hint" style="margin:0">${ST_MGR.captures.length} · ${stFmtBytes(ST_MGR.capturesBytes)}</span></div>
+    <div class="kv-row"><label>Samples (gb-reels)</label><span class="hint" style="margin:0">${ST_MGR.captures.length} · ${stFmtBytes(ST_MGR.capturesBytes)}</span></div>
     <div class="kv-row"><label>Cached stems</label><span class="hint" style="margin:0">${ST_MGR.stems.length} · ${stFmtBytes(ST_MGR.stemsBytes)}</span></div>
     <div class="kv-row"><label>Kits &amp; Breaks</label><span class="hint" style="margin:0">${ST_MGR.kitsCount} KITS · ${ST_MGR.brksCount} BREAKS</span></div>
     <div class="kv-row"><label>Settings &amp; autosave</label><span class="hint" style="margin:0">${stFmtBytes(ST_MGR.lsBytes)}${window.GB_AUTO_FULL ? ' · FULL' : ''}</span></div>
   </div>
   <div class="bwact" style="margin:8px 0">${stemBtn}${orphBtn}</div>
-  <div class="kv-row" style="padding:0 0 6px"><div class="lbl" style="margin:0">CAPTURES LIBRARY (${ST_MGR.captures.length})</div><button class="btn sm" data-act="st-refresh">${ST_MGR.busy ? 'SCANNING…' : 'REFRESH'}</button></div>
+  <div class="kv-row" style="padding:0 0 6px"><div class="lbl" style="margin:0">SAVED SAMPLES (${ST_MGR.captures.length})</div><button class="btn sm" data-act="st-refresh">${ST_MGR.busy ? 'SCANNING…' : 'REFRESH'}</button></div>
   <div class="kv-b">${rows}</div>
-  <div class="hint" style="margin:6px 0 0;line-height:1.45">PRUNE ONLY REMOVES STEMS OR CAPTURES NOT REFERENCED BY THE CURRENT SESSION OR ANY SAVED PROJECT.</div>`;
+  <div class="hint" style="margin:6px 0 0;line-height:1.45">ONLY REMOVES STEMS OR SAMPLES NOT USED IN THIS SONG OR ANY SAVED PROJECT.</div>`;
 }
 /* STORAGE_MGR_END */
 async function smpGet(id) {
