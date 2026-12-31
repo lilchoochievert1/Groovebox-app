@@ -5599,8 +5599,8 @@ function histJson() {
   });
   try {
     held.forEach(([p]) => { try { p.set(0); } catch (e) { /* skip */ } });   // automated values are held at a fixed number while the snapshot is taken, then put back
-    const pads = S.perf && { pads: S.perf.pads.map(p => ({ x: p.x, y: p.y, z: p.z, mode: p.mode })), layout: S.perf.layout, xySlots: S.perf.xySlots, punch: S.perf.punch };
-    return JSON.stringify(projectShape(pads), (k, v) => HIST_SKIP.has(k) ? undefined : k === 'chain' && Array.isArray(v) ? v.filter(e => e && !e.pfSlot) : v);
+    const perf = S.perf && Object.assign({}, S.perf, Array.isArray(S.perf.pads) ? { pads: S.perf.pads.map(p => { const q = Object.assign({}, p); delete q.px; delete q.py; return q; }) } : {});
+    return JSON.stringify(projectShape(perf), (k, v) => (k[0] === '_' || HIST_SKIP.has(k)) ? undefined : k === 'chain' && Array.isArray(v) ? v.filter(e => e && !e.pfSlot) : v);
   } finally { held.forEach(([p, v]) => { try { p.set(v); } catch (e) { /* skip */ } }); }
 }
 /* Projects from before the shared reverb and delay: a reverb or delay whose settings were changed from the defaults stays an insert,
