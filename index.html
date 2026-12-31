@@ -5033,7 +5033,7 @@ function gbHandle(x, st, d) {
     case 'fxsel': st.fsel = d.t; break;
     case 'spec': st.spec = d.m; break;
     case 'pfx': if (st.pfx) st.pfx.set(d.m, d.bpm); break;
-    case 'tape': if (st.tape) st.tape.set(d); break;
+    case 'tape': if (x.gb_master) { x.gb_master(6, d.on ? 1 : 0); x.gb_master(7, d.sat ?? .35); x.gb_master(8, d.wow ?? .22); x.gb_master(9, d.flut ?? .15); x.gb_master(10, d.tone ?? .75); x.gb_master(11, d.chew ?? .1); x.gb_master(12, d.mix ?? 1); } break;
   }
 }
 const gbB64 = b64 => { const bin = atob(b64), buf = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i); return buf; };
