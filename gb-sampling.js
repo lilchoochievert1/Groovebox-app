@@ -1034,6 +1034,8 @@ function radSkipAssemble(sk) {
   const raw = new Uint8Array(sk.bytes);
   let off = 0;
   for (const c of sk.chunks) { raw.set(c.b, off); off += c.b.length; }
+  // Preserve Ogg container streams intact instead of slicing at coincidental 0xff 0xe0 bytes
+  if (raw.length >= 4 && raw[0] === 0x4f && raw[1] === 0x67 && raw[2] === 0x67 && raw[3] === 0x53) return raw;
   let start = 0;
   for (let i = 0; i < Math.min(raw.length - 2, 8192); i++) {
     if (raw[i] === 0xff && (raw[i + 1] & 0xe0) === 0xe0) { start = i; break; }
@@ -1097,12 +1099,15 @@ async function radSkipStart(st) {
 }
 
 async function radSkipGrab() {
+  if (RAD_LIVE.grabbing) return;
   const sk = RAD_LIVE.skip;
   if (!sk || sk.bytes < 4096) {
     RAD_LIVE.err = 'LISTEN FOR A FEW SECONDS FIRST TO FILL SKIP-BACK BUFFER';
     if (S.sheet && S.sheet.kind === 'sample') renderSheet();
     return;
   }
+  RAD_LIVE.grabbing = true;
+  const targetTi = (typeof sk.ti === 'number' && sk.ti >= 0 && sk.ti < tracks.length) ? sk.ti : S.track;
   const el = document.getElementById('radstat');
   if (el) el.textContent = 'GRABBING…';
   try {
@@ -1118,12 +1123,14 @@ async function radSkipGrab() {
     smpIdbPut(id, { name, data, side });
     radStop();
     if (S.sheet && S.sheet.kind === 'sample') S.sheet = null;
-    await smpLoad(S.track, id, name);
+    await smpLoad(targetTi, id, name);
     SMP_MSG = `SKIP-BACK GRABBED ${(data.length / SMP_RATE).toFixed(1)}S — DRAG START/END TO LOOP`; if (typeof gbChip === 'function') gbChip(SMP_MSG);
     renderPage(''); renderSheet();
   } catch (e) {
     RAD_LIVE.err = 'COULD NOT DECODE SKIP-BACK BUFFER — TRY ANOTHER STATION';
     if (S.sheet && S.sheet.kind === 'sample') renderSheet();
+  } finally {
+    RAD_LIVE.grabbing = false;
   }
 }
 
@@ -1759,10 +1766,12 @@ function smpEnsureWarps(t, o) {
 
 
 
-let _warpTimer = 0;
+const _warpTimers = new Map();
 function smpBakeWarpSoon(t, delay) {
-  if (_warpTimer) clearTimeout(_warpTimer);
-  _warpTimer = setTimeout(() => { _warpTimer = 0; smpBakeWarp(t); }, delay || 65);
+  if (!t) return;
+  const prev = _warpTimers.get(t);
+  if (prev) clearTimeout(prev);
+  _warpTimers.set(t, setTimeout(() => { _warpTimers.delete(t); smpBakeWarp(t); }, delay || 65));
 }
 
 async function smpBakeWarp(t) {
@@ -1837,7 +1846,7 @@ function smpAudStart(keepPhase) {
   if (!ctx) return;
   if (ctx.state === 'suspended') ctx.resume().catch(() => {});
   const n = r.data.length, totalSecs = n / SMP_RATE;
-  const ch = r.side ? 2 : 1;
+  const ch = (r.side && r.side.length === n) ? 2 : 1;
   const ab = ctx.createBuffer(ch, n, SMP_RATE);
   if (ch === 2) {
     const L = ab.getChannelData(0), R = ab.getChannelData(1);
@@ -2013,7 +2022,7 @@ function lpCatchTap() {
     const ctx = gbAudioCtx();
     if (!ctx) return;
     if (ctx.state === 'suspended') ctx.resume().catch(() => {});
-    const ch = r.side ? 2 : 1;
+    const ch = (r.side && r.side.length === n) ? 2 : 1;
     const ab = ctx.createBuffer(ch, n, SMP_RATE);
     if (ch === 2) {
       const L = ab.getChannelData(0), R = ab.getChannelData(1);
@@ -2314,9 +2323,9 @@ function smpAct(act, x, y) {
     }
     case 'smpplay': o.play = x; renderSheet(); return;
     case 'smpkeys': {
-      const wasLoop = o.keys === 'loop';
+      const wasLoop = o.keys === 'loop', ti = tracks.indexOf(t);
       o.keys = x; SMP_MARK_ON = false;
-      if (wasLoop && x !== 'loop' && GB.ready && i >= 0) gbSend({ k: 'lph', t: i, p: 0, on: 0 });
+      if (wasLoop && x !== 'loop' && GB.ready && ti >= 0) gbSend({ k: 'lph', t: ti, p: 0, on: 0 });
       if (x === 'loop') { t.engine = 'looper'; t.smpInit = 'looper'; gbSyncLoopers(); }
       renderPage(''); if (typeof renderDock === 'function') renderDock(); renderSheet(); return;
     }
@@ -2364,7 +2373,10 @@ function smpAct(act, x, y) {
       const sa = t.engine === 'mangle' ? mangleWin(t)[0] : val(t, 'Start');
       const sb = Math.max(sa + .01, t.engine === 'mangle' ? mangleWin(t)[1] : val(t, 'End'));
       const ti = tracks.indexOf(t);
-      if (GB.ready && ti >= 0 && target !== 'looper') gbSend({ k: 'lph', t: ti, p: 0, on: 0 });
+      if (target !== 'looper') {
+        if (GB.ready && ti >= 0) gbSend({ k: 'lph', t: ti, p: 0, on: 0 });
+        if (typeof smpClearWarp === 'function') smpClearWarp(o);
+      }
       t.engine = target; t.smpInit = target;
       if (target === 'mangle') {
         o.keys = 'slices';
@@ -2428,13 +2440,16 @@ function gbSmSync(t, i, tm, putK) {
   if (GB.eng[i] !== code) { GB.eng[i] = code; gbSend({ k: 'eng', t: i, e: code }); GB.reelOn[i] = undefined; }
   const set = (id, v) => putK('sm' + i + '.' + id, { k: 'smp', t: i, id, v }, v), v = n => clamp01(val(t, n) + modOf(t, n, tm));
   const setLp = (id, val0) => putK('lp' + i + '.' + id, { k: 'lp', t: i, id, v: val0 }, val0);
-  const useWarp = code === 11 && o.lpStretch !== false && o.warpReelId && REELS.has(o.warpReelId);
+  const bpmMatch = !o.warpBpm || Math.abs(o.warpBpm - (S.bpm || 120)) < 0.5;
+  const useWarp = code === 11 && o.lpStretch !== false && o.warpReelId && REELS.has(o.warpReelId) && bpmMatch;
+  if (code === 11 && o.lpStretch !== false && o.id && REELS.has(o.id) && !useWarp && !o._warping && !_warpTimers.has(t)) {
+    smpBakeWarpSoon(t, 80);
+  }
   const activeReelId = useWarp ? o.warpReelId : o.id;
   if (code === 11) {
     const lpClip = t.play >= 0 ? t.clips[t.play] : (t.clips[curClipIdx(t)] || null);
-    const exactBpm = useWarp && Math.abs((o.warpBpm || S.bpm || 120) - (S.bpm || 120)) < 0.5;
     setLp(0, useWarp ? 0 : v('Start')); setLp(1, useWarp ? 1 : v('End')); setLp(2, Math.max(.25, (lpClip && lpClip.lpBars) || o.lpBars || 4));
-    setLp(3, (o.lpStretch === false || exactBpm) ? 0 : 1); setLp(4, v('Pitch')); setLp(5, v('Window'));
+    setLp(3, (o.lpStretch === false || useWarp) ? 0 : 1); setLp(4, v('Pitch')); setLp(5, v('Window'));
     setLp(6, v('Nudge')); setLp(7, v('Tone')); setLp(8, v('Fade')); setLp(9, o.rev ? 1 : 0); setLp(10, v('Level'));
   } else if (code === 4) { set(0, v('Start')); set(1, v('End')); set(3, v('Tune')); set(6, v('Slice')); set(2, o.play === 'loop' ? 1 : 0); set(8, o.play === 'one' ? 0 : 1); set(7, o.keys === 'slices' ? 1 : 0); set(5, (o.keys === 'slices' ? val(t, 'Reverse') >= .5 : o.rev) ? 1 : 0); set(18, v('Slice atk')); set(19, v('Slice dec')); set(20, (o.choke ?? (o.keys === 'slices')) ? 1 : 0); set(21, v('Stutter')); set(24, v('Level')); set(25, v('Filter')); }
   else { const [sa, sb] = mangleWin(t); set(0, sa); set(1, sb); [['Position', 9], ['Size', 10], ['Morph', 11], ['Speed', 12], ['Pitch', 13], ['Scatter', 14], ['Spray', 15], ['Freeze', 22]].forEach(([n, id]) => set(id, v(n))); set(16, 0); set(17, o.lock ? 1 : 0); set(23, o.drift ? 1 : 0); }

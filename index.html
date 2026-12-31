@@ -2384,6 +2384,7 @@ function busSendsHtml(b) {
   return h;
 }
 function renderPage(anim) {
+  if (typeof LP_CATCH !== 'undefined' && LP_CATCH && (S.view !== 'track' || S.page !== 0 || S.track !== LP_CATCH.ti || tr().engine !== 'looper')) lpCatchStop(true);
   drawPage(anim); fitScreen();
   if (HAS.chop) chopAfterPage();
 }
@@ -4349,7 +4350,7 @@ requestAnimationFrame(frame);
 </script>
 <script src="gb-wasm.js"></script>
 <script>
-const GB_VERSION = "v254.2";
+const GB_VERSION = "v254.3";
 /* ============================ real sound: Plaits + drum kit compiled to WebAssembly ============================
    The same C++ as the Android app's engine (Mutable Instruments Plaits, MIT) runs here in an AudioWorklet.
    Keys, the sequencer, and every knob on the screen drive it. The old oscillator blip stays as a fallback. */
@@ -7282,6 +7283,7 @@ function tick() {
 /* ============================ play and stop ============================ */
 function togglePlay() {
   if (!S.playing) {   // starting: reset bar phase so all active & queued clips start together on bar 1, beat 1
+    if (typeof lpCatchStop === 'function') lpCatchStop(true);
     if (!GB.ready && !GB.loading && typeof gbUnlock === 'function') gbUnlock();
     if (GB.ac && GB.ac.state === 'suspended') GB.ac.resume().catch(() => {});
     S.bar = 0;

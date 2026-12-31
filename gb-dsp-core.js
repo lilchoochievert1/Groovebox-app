@@ -324,14 +324,18 @@ function wsolaWin(W) {
 
 function smpWsolaRender(r, warps, targetSecs, sr, onProgress) {
   const rate = sr || 48000;
-  const src = r.data, side = r.side, srcLen = src.length;
+  const src = r.data, srcLen = src ? src.length : 0;
+  const side = (r.side && r.side.length === srcLen) ? r.side : null;
   const B = Math.max(1, warps.length - 1);
   const outLen = Math.max(2048, Math.min(rate * 64, Math.round(targetSecs * rate)));
   const out = new Float32Array(outLen);
   const outSide = side ? new Float32Array(outLen) : null;
-  const W = 1024, Hs = 512, search = 256, win = wsolaWin(W);
+  if (srcLen < 2) { if (onProgress) onProgress(1); return { data: out, side: outSide }; }
+  const W = srcLen > 1024 ? 1024 : Math.max(32, 1 << Math.floor(Math.log2(Math.max(32, srcLen - 1))));
+  const Hs = W >> 1, search = Math.min(256, Math.max(16, Hs >> 1)), win = wsolaWin(W);
+  const maxStart = Math.max(0, srcLen - W - 1);
   const numFrames = Math.ceil(outLen / Hs);
-  let prevPos = Math.round(warps[0] * srcLen);
+  let prevPos = Math.max(0, Math.min(maxStart, Math.round(warps[0] * srcLen)));
   let lastPct = -1;
   for (let f = 0; f < numFrames; f++) {
     const outOff = f * Hs;
@@ -339,11 +343,11 @@ function smpWsolaRender(r, warps, targetSecs, sr, onProgress) {
     const seg = Math.min(B - 1, Math.floor(u * B));
     const localU = u * B - seg;
     let targetPos = Math.round((warps[seg] + localU * (warps[seg + 1] - warps[seg])) * srcLen);
-    targetPos = Math.max(0, Math.min(srcLen - W - 1, targetPos));
+    targetPos = Math.max(0, Math.min(maxStart, targetPos));
     let bestPos = targetPos;
-    if (f > 0) {
+    if (f > 0 && maxStart > 0) {
       const natPos = Math.max(0, Math.min(srcLen - Hs - 1, prevPos + Hs));
-      const lo = Math.max(0, targetPos - search), hi = Math.min(srcLen - W - 1, targetPos + search);
+      const lo = Math.max(0, targetPos - search), hi = Math.min(maxStart, targetPos + search);
       let bestScore = -1e18;
       for (let cand = lo; cand <= hi; cand += 4) {
         let dot = 0, e1 = 1e-8, e2 = 1e-8;
@@ -355,7 +359,7 @@ function smpWsolaRender(r, warps, targetSecs, sr, onProgress) {
         if (sc > bestScore) { bestScore = sc; bestPos = cand; }
       }
     }
-    const maxJ = Math.min(W, outLen - outOff);
+    const maxJ = Math.min(W, outLen - outOff, srcLen - bestPos);
     for (let j = 0; j < maxJ; j++) {
       const wv = win[j];
       out[outOff + j] += src[bestPos + j] * wv;
