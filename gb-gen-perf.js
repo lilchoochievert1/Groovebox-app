@@ -596,7 +596,7 @@ function genAct(act, x, y) {
       document.body.insertAdjacentHTML('beforeend', genPick(isDrum(t) ? 'Drummer' : 'Sequencer', types, '', ''));
       gmenuOpen(document.body.lastElementChild); return; }
     case 'gx_add': { const ng = genAttach(t, genNew(x), k); if (x === 'voice') { ng.on = false; if (typeof VC !== 'undefined') { VC.userMode = false; VC.msg = ''; } } else { genRestart(ng); play(); } S.page = GEN_PAGE; renderHeader(); renderStrip(); renderPage(''); if (isDrum(t) && S.panes && S.panes.seq && typeof paintDgrid === 'function') paintDgrid(); return; }
-    case 'gx_type': S.gClip = false; if (g && g.type !== x) { g.type = x; if (x === 'voice') { g.on = false; if (typeof VC !== 'undefined') VC.userMode = false; } else { if (typeof DRUMGEN !== 'undefined' && DRUMGEN[x]) g.m = Object.assign({}, DRUMGEN[x].defs, g.m); genRestart(g); } } renderPage(''); if (isDrum(t) && S.panes && S.panes.seq && typeof paintDgrid === 'function') paintDgrid(); return;
+    case 'gx_type': S.gClip = false; if (g && g.type !== x) { const wasVoice = g.type === 'voice'; g.type = x; if (x === 'voice') { g.on = false; if (typeof VC !== 'undefined') VC.userMode = false; } else { if (typeof DRUMGEN !== 'undefined' && DRUMGEN[x]) g.m = Object.assign({}, DRUMGEN[x].defs, g.m); if (wasVoice) { g.on = true; play(); } genRestart(g); } } renderPage(''); if (isDrum(t) && S.panes && S.panes.seq && typeof paintDgrid === 'function') paintDgrid(); return;
     case 'gx_on': if (g) { g.on = x === '1'; if (g.on) { genRestart(g); play(); } } renderPage(''); if (isDrum(t) && S.panes && S.panes.seq && typeof paintDgrid === 'function') paintDgrid(); return;
     case 'gx_del': S.gClip = false; if (g) { genDetach(t, k); if (!genAny(t)) S.page = 0; renderStrip(); renderPage(''); if (isDrum(t) && S.panes && S.panes.seq && typeof paintDgrid === 'function') paintDgrid(); } return;
     case 'gx_awrand': if (g) { awakeRand(g, +x || 0); if (typeof histPush === 'function') histPush(); renderPage(''); } return;
@@ -771,7 +771,7 @@ function voiceClassifyHit(buf, sr) {
   const rms = Math.sqrt(sumSq / N);
   const zcr = zc / N;
   const lowRatio = sumSq > 1e-12 ? lpSq / sumSq : 0;
-  if (zcr > 0.13) return { lane: 0, pad: 2, label: 'HAT', rms };
+  if (zcr > 0.13) return { lane: 0, pad: 3, label: 'HAT', rms };
   if (lowRatio > 0.42) return { lane: 2, pad: 0, label: 'KIK', rms };
   return { lane: 1, pad: 1, label: 'SNR', rms };
 }
@@ -844,15 +844,12 @@ function voiceKeepToClip(t) {
   if (typeof histPush === 'function') histPush();
   clip.len = totalSteps;
   if (isDrum(t) || VC.mode === 'beat') {
-    if (!clip.grid) clip.grid = Array.from({ length: 8 }, () => Array(totalSteps).fill(0));
-    if (!clip.vel) clip.vel = Array.from({ length: 8 }, () => Array(totalSteps).fill(.85));
-    for (let r = 0; r < 8; r++) {
-      clip.grid[r] = Array(totalSteps).fill(0);
-      clip.vel[r] = Array(totalSteps).fill(.85);
-    }
+    const nPads = (clip.hits && clip.hits.length) || 8;
+    clip.hits = Array.from({ length: nPads }, () => Array(totalSteps).fill(false));
+    clip.hv = {};
     out.forEach(h => {
-      const pad = Math.max(0, Math.min(7, h.pad ?? 0));
-      if (h.s >= 0 && h.s < totalSteps) { clip.grid[pad][h.s] = 1; clip.vel[pad][h.s] = h.v; }
+      const pad = Math.max(0, Math.min(nPads - 1, h.pad ?? 0));
+      if (h.s >= 0 && h.s < totalSteps) { clip.hits[pad][h.s] = true; clip.hv[pad + ':' + h.s] = +h.v.toFixed(2); }
     });
   } else {
     clip.notes = out.map(n => ({ s: n.s, p: n.p, l: n.l, v: n.v }));
@@ -2949,7 +2946,7 @@ function drumGenPreview(g, clip, bar) {
 /* ---- Deterministic PRINT TO SEQ: bakes N bars of GROOVE or GRIDS into a regular drumClip ---- */
 function drumGenBake(g, srcClip, bars) {
   const D = DRUMGEN[g.type], nBars = Math.max(1, Math.min(4, bars || 1)), L = nBars * 16;
-  const clip = { hits: Array.from({ length: PADS.length }, () => Array(L).fill(false)), hv: {}, hm: {}, hr: {}, hc: {}, notes: [], auto: {} };
+  const clip = { len: L, hits: Array.from({ length: PADS.length }, () => Array(L).fill(false)), hv: {}, hm: {}, hr: {}, hc: {}, notes: [], auto: {} };
   if (!D) return clip;
   const m = Object.assign({}, D.defs, g.m), g0 = Object.assign({}, g, { m, seed: g.seed || 1 });
   const srcL = srcClip ? clipLen(srcClip) : 16;

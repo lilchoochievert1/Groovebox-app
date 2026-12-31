@@ -2642,9 +2642,9 @@ function lensHtml(t, clip, kk, all) {   // all: every step of the clip (LANES), 
   return `<div class="lens${nc > 16 ? ' dense' : ''}" id="lens" style="--c:${t.color}${nc > 16 ? `;grid-template-columns:repeat(${nc},minmax(0,1fr));gap:${nc > 64 ? 0 : 1}px` : ''}" data-lens="${key}" aria-label="Per-step ${key === 'c' ? 'chance' : key === 'o' ? 'octave: above the middle line a chance of an octave up, below it a chance of an octave down' : 'velocity'}">${cols}</div>`;
 }
 function dpadHtml(t, clip) {   // drum steps for one pad at a time: big cells you can actually hit with a thumb
-  const o = pageOf(t) * 16;
+  const L = clipLen(clip), o = pageOf(t) * 16, cols = Math.max(1, Math.min(16, L - o));
   const b0 = padBase(t);
-  return `<div class="dpad"><div class="dsel">${Array.from({ length: 8 }, (_, k) => b0 + k).map(r => `<button class="btn sm ${S.pad === r ? 'on' : ''}" data-act="pad:${r}">${smpEscK(padSh(t, r))}</button>`).join('')}</div><div class="dgrid big" id="dgrid" style="--c:${t.color}">${Array.from({ length: 16 }, (_, c) => { const s = o + c, k = S.pad + ':' + s, on = !!(clip && clip.hits[S.pad] && clip.hits[S.pad][s]), lk = on && !!(clip && clip.hk && clip.hk[k] && Object.keys(clip.hk[k]).length), hd = !!(S.held && S.held.clip === clip && S.held.k === k); return `<div class="dc ${on ? 'on' : ''} ${lk ? 'lk' : ''} ${hd ? 'held' : ''} ${s % 4 === 0 ? 'b4' : ''}" data-pad="${S.pad}" data-s="${s}"></div>`; }).join('')}</div></div>`;
+  return `<div class="dpad"><div class="dsel">${Array.from({ length: 8 }, (_, k) => b0 + k).map(r => `<button class="btn sm ${S.pad === r ? 'on' : ''}" data-act="pad:${r}">${smpEscK(padSh(t, r))}</button>`).join('')}</div><div class="dgrid big" id="dgrid" style="--c:${t.color};--cols:${cols}">${Array.from({ length: cols }, (_, c) => { const s = o + c; return `<div ${dcAttr(clip, S.pad, s)} data-pad="${S.pad}" data-s="${s}"></div>`; }).join('')}</div></div>`;
 }
 function seqBody(t) {
   if (lanesAt() === 'seq' && S.seqLanes) return lanesHtml(t);   // LANES in place of the notes (SET > LANES: IN SEQ)
@@ -2665,8 +2665,9 @@ const LANE_SHAPES = { up: x => x, dn: x => 1 - x, tri: x => 1 - Math.abs(2 * x -
 function dupPattern(t) {   // double the pattern: the second half starts as a copy of the first, ready to be turned into a variation
   const c = clipOf(t, curClipIdx(t), true), L = clipLen(c); if (L > 64) return;
   c.notes.filter(n => n.s < L).forEach(n => c.notes.push(Object.assign(JSON.parse(JSON.stringify(n)), { s: n.s + L })));
-  c.hits.forEach(r => { for (let i = 0; i < L; i++) if (r[i]) r[i + L] = true; });
+  c.hits.forEach(r => { for (let i = 0; i < L; i++) r[i + L] = !!r[i]; });
   ['hv', 'hc', 'hm', 'hr', 'hcd', 'hk'].forEach(m => { if (c[m]) Object.keys(c[m]).forEach(k => { const [pd, st] = k.split(':').map(Number); if (st < L) c[m][pd + ':' + (st + L)] = m === 'hk' ? Object.assign({}, c[m][k]) : c[m][k]; }); });
+  ['vel', 'chn', 'oct'].forEach(a => { if (Array.isArray(c[a])) { for (let i = 0; i < L; i++) c[a][i + L] = c[a][i]; } });
   c.len = L * 2; t.pg = Math.floor(L / 16); S.follow = false;
 }
 function laneShape(t, name, kind) {
@@ -2688,7 +2689,7 @@ function lanesHtml(t) {
   // again, quieter, so every row lines up under the same bars; the ruler marks where the clip starts over
   const NB = Math.max(CB, ...t.lanes.map(n => Math.ceil(laneSpan(clip, n) - 1e-6))), wOf = b => Math.min(100, b / NB * 100);
   const ghost = (vals, key, real) => { const N = NB * 16, L = vals.length; let r = ''; for (let i = 0; i < N; i++) { const v = vals[i % L]; if (v == null || (real && i >= L)) continue; const a = i >= L ? ' opacity=".3"' : ''; r += key === 'o' ? `<rect x="${i + .2}" y="${v >= 0 ? 12 - v * 10 : 12}" width=".6" height="${Math.max(.6, Math.abs(v) * 10)}" fill="currentColor"${a}/>` : `<rect x="${i + .2}" y="${22 - v * 20}" width=".6" height="${Math.max(.6, v * 20)}" fill="currentColor"${a}/>`; } return `<svg viewBox="0 0 ${N} 24" preserveAspectRatio="none">${r}</svg>`; };
-  let h = `<div class="tl lanes" style="--n:${NB}"><div class="tlrow tlbars"><span class="tll lnadd">${laneAddSel(t)}</span><span class="tla"><span class="tlcells">${Array.from({ length: NB }, (_, k) => `<span class="${k && k % CB === 0 ? 'loop' : ''} ${k >= CB ? 'past' : ''}">${k >= CB && k % CB === 0 ? '&#8635;' : (k % CB) + 1}</span>`).join('')}</span></span></div>`;
+  let h = `<div class="tl lanes" style="--n:${NB}"><div class="tlrow tlbars"><span class="tll lnadd">${laneAddSel(t)}</span><span class="tla"><span class="tlcells">${Array.from({ length: Math.max(1, Math.ceil(NB)) }, (_, k) => `<span class="${k && k % CB === 0 ? 'loop' : ''} ${k >= CB ? 'past' : ''}">${k >= CB && k % CB === 0 ? '&#8635;' : (k % Math.max(1, Math.ceil(CB))) + 1}</span>`).join('')}</span></span></div>`;
   // the steps' own values first: velocity, chance and (on melodic tracks) octave, for the notes that are there
   const own = [['@v', 'v', 'VELOCITY'], ['@c', 'c', 'CHANCE']].concat(drum ? [] : [['@o', 'o', 'OCTAVE']]);
   own.forEach(([id, key, label]) => {
@@ -2760,7 +2761,7 @@ function laneNudge(key) {
 // move every clip's lane data from one parameter to another (CHANGE in a lane's hold menu)
 function laneRekey(t, from, to) {
   t.lanes = t.lanes.map(k => k === from ? to : k);
-  t.clips.forEach(c => { if (!c) return; ['auto', 'alen', 'arate', 'arng', 'aoff'].forEach(f => { if (c[f] && from in c[f]) { c[f][to] = c[f][from]; delete c[f][from]; } }); c.notes.forEach(q => { if (q.k && from in q.k) { q.k[to] = q.k[from]; delete q.k[from]; } }); });
+  t.clips.forEach(c => { if (!c) return; ['auto', 'alen', 'arate', 'arng', 'aoff'].forEach(f => { if (c[f] && from in c[f]) { c[f][to] = c[f][from]; delete c[f][from]; } }); c.notes.forEach(q => { if (q.k && from in q.k) { q.k[to] = q.k[from]; delete q.k[from]; } }); if (c.hk) Object.values(c.hk).forEach(q => { if (q && from in q) { q[to] = q[from]; delete q[from]; } }); });
 }
 // the steps' own values across the whole clip (null where no note): velocity, chance, octave
 function stepVals(t, clip, key) {
@@ -4131,14 +4132,13 @@ function rollDown(e, cell) {
   if (rollHeld && rollHeld.id !== id && rollHeld.p === p && s >= rollHeld.note.s) {   // hold the first cell, tap the last
     rollHeld.note.l = Math.max(1, Math.min(clipLen(clip) - rollHeld.note.s, s - rollHeld.note.s + 1)); rollHeld.used(); paintRoll(); return;
   }
-  let note = clip.notes.find(n => n.p === p && s >= n.s && s < n.s + n.l), created = false, moved = false;
-  if (!note) { note = { s, p, l: 1, k: {} }; clip.notes.push(note); created = true; blip(p, .3); paintRoll(); }
   const ed = S.seqEdit || 'note';
   if (ed === 'eucl') {
     const { e } = eucState(t); e.row = p; patDo('eucgo');
     if (typeof gbChip === 'function') gbChip(`EUCL ${e.hits}/${e.steps} → ${noteName(p)}`);
     return;
   }
+  let note = clip.notes.find(n => n.p === p && s >= n.s && s < n.s + n.l), created = false, moved = false;
   if (ed !== 'note') {
     if (!note) return;
     if (ed === 'rtch') { note.rt = (note.rt || 1) >= 4 ? 1 : (note.rt || 1) + 1; if (note.rt === 1) delete note.rt; if (typeof gbChip === 'function') gbChip('RATCHET ' + (note.rt || 1) + '×'); paintRoll(); if (typeof histPush === 'function') histPush(); return; }
@@ -4155,6 +4155,7 @@ function rollDown(e, cell) {
     const up = ev => { if (ev.pointerId !== id) return; removeEventListener('pointermove', mv); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); if (ed === 'prob' && !pMoved) setProb(p0 + 1); if (typeof gbChip === 'function') gbChip(''); if (typeof histPush === 'function') histPush(); };
     addEventListener('pointermove', mv); addEventListener('pointerup', up); addEventListener('pointercancel', up); return;
   }
+  if (!note) { note = { s, p, l: 1, k: {} }; clip.notes.push(note); created = true; blip(p, .3); paintRoll(); }
   const stg = stepStages();
   const timer = holdLock(note, () => moved, () => stg.stop());
   rollHeld = { id, p, note, used: () => { moved = true; clearTimeout(timer); } };
