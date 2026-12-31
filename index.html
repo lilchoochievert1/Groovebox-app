@@ -711,7 +711,7 @@ function paramList(t) {
   );
   if (keyTrkOk(t)) l.push({ k: 'Key trk', get: () => t.filt.key ?? 0, set: v => { t.filt.key = ktSnap(v); }, def: 0, glyph: 'T:keyTrack', fmt: v => v < .005 ? 'OFF' : Math.round(v * 100) + '%' });
   if (E.drum) {   // kit-wide handles first, then every pad's own controls by name (Kick Tune, Snare Decay, ...)
-    const padMacros = pd => E.padKnobs ? E.padKnobs(pd) : t.engine === 'analogdrums' ? ['Tune', 'Decay', 'Tone', 'Attack', 'Drive'] : ['Tune', 'Decay', 'Tone', 'Drive'];
+    const padMacros = pd => E.padKnobs ? E.padKnobs(pd) : ['Tune', 'Decay', 'Tone', 'Attack', 'Drive', 'Level'];
     Array.from({ length: padCount(t) }, (_, pd) => padNm(t, pd)).forEach((pn, pd) => padMacros(pd).concat(['Swing', 'Follow']).forEach(n => { const k = 'drums#' + pd + ':' + (n === 'Swing' ? 'PSwing' : n === 'Follow' ? 'Swing' : n), sw = PAD_SWING_DEF[pd] ?? .5, d = n === 'Follow' ? sw : n === 'Swing' ? 0 : E.padDef ? E.padDef(pd, n) : .5; l.push({ k: pn + ' ' + n, glyph: GLYPH[n] || 'Amt', def: d, get: () => t.vals[k] ?? d, set: v => { t.vals[k] = v; }, bipolar: n === 'Tune', fmt: n === 'Swing' ? padSwFmt : undefined }); }));   // v167: SWING is the pad's own swing; FOLLOW how much of the PATTERN swing it takes (the hats, rim and perc by default)
     const all = [0, 1, 2, 3, 4, 5, 6, 7], put = (n, pads) => v => pads.forEach(pd => { t.vals['drums#' + pd + ':' + n] = v; });
     l.push({ k: 'Hat decay', get: () => t.vals['drums#3:Decay'] ?? .5, set: put('Decay', [3, 4]), def: .5, glyph: 'length' },
@@ -2050,7 +2050,14 @@ function drawModScope(c, tm) {
   });
 }
 function modRowsOf(t) {
-  const names = paramList(t).map(p => p.k), E = ENGINES[t.engine], macros = E.drum ? ['Hat decay', 'Kit tune', 'Kit decay', 'Kit tone'] : E.params.slice(0, 4);
+  const names = paramList(t).map(p => p.k), E = ENGINES[t.engine];
+  let macros;
+  if (E.drum) {
+    const pn = padNm(t, Math.min(padCount(t) - 1, S.pad || 0));
+    macros = [pn + ' Tune', pn + ' Decay', pn + ' Tone', pn + ' Drive', pn + ' Level', 'Hat decay', 'Kit tune'];
+  } else {
+    macros = E.params.slice(0, 4);
+  }
   const rows = [...macros, 'Cutoff', 'Reso', 'Pan', 'Level'].filter(n => names.includes(n));
   (t.modRows || []).forEach(n => { if (names.includes(n) && !rows.includes(n)) rows.push(n); });
   t.slots.forEach(sl => { if (sl.dst && sl.dst !== '-' && names.includes(sl.dst) && !rows.includes(sl.dst)) rows.push(sl.dst); });
@@ -4332,7 +4339,7 @@ requestAnimationFrame(frame);
 </script>
 <script src="gb-wasm.js"></script>
 <script>
-const GB_VERSION = "v254.1";
+const GB_VERSION = "v254.2";
 /* ============================ real sound: Plaits + drum kit compiled to WebAssembly ============================
    The same C++ as the Android app's engine (Mutable Instruments Plaits, MIT) runs here in an AudioWorklet.
    Keys, the sequencer, and every knob on the screen drive it. The old oscillator blip stays as a fallback. */
@@ -5117,7 +5124,7 @@ const gbSteps = () => 60 / S.bpm / 4;   // seconds per 16th
 
 // GB.bo: a CHOP block's operations (v171), sent with its note
 function gbNote(t, p, dur, vel) { const i = tracks.indexOf(t); if (i < 0 || i > 7 || isDrum(t)) return; const q = typeof smpPadNote === 'function' ? smpPadNote(t, p) : p; const sr = (GB.ac && GB.ac.sampleRate) || 48000; const m = { k: 'note', t: i, n: q, v: vel || .9, g: Math.max(0.03, dur) * sr | 0 }; if (GB.bo) m.bo = GB.bo; gbSend(m); }
-function gbPad(t, pad, vel) { const i = tracks.indexOf(t); if (i < 0 || i > 7) return; const lv = t.vals['drums#' + pad + ':Level'], v = (vel || .9) * (lv === undefined ? 1 : .3 + 1.4 * lv);
+function gbPad(t, pad, vel) { const i = tracks.indexOf(t); if (i < 0 || i > 7) return; const lv0 = t.vals['drums#' + pad + ':Level'], lvMod = typeof modOf === 'function' ? modOf(t, padNm(t, pad) + ' Level', performance.now() / 1000) : 0, lv = lv0 === undefined && !lvMod ? undefined : clamp01((lv0 ?? .5) + lvMod), v = (vel || .9) * (lv === undefined ? 1 : .3 + 1.4 * lv);
   if (typeof isKit === 'function' && isKit(t)) gbSend({ k: 'kphit', t: i, p: pad, v });                                                    // an imported kit (kits.js)
   else if (t.engine === 'drumsynth' && typeof dsPad === 'function') dsPad(i, pad, v);                                       // a personal-build drum engine
   else gbSend({ k: 'pad', t: i, p: pad, v });
